@@ -216,7 +216,6 @@ body.con-panel .marea{right:calc(min(440px,100%) + 12px)}
 @media (max-width:700px){.marea{width:88px;height:96px;grid-template-columns:22px 1fr}.m-num{font-size:24px}.m-fl{font-size:26px}#mHora{font-size:14px}
   .hoja-marea{left:0;right:0;bottom:0;width:100%;border-radius:16px 16px 0 0;max-height:70vh;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){.m-nivel{transition:none}}
-.btn-r.en-pausa{background:var(--instr);border-color:var(--mag);border-style:dashed}
 .quitar-dest{display:block;width:100%;margin-top:8px;min-height:36px;border:1px solid #ffd400;border-radius:8px;background:transparent;color:#ffd400;font:700 15px/1 "Barlow Condensed",sans-serif}
 .quitar-dest[hidden]{display:none}
 
@@ -281,3 +280,8 @@ input.renombrar{width:100%;font:600 17px/1.2 "Barlow Condensed",sans-serif;paddi
 #mapa.minima .leaflet-etiquetas-pane,#mapa.minima .leaflet-sondajes-pane{display:none}
 #mapa.minima .leaflet-ruta-pane{opacity:.4}
 #mapa.minima .leaflet-marker-pane .toque{opacity:.5}
+.registro{margin:12px 0 0;font-size:13px;color:var(--sub)}
+.registro summary{cursor:pointer;font-weight:600}
+.registro .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.registro button{min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--linea);background:var(--bg);font-weight:600}
+.registro ol{margin:6px 0;padding-left:18px;font:12px/1.35 ui-monospace,monospace;word-break:break-word}

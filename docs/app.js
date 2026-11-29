@@ -6,6 +6,21 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+/* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
+const VERSION = '1.20.0';
+function registrarError(donde, e) {
+  try {
+    const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
+    const pila = String(e && e.stack || '').split('\n').slice(0, 3).join(' | ').slice(0, 300);
+    const ult = l[l.length - 1];
+    if (ult && ult.d === donde && ult.m === msg) { ult.n = (ult.n || 1) + 1; ult.tf = new Date().toISOString(); } // repetido: contar
+    else l.push({ t: new Date().toISOString(), v: VERSION, d: donde, m: msg, p: pila, n: 1 });
+    guardar('errores', l.slice(-40));
+  } catch (x) {}
+}
+addEventListener('error', e => registrarError('global', e.error || { message: `${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}` }));
+addEventListener('unhandledrejection', e => registrarError('promesa', e.reason));
+const seguro = (donde, f) => { try { return f(); } catch (e) { registrarError(donde, e); } }; // un paso que falla no frena a los demás
 
 /* ---------- Formatos náuticos ---------- */
 const gm = v => { const a = Math.abs(v); let g = Math.floor(a), m = +((a - g) * 60).toFixed(3); if (m >= 60) { g++; m = 0; } return [g, m]; }; // sin "59,9999…" → "60'"
@@ -25,7 +40,14 @@ const num = (v, d = 2) => v == null || isNaN(v) ? '—' : Number(v).toFixed(d).r
 /* ---------- Mapa ---------- */
 const mapa = L.map('mapa', { zoomControl: false, preferCanvas: true, minZoom: 11, maxZoom: 17,
   rotate: true, bearing: 0, touchRotate: false, shiftKeyRotate: false, rotateControl: false,
-  maxBounds: [[-34.72, -58.66], [-34.08, -57.66]], maxBoundsViscosity: 0.8, inertia: false, attributionControl: true }).setView([-34.47, -58.47], 13);
+  inertia: false, attributionControl: true }).setView([-34.47, -58.47], 13);
+// Límite de la carta "a mano": maxBounds de Leaflet con el mapa girado (leaflet-rotate) calcula mal el borde y un
+// arrastre corto tiraba el mapa 5–18 km (test 29/11, rumbo arriba). Al soltar, si el centro quedó afuera, vuelve al borde.
+const LIMITE = L.latLngBounds([[-34.72, -58.66], [-34.08, -57.66]]);
+mapa.on('moveend', () => {
+  const c = mapa.getCenter(); if (LIMITE.contains(c)) return;
+  mapa.panTo([Math.min(Math.max(c.lat, LIMITE.getSouth()), LIMITE.getNorth()), Math.min(Math.max(c.lng, LIMITE.getWest()), LIMITE.getEast())]);
+});
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__mapa = mapa; // solo para pruebas locales
 // Con mapa girable: capas de dibujo dentro del panel que gira; etiquetas en el que no gira (texto siempre derecho)
 const panelGira = mapa.getPane('rotatePane'), panelFijo = mapa.getPane('norotatePane');
@@ -740,38 +762,50 @@ function destino(p, rumboDeg, m) { // punto a m metros con rumbo dado (distancia
   const lo2 = lo1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
   return L.latLng(deg(la2), deg(lo2));
 }
+// Líneas del barco en SVG (no en el lienzo compartido): se redibujan enteras en cada lectura, también con el mapa girado
+const rendLineas = L.svg({ padding: 0.5 });
 function actualizarPos(p) {
   const { latitude: la, longitude: lo, accuracy, heading, speed } = p.coords;
-  try { puntoTrack(p); } catch (e) {}
+  if (!isFinite(la) || !isFinite(lo)) return;
+  seguro('track', () => puntoTrack(p));
   posGps = L.latLng(la, lo);
   // Rumbo y velocidad: los del GPS si vienen; si no, calculados con la posición anterior
   if (ultFix) { const dm = distM(ultFix.p, posGps), dt = (p.timestamp - ultFix.t) / 1000;
     if (dm > Math.max(8, accuracy * 0.5) && dt > 0) { cogCalc = rumbo(ultFix.p, posGps); sogCalc = dm / dt; ultFix = { p: posGps, t: p.timestamp }; } }
   else ultFix = { p: posGps, t: p.timestamp };
-  const sog = speed != null && !isNaN(speed) ? speed : sogCalc;               // m/s
-  const cog = heading != null && !isNaN(heading) && (sog ?? 0) > 0.25 ? heading : cogCalc;
-  const kn = sog != null ? sog * 1.94384 : null;
-  const navegando = cog != null && kn != null && kn >= 0.5;
-  if (!marcaBarco) { marcaBarco = L.marker(posGps, { icon: iconoBarco(navegando ? cog : 0), zIndexOffset: 1000, keyboard: false }).bindPopup($('#hudDet'), { closeButton: false, autoPan: false, offset: [0, -12], className: 'pop-barco' }).addTo(mapa); precision = L.circle(posGps, { radius: accuracy, color: '#c2188f', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(mapa); }
-  else { marcaBarco.setLatLng(posGps).setIcon(iconoBarco(navegando ? cog : 0)); precision.setLatLng(posGps).setRadius(accuracy); }
-  if (navegando) {
-    const largo = Math.max(sog * 60 * minutosRumbo(), 150), fin = destino(posGps, cog, largo);
-    if (!lineaRumbo) { lineaRumbo = L.polyline([posGps, fin], { color: '#c2188f', weight: 3, interactive: false }).addTo(mapa); finRumbo = L.circleMarker(fin, { radius: 4, color: '#c2188f', fillColor: '#fff', fillOpacity: 1, weight: 2, interactive: false }).addTo(mapa); }
-    else { lineaRumbo.setLatLngs([posGps, fin]).addTo(mapa); finRumbo.setLatLng(fin).addTo(mapa); }
-  } else if (lineaRumbo) { lineaRumbo.remove(); finRumbo.remove(); }
-  $('#posTxt').innerHTML = `${esc(fmtLat(la))}<br>${esc(fmtLon(lo))}`;
-  ultimoKn = kn; if (kn != null) knSuave = knSuave == null ? kn : knSuave * 0.7 + kn * 0.3; dibujarDestino();
-  $('#sog').textContent = kn != null ? num(kn, 1) : '—';
-  $('#cog').textContent = navegando ? fmtRumbo(cog) : '—';
-  $('#posSub').textContent = `± ${Math.round(accuracy)} m`;
-  if (orient === 'rumbo' && navegando && mapa.setBearing) { mapa.setBearing(360 - cog); marcaBarco.setIcon(iconoBarco(cog)); }
-  if (seguir && Date.now() > pausaSeguir) mapa.panTo(posGps, { animate: true, duration: 0.4 });
-  pintarSeguir();
-  const ais = $('#linkAis'); if (ais) ais.href = `https://www.marinetraffic.com/en/ais/home/centerx:${lo.toFixed(3)}/centery:${la.toFixed(3)}/zoom:14`;
+  const sog = speed != null && isFinite(speed) ? speed : sogCalc;               // m/s
+  const cog = heading != null && isFinite(heading) && (sog ?? 0) > 0.25 ? heading : cogCalc;
+  const kn = sog != null && isFinite(sog) ? sog * 1.94384 : null;
+  const navegando = cog != null && isFinite(cog) && kn != null && kn >= 0.5;
+  // Cada paso por separado: si uno falla (queda en el registro), los otros siguen andando
+  seguro('barco', () => {
+    if (!marcaBarco) { marcaBarco = L.marker(posGps, { icon: iconoBarco(navegando ? cog : 0), zIndexOffset: 1000, keyboard: false }).bindPopup($('#hudDet'), { closeButton: false, autoPan: false, offset: [0, -12], className: 'pop-barco' }).addTo(mapa); precision = L.circle(posGps, { radius: accuracy, color: '#c2188f', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(mapa); }
+    else { marcaBarco.setLatLng(posGps).setIcon(iconoBarco(navegando ? cog : 0)); precision.setLatLng(posGps).setRadius(accuracy); }
+  });
+  seguro('lineaRumbo', () => {
+    if (navegando) {
+      const largo = Math.max(sog * 60 * minutosRumbo(), 150), fin = destino(posGps, cog, largo);
+      if (!lineaRumbo) { lineaRumbo = L.polyline([posGps, fin], { renderer: rendLineas, color: '#c2188f', weight: 3, interactive: false }); finRumbo = L.circleMarker(fin, { renderer: rendLineas, radius: 4, color: '#c2188f', fillColor: '#fff', fillOpacity: 1, weight: 2, interactive: false }); }
+      lineaRumbo.setLatLngs([posGps, fin]); finRumbo.setLatLng(fin);
+      if (!mapa.hasLayer(lineaRumbo)) { lineaRumbo.addTo(mapa); finRumbo.addTo(mapa); }
+    } else if (lineaRumbo) { lineaRumbo.remove(); finRumbo.remove(); }
+  });
+  ultimoKn = kn; if (kn != null) knSuave = knSuave == null ? kn : knSuave * 0.7 + kn * 0.3;
+  seguro('hud', () => {
+    $('#posTxt').innerHTML = `${esc(fmtLat(la))}<br>${esc(fmtLon(lo))}`;
+    $('#sog').textContent = kn != null ? num(kn, 1) : '—';
+    $('#cog').textContent = navegando ? fmtRumbo(cog) : '—';
+    $('#posSub').textContent = `± ${Math.round(accuracy)} m`;
+  });
+  seguro('destino', dibujarDestino);
+  // Rumbo arriba gira solo mientras se sigue al barco: si el usuario movió el mapa, queda quieto hasta tocar ◎
+  seguro('girar', () => { if (orient === 'rumbo' && seguir && navegando && mapa.setBearing) { mapa.setBearing(360 - cog); marcaBarco.setIcon(iconoBarco(cog)); } });
+  seguro('seguir', () => { if (seguir && !tocando) mapa.panTo(posGps, { animate: true, duration: 0.4 }); });
+  seguro('ais', () => { const ais = $('#linkAis'); if (ais) ais.href = `https://www.marinetraffic.com/en/ais/home/centerx:${lo.toFixed(3)}/centery:${la.toFixed(3)}/zoom:14`; });
 }
 function iniciarGps(centrar) {
   if (!('geolocation' in navigator)) { $('#posSub').textContent = 'Este navegador no tiene GPS'; return; }
-  if (watchId == null) watchId = navigator.geolocation.watchPosition(actualizarPos, e => {
+  if (watchId == null) watchId = navigator.geolocation.watchPosition(p => seguro('gps', () => actualizarPos(p)), e => {
     $('#posSub').textContent = e.code === 1 ? 'Permiso de ubicación denegado' : 'Sin señal GPS';
   }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   if (centrar && posGps) mapa.setView(posGps, Math.max(mapa.getZoom(), 14));
@@ -792,14 +826,24 @@ function aplicarOrient() {
 btnOrient.onclick = () => { orient = orient === 'rumbo' ? 'norte' : 'rumbo'; guardar('orient', orient); aplicarOrient(); };
 
 const selRumbo = $('#minRumbo'); selRumbo.value = String(minutosRumbo()); selRumbo.onchange = () => guardar('minRumbo', parseInt(selRumbo.value, 10));
-/* Seguir el barco (botón ◎): al tocar o mover el mapa se pausa 15 s y después vuelve a centrar solo */
-const btnGps = $('#btnGps'), PAUSA_SEGUIR = 15000;
-let pausaSeguir = 0;
-function pintarSeguir() { btnGps.setAttribute('aria-pressed', seguir); btnGps.classList.toggle('en-pausa', seguir && Date.now() < pausaSeguir); }
-function activarSeguir(v) { seguir = v; pausaSeguir = 0; guardar('seguir', v); pintarSeguir(); if (v) iniciarGps(true); }
-btnGps.onclick = () => { guardar('gpsUsado', true); if (seguir && Date.now() > pausaSeguir && orient !== 'rumbo') activarSeguir(false); else activarSeguir(true); };
-const pausar = () => { if (seguir) { pausaSeguir = Date.now() + PAUSA_SEGUIR; pintarSeguir(); clearTimeout(pausar._t); pausar._t = setTimeout(() => { pintarSeguir(); if (seguir && posGps) mapa.panTo(posGps, { animate: true, duration: 0.6 }); }, PAUSA_SEGUIR + 50); } };
-['touchstart', 'mousedown', 'wheel'].forEach(ev => mapa.getContainer().addEventListener(ev, pausar, { passive: true }));
+/* Seguir el barco (botón ◎). Pedido de Marto (test 29/11): si movés o acercás el mapa, deja de seguir y se queda
+   donde lo dejaste (para mirar una referencia); vuelve al barco SOLO tocando ◎. Tocar una boya o el barco no lo apaga. */
+const btnGps = $('#btnGps');
+let tocando = false; // dedo apoyado en el mapa: no recentrar ni girar debajo del dedo
+function pintarSeguir() { btnGps.setAttribute('aria-pressed', seguir); }
+function activarSeguir(v) {
+  seguir = v; guardar('seguir', v); pintarSeguir();
+  if (v) { if (orient === 'rumbo' && posGps && cogCalc != null && mapa.setBearing) mapa.setBearing(360 - cogCalc); iniciarGps(true); } // girar ANTES de centrar: girar corre el centro
+}
+btnGps.onclick = () => { guardar('gpsUsado', true); activarSeguir(!seguir); };
+const dejarDeSeguir = () => { if (seguir) activarSeguir(false); };
+mapa.on('dragstart', dejarDeSeguir);                                   // arrastrar
+mapa.on('dblclick', dejarDeSeguir);                                    // doble toque = acercar ahí
+const cont = mapa.getContainer();
+cont.addEventListener('touchstart', e => { tocando = true; if (e.touches.length > 1) dejarDeSeguir(); }, { passive: true }); // pellizco
+cont.addEventListener('touchend', e => { if (!e.touches.length) tocando = false; }, { passive: true });
+cont.addEventListener('touchcancel', () => { tocando = false; }, { passive: true });
+cont.addEventListener('wheel', dejarDeSeguir, { passive: true });     // rueda del mouse (compu)
 pintarSeguir();
 if (leer('gpsUsado', false)) iniciarGps(false);
 
@@ -808,7 +852,7 @@ let objetivo = null, lineaDest = null, marcaDest = null, ultimoKn = null, knSuav
 function irA(lat, lon, nombre) {
   objetivo = { p: L.latLng(lat, lon), n: nombre }; $('#quitarDest').hidden = false;
   if (lineaDest) { lineaDest.remove(); lineaDest = null; } // línea nueva: no reciclar la del destino anterior
-  dibujarDestino(); if (lineaDest) lineaDest.bringToFront();
+  seguro("destino", dibujarDestino); if (lineaDest) lineaDest.bringToFront();
 }
 // Ficha de una referencia: datos resumidos + botón "Ir hasta aquí" (recién ahí se dibuja la línea)
 function ficha(marker, lat, lon, nombre, detalle) {
@@ -838,8 +882,9 @@ function dibujarDestino() {
     $('#bTiempo').hidden = false;
     if (knSuave && knSuave >= 0.5) { const m = Math.round(d / 1852 / knSuave * 60); $('#tiempo').textContent = m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); }
     else $('#tiempo').textContent = '—';
-    if (!lineaDest) lineaDest = L.polyline([posGps, p], { pane: 'ruta', color: '#ffd400', weight: 3, dashArray: '8 6', interactive: false }).addTo(mapa);
-    else lineaDest.setLatLngs([posGps, p]).addTo(mapa);
+    // siempre desde la posición de AHORA (test 29/11: el inicio quedaba pegado al punto de salida)
+    if (!lineaDest) lineaDest = L.polyline([posGps, p], { renderer: rendLineas, color: '#ffd400', weight: 3, dashArray: '8 6', interactive: false });
+    lineaDest.setLatLngs([posGps, p]); if (!mapa.hasLayer(lineaDest)) lineaDest.addTo(mapa);
   } else { txt += ' · activá ◎ GPS'; lineaDest && lineaDest.remove(); lineaDest = null; }
   const html = `<div class="et-boya et-destacada et-destino" style="transform:translate(14px,8px)">${esc(txt)}</div>`;
   if (!marcaDest) marcaDest = L.marker(p, { pane: 'etiquetas', interactive: false, icon: L.divIcon({ className: '', html, iconSize: [0, 0] }) }).addTo(mapa);
@@ -1354,7 +1399,7 @@ function terminarGrabacion() {
   const pts = trackActual; trackActual = []; guardar('trackActual', []); pintarRec();
   if (pts.length < 2) { listarRecorridos(); return; }
   const L0 = pts[0][2], L1 = pts[pts.length - 1][2];
-  const rec = { id: L0, inicio: L0, fin: L1, puntos: pts, dist: distTrack(pts), vmax: Math.max(...pts.map(p => p[3] || 0)) };
+  const rec = { id: L0, inicio: L0, fin: L1, puntos: pts, dist: distTrack(pts), vmax: Math.max(...pts.map(p => p[3] || 0)), calado: parseFloat(calado.value) || null };
   guardar('recPendiente', rec); preguntarRec(rec);
 }
 function preguntarRec(rec) {
@@ -1464,6 +1509,39 @@ mapa.on('contextmenu', e => {
   div.querySelector('.btn-ir').onclick = ev => { L.DomEvent.stop(ev); nuevoWp(e.latlng); setTimeout(() => mapa.closePopup(pop), 0); };
 });
 pintarWp();
+
+/* ---------- Enviar mis datos: todos los waypoints + recorridos (+ registro técnico) en un GPX ---------- */
+function gpxTodo() {
+  const wps = leer('waypoints', []), recs = leer('recorridos', []), errs = leer('errores', []);
+  const t = ms => new Date(ms).toISOString();
+  const wpt = wps.map(w => `<wpt lat="${w.lat}" lon="${w.lon}"><time>${t(w.t || w.id)}</time><name>${esc(w.n)}</name></wpt>`).join('\n');
+  const trk = recs.map(r => `<trk><name>${esc(r.n || 'Recorrido ' + fmtFecha(r.inicio))}</name><desc>${r.calado != null ? `calado ${r.calado} m · ` : ''}${num(r.dist / 1852, 2)} MN · vmax ${num(r.vmax, 1)} kn</desc><trkseg>`
+    + r.puntos.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"><time>${t(p[2])}</time>${p[3] != null ? `<extensions><ms:kn>${p[3]}</ms:kn></extensions>` : ''}</trkpt>`).join('') + '</trkseg></trk>').join('\n');
+  const meta = { app: 'Costanero', version: VERSION, enviado: new Date().toISOString(), calado: parseFloat(calado.value) || null, ua: navigator.userAgent, errores: errs };
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Costanero ${VERSION}" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ms="https://ficciontvpatagonia-tech.github.io/costanero/gpx">\n<metadata><time>${meta.enviado}</time><extensions><ms:datos>${esc(JSON.stringify(meta))}</ms:datos></extensions></metadata>\n${wpt}\n${trk}\n</gpx>\n`;
+}
+async function enviarDatos() {
+  const txt = gpxTodo(), nombre = `costanero_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
+  // Android no deja compartir .gpx: se intenta GPX, si no como .gpx.txt (mismo contenido), si no se descarga
+  for (const [ext, tipo] of [['.gpx', 'application/gpx+xml'], ['.gpx.txt', 'text/plain']]) {
+    const f = new File([txt], nombre + ext, { type: tipo });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], title: 'Costanero · mis datos' }); return; }
+      catch (e) { if (e.name === 'AbortError') return; registrarError('compartir', e); }
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/gpx+xml' }));
+  a.download = nombre + '.gpx'; document.body.appendChild(a); a.click(); a.remove();
+}
+document.querySelectorAll('[data-enviar]').forEach(b => b.onclick = () => enviarDatos());
+function pintarErrores() {
+  const l = leer('errores', []);
+  $('#nErrores').textContent = l.length ? `(${l.length})` : '(sin errores)';
+  $('#listaErrores').innerHTML = l.length ? `<ol>${l.slice().reverse().map(e => `<li>${esc(e.t.slice(5, 16).replace('T', ' '))} · ${esc(e.d)} · ${esc(e.m)}${e.n > 1 ? ` ×${e.n}` : ''}</li>`).join('')}</ol>` : '';
+}
+$('#borrarErrores').onclick = () => { guardar('errores', []); pintarErrores(); };
+document.querySelector('.registro').addEventListener('toggle', pintarErrores);
+pintarErrores();
 
 // Restaurar la última pestaña (al final: todo lo que usa ya está definido)
 { const t = document.querySelector(`.tab[data-t="${leer('tab', 'avisos')}"]`) || document.querySelector('.tab[data-t="avisos"]'); if (t) t.click(); }
