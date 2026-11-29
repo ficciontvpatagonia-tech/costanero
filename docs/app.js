@@ -55,7 +55,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.21.0';
+const VERSION = '1.21.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -88,7 +88,12 @@ const num = (v, d = 2) => v == null || isNaN(v) ? '—' : Number(v).toFixed(d).r
 /* ---------- Mapa ---------- */
 const mapa = L.map('mapa', { zoomControl: false, preferCanvas: true, minZoom: 11, maxZoom: 17,
   rotate: true, bearing: 0, touchRotate: false, shiftKeyRotate: false, rotateControl: false,
-  inertia: false, attributionControl: true }).setView([-34.47, -58.47], 13);
+  inertia: false, attributionControl: true });
+/* Si Android cerró la página (pantalla apagada, poca memoria) o se actualizó la app, al volver se recarga de cero:
+   la vista, el destino y el aviso ya aceptado se guardan en sessionStorage (dura lo que la pestaña / la app abierta). */
+const sesion = { leer(k, d) { try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch (e) { return d; } }, guardar(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+{ const v = sesion.leer('vista', null); mapa.setView(v ? [v.la, v.lo] : [-34.47, -58.47], v ? v.z : 13); if (v && v.b && mapa.setBearing) mapa.setBearing(v.b); }
+mapa.on('moveend zoomend rotate', () => { clearTimeout(mapa._tv); mapa._tv = setTimeout(() => { const c = mapa.getCenter(); sesion.guardar('vista', { la: +c.lat.toFixed(5), lo: +c.lng.toFixed(5), z: mapa.getZoom(), b: mapa.getBearing ? Math.round(mapa.getBearing()) : 0 }); }, 500); });
 // Límite de la carta "a mano": maxBounds de Leaflet con el mapa girado (leaflet-rotate) calcula mal el borde y un
 // arrastre corto tiraba el mapa 5–18 km (test 29/11, rumbo arriba). Al soltar, si el centro quedó afuera, vuelve al borde.
 const LIMITE = L.latLngBounds([[-34.72, -58.66], [-34.08, -57.66]]);
@@ -964,6 +969,7 @@ if (leer('gpsUsado', false)) iniciarGps(false);
 /* ---------- Ir a: tocar una referencia dibuja la línea desde el barco con rumbo, distancia y tiempo ---------- */
 let objetivo = null, lineaDest = null, marcaDest = null, ultimoKn = null, knSuave = null;
 function irA(lat, lon, nombre) {
+  sesion.guardar('destino', { lat, lon, nombre });
   objetivo = { p: L.latLng(lat, lon), n: nombre }; $('#quitarDest').hidden = false;
   if (lineaDest) { lineaDest.remove(); lineaDest = null; } // línea nueva: no reciclar la del destino anterior
   seguro("destino", dibujarDestino); if (lineaDest) lineaDest.bringToFront();
@@ -979,7 +985,7 @@ function ficha(marker, lat, lon, nombre, detalle) {
   }, { closeButton: false });
   return marker;
 }
-function borrarDestino() { objetivo = null; lineaDest && lineaDest.remove(); marcaDest && marcaDest.remove(); lineaDest = marcaDest = null; $('#bTiempo').hidden = true; $('#quitarDest').hidden = true; }
+function borrarDestino() { sesion.guardar('destino', null); objetivo = null; lineaDest && lineaDest.remove(); marcaDest && marcaDest.remove(); lineaDest = marcaDest = null; $('#bTiempo').hidden = true; $('#quitarDest').hidden = true; }
 $('#quitarDest').onclick = () => { borrarDestino(); marcaBarco && marcaBarco.closePopup(); };
 function dibujarDestino() {
   if (!objetivo) return;
@@ -1429,7 +1435,9 @@ function alertasDelDia() {
   return A;
 }
 // Aviso al abrir la app: primero esto, después las alertas del día
-$('#avisoOk').onclick = () => { $('#avisoInicio').hidden = true; pintarAlertas(); };
+$('#avisoOk').onclick = () => { $('#avisoInicio').hidden = true; sesion.guardar('avisoOk', Date.now()); pintarAlertas(); };
+if (Date.now() - sesion.leer('avisoOk', 0) < 12 * 3600e3) $('#avisoInicio').hidden = true;
+{ const d = sesion.leer('destino', null); if (d) setTimeout(() => seguro('destino', () => irA(d.lat, d.lon, d.nombre)), 0); }
 function pintarAlertas() {
   const caja = $('#alertas'); if (!caja) return;
   const A = alertasDelDia(), clave = hoyISO() + '|' + A.map(a => a.t).join('|');
@@ -1692,7 +1700,12 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
   // cuando se activa una versión nueva de la app, recargar una vez para mostrarla
   let recargado = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recargado) { recargado = true; location.reload(); } });
+  // (si se está siguiendo al barco o grabando, no: se aplica la próxima vez que se abra la app)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (recargado) return; recargado = true;
+    if (seguir || grabando || objetivo) avisar('Hay una versión nueva de la app: se aplica la próxima vez que la abras.', 5000);
+    else location.reload();
+  });
 }
 /* ---------- Barra de marea (abajo a la derecha): altura en San Fernando ahora; tocar abre la hoja de mareas ---------- */
 const MAREA_MIN = -0.5, MAREA_MAX = 3.0, MAREA_ALTA = 1.5;
