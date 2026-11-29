@@ -3,3 +3,5 @@ _trabajo/
 datos/carta/
 __pycache__/
 .DS_Store
+batimetria/
+docs/_prueba_gps.html
