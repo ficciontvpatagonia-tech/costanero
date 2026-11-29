@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=110">
+<link rel="stylesheet" href="estilo.css?v=111">
 </head>
 <body>
 <div id="mapa" aria-label="Carta del Río de la Plata interior y el Delta"></div>
@@ -97,6 +97,7 @@
   <div class="bloque" id="corriente" hidden></div>
 </aside>
 
+<div class="navegando" id="navegando" hidden aria-live="polite"></div>
 <div class="marea" id="barraMarea" role="button" tabindex="0" title="Marea · tocá para ver las mareas">
   <div class="m-num" id="mNum">—</div>
   <div class="m-tubo"><div class="m-nivel" id="mNivel"></div><div class="m-lim" id="mLim"></div></div>
@@ -175,13 +176,13 @@
       <li><i style="background:#0b2a3c;border-radius:50%"></i>Clubes y amarras</li>
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
-    <p class="firma">Creado por Martín Subirá · versión 1.20.0 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.21.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=110"></script>
+<script src="app.js?v=111"></script>
 </body>
 </html>

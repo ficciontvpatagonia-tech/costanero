@@ -285,3 +285,7 @@ input.renombrar{width:100%;font:600 17px/1.2 "Barlow Condensed",sans-serif;paddi
 .registro .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .registro button{min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--linea);background:var(--bg);font-weight:600}
 .registro ol{margin:6px 0;padding-left:18px;font:12px/1.35 ui-monospace,monospace;word-break:break-word}
+/* "Navegando por el …": sobre la rosa y la marea, centrado */
+.navegando{position:fixed;z-index:515;left:50%;transform:translateX(-50%);bottom:calc(var(--abajo) + 122px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);padding:5px 14px;border-radius:999px;background:var(--instr);color:var(--instr-ink);border:2px solid #1f5a7a;box-shadow:0 3px 10px #0005;font:600 17px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.navegando[hidden],#toast[hidden]{display:none}
+#toast{position:fixed;z-index:900;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));max-width:calc(100% - 24px);padding:10px 14px;border-radius:10px;background:#7a1010;color:#fff;font-weight:600;box-shadow:0 6px 18px #0007}
