@@ -4,10 +4,58 @@
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+/* Guardado. Preferencias chicas: localStorage. Datos del navegante (recorridos, waypoints, grabación en curso):
+   además en IndexedDB (mucho más lugar; localStorage se llena con ~30 recorridos largos y antes fallaba en silencio)
+   y con navigator.storage.persist() para que el navegador no los borre si le falta espacio. Idea tomada de Pelorus Nav. */
+const DURABLES = ['recorridos', 'waypoints', 'trackActual', 'recPendiente'];
+const memDur = {}; // copia en memoria de los durables: la verdad mientras la app está abierta
+let idb = null, avisoGuardado = 0;
+function avisar(txt, ms = 6000) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = txt; t.hidden = false; clearTimeout(avisar._t); avisar._t = setTimeout(() => { t.hidden = true; }, ms);
+}
+function idbPut(k, v) {
+  if (!idb) return Promise.reject(new Error('sin IndexedDB'));
+  return new Promise((ok, mal) => { const tx = idb.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => mal(tx.error); });
+}
+const guardar = (k, v) => {
+  let enLocal = true;
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { enLocal = false; }
+  if (!DURABLES.includes(k)) return enLocal;
+  memDur[k] = v;
+  if (!enLocal) try { localStorage.removeItem(k); } catch (e) {} // que no quede una copia vieja
+  const fallo = e => { registrarError('guardar ' + k, e); if (!enLocal && Date.now() - avisoGuardado > 60000) { avisoGuardado = Date.now(); avisar('⚠ No se pudo guardar en el teléfono (memoria llena). Enviá tus datos desde Recorridos o Waypoints y borrá recorridos viejos.', 12000); } };
+  idbPut(k, v).catch(fallo);
+  return true;
+};
+const leer = (k, d) => {
+  if (DURABLES.includes(k) && k in memDur) { const v = memDur[k]; return v == null ? d : JSON.parse(JSON.stringify(v)); }
+  try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; }
+};
+const idbListo = new Promise(ok => {
+  try {
+    const r = indexedDB.open('costanero', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => { idb = r.result; ok(); }; r.onerror = () => ok();
+  } catch (e) { ok(); }
+}).then(() => Promise.all(DURABLES.map(k => new Promise(ok => {
+  if (!idb) return ok(false);
+  const q = idb.transaction('kv').objectStore('kv').get(k);
+  q.onsuccess = () => {
+    const enIdb = q.result, enLocal = (() => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } })();
+    if (enIdb === undefined) { if (enLocal != null) idbPut(k, enLocal).catch(() => {}); ok(false); return; } // primera vez: copiar
+    const largo = v => Array.isArray(v) ? v.length : (v ? 1 : 0);
+    if (enLocal == null || largo(enIdb) > largo(enLocal)) { memDur[k] = enIdb; ok(true); return; } // el local se perdió o quedó corto
+    ok(false);
+  };
+  q.onerror = () => ok(false);
+})))).then(cambios => {
+  if (navigator.storage && navigator.storage.persist && (leer('recorridos', []).length || leer('waypoints', []).length)) navigator.storage.persist().catch(() => {});
+  return cambios.some(Boolean);
+});
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.20.0';
+const VERSION = '1.21.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -764,9 +812,22 @@ function destino(p, rumboDeg, m) { // punto a m metros con rumbo dado (distancia
 }
 // Líneas del barco en SVG (no en el lienzo compartido): se redibujan enteras en cada lectura, también con el mapa girado
 const rendLineas = L.svg({ padding: 0.5 });
+/* Filtro de GPS (ideas de Pelorus Nav): en Android, con el chip dormido o poca señal, llegan posiciones de antenas de
+   celular o wifi con cientos de metros de error, y al volver la señal a veces una lectura suelta cae lejos. */
+const PREC_MAX = 30, KN_SOSPECHOSO = 40; // m · nudos: más que eso entre dos lecturas = salto falso
+let ultBuena = null, rechazadas = 0;     // última lectura aceptada { la, lo, t }
+function lecturaValida(la, lo, acc, t) {
+  if (acc > PREC_MAX && ultBuena && t - ultBuena.t < 30000) return 'imprecisa';   // imprecisa y hay una buena reciente
+  if (ultBuena && rechazadas < 1) {                                              // salto suelto: se descarta UNO solo
+    const dt = (t - ultBuena.t) / 1000, d = distM(L.latLng(ultBuena.la, ultBuena.lo), L.latLng(la, lo));
+    if (dt > 0 && d > 50 && d / dt * 1.94384 > KN_SOSPECHOSO) { rechazadas++; return 'salto'; }
+  }
+  rechazadas = 0; ultBuena = { la, lo, t }; return '';
+}
 function actualizarPos(p) {
   const { latitude: la, longitude: lo, accuracy, heading, speed } = p.coords;
   if (!isFinite(la) || !isFinite(lo)) return;
+  const motivo = lecturaValida(la, lo, accuracy ?? 0, p.timestamp); if (motivo) { registrarError('gps descartado', { message: motivo }); return; }
   seguro('track', () => puntoTrack(p));
   posGps = L.latLng(la, lo);
   // Rumbo y velocidad: los del GPS si vienen; si no, calculados con la posición anterior
@@ -800,8 +861,61 @@ function actualizarPos(p) {
   seguro('destino', dibujarDestino);
   // Rumbo arriba gira solo mientras se sigue al barco: si el usuario movió el mapa, queda quieto hasta tocar ◎
   seguro('girar', () => { if (orient === 'rumbo' && seguir && navegando && mapa.setBearing) { mapa.setBearing(360 - cog); marcaBarco.setIcon(iconoBarco(cog)); } });
-  seguro('seguir', () => { if (seguir && !tocando) mapa.panTo(posGps, { animate: true, duration: 0.4 }); });
+  seguro('seguir', () => { if (seguir && !tocando) mapa.panTo(centroAdelante(posGps, navegando ? cog : null, kn), { animate: true, duration: 0.4 }); });
+  seguro('cauce', () => navegandoPor(la, lo));
   seguro('ais', () => { const ais = $('#linkAis'); if (ais) ais.href = `https://www.marinetraffic.com/en/ais/home/centerx:${lo.toFixed(3)}/centery:${la.toFixed(3)}/zoom:14`; });
+}
+/* Barco corrido hacia atrás según la velocidad (como Pelorus / los plotters): se ve más agua por delante.
+   Parado: centrado. Desde 6 kn: el barco a ~35 % del borde, del lado contrario al rumbo (con el mapa girado, abajo). */
+function centroAdelante(p, cog, kn) {
+  if (cog == null || !kn || kn < 1) return p;
+  const t = Math.min((kn - 1) / 5, 1), tam = mapa.getSize(), px = 0.35 * Math.min(tam.x, tam.y) / 2 * t;
+  const mPorPx = 40075016.686 * Math.cos(rad(p.lat)) / Math.pow(2, mapa.getZoom() + 8);
+  return destino(p, cog, px * mPorPx);
+}
+/* "Navegando por el Río Carapachay" (pedido de Marto 29/11): referencia rápida en el Delta si uno se pierde.
+   1) adentro de un espejo de agua con nombre (OSM) → ese; 2) en agua de la carta (hay grilla de profundidad) → Río de la Plata;
+   3) cerca del eje de un río (≤350 m) o arroyo/canal (≤100 m) → el más cercano en proporción; 4) si no, nada.
+   Cambia de nombre recién con 2 lecturas seguidas iguales (en las bocas y cruces no titila). */
+const CAJA_DELTA = [-34.50, -58.96, -33.84, -58.32]; // s, w, n, e
+let cauces = null, pidiendoCauces = false, caucePrev = null, cauceUlt = 0;
+function cargarCauces() {
+  if (cauces || pidiendoCauces) return; pidiendoCauces = true;
+  fetch('datos/cauces.json').then(r => r.json()).then(d => {
+    const caja = pts => { let s = 90, w = 180, n = -90, e = -180; for (const [a, b] of pts) { if (a < s) s = a; if (a > n) n = a; if (b < w) w = b; if (b > e) e = b; } return { s, w, n, e }; };
+    cauces = { l: d.l.map(([nom, g, p]) => ({ nom, g, p, ...caja(p) })), p: d.p.map(([nom, p]) => ({ nom, p, ...caja(p) })) };
+  }).catch(e => { pidiendoCauces = false; registrarError('cauces', e); });
+}
+function dentroPoli(la, lo, p) {
+  let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+    if ((p[i][0] > la) !== (p[j][0] > la) && lo < (p[j][1] - p[i][1]) * (la - p[i][0]) / (p[j][0] - p[i][0]) + p[i][1]) d = !d;
+  return d;
+}
+function distSegM(la, lo, a, b) { // punto a segmento, en metros (plano local: alcanza para cientos de metros)
+  const kx = 111320 * Math.cos(rad(la)), ky = 110540, px = (lo - a[1]) * kx, py = (la - a[0]) * ky, vx = (b[1] - a[1]) * kx, vy = (b[0] - a[0]) * ky;
+  const t = Math.max(0, Math.min(1, (px * vx + py * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(px - t * vx, py - t * vy);
+}
+function caucePor(la, lo) {
+  const enDelta = la > CAJA_DELTA[0] && lo > CAJA_DELTA[1] && la < CAJA_DELTA[2] && lo < CAJA_DELTA[3];
+  if (enDelta) cargarCauces();
+  if (enDelta && cauces) for (const c of cauces.p) if (la >= c.s && la <= c.n && lo >= c.w && lo <= c.e && dentroPoli(la, lo, c.p)) return c.nom;
+  if (enDarsena(la, lo)) return null;
+  if (profCarta(la, lo) !== null) return 'Río de la Plata';
+  if (!enDelta || !cauces) return null;
+  let mejor = null, ratio = 1, m = 0.005; // m: ~500 m de margen en la caja de cada eje
+  for (const c of cauces.l) {
+    if (la < c.s - m || la > c.n + m || lo < c.w - m || lo > c.e + m) continue;
+    const lim = c.g === 1 ? 350 : 100;
+    for (let i = 1; i < c.p.length; i++) { const r = distSegM(la, lo, c.p[i - 1], c.p[i]) / lim; if (r < ratio) { ratio = r; mejor = c.nom; } }
+  }
+  return mejor;
+}
+function navegandoPor(la, lo) {
+  if (Date.now() - cauceUlt < 4000) return; cauceUlt = Date.now(); // cada 4 s alcanza
+  const n = caucePor(la, lo), el = $('#navegando');
+  if (n !== caucePrev) { caucePrev = n; return; } // esperar a que se confirme en la próxima lectura
+  if (!n) { el.hidden = true; return; }
+  el.textContent = `Navegando por el ${n}`; el.hidden = false;
 }
 function iniciarGps(centrar) {
   if (!('geolocation' in navigator)) { $('#posSub').textContent = 'Este navegador no tiene GPS'; return; }
@@ -1387,7 +1501,7 @@ function pintarRec() {
   else if (lineaTrack) { lineaTrack.remove(); lineaTrack = null; }
 }
 function puntoTrack(p) { // llamado en cada posición GPS
-  if (!grabando || p.coords.accuracy > 40) return;
+  if (!grabando || p.coords.accuracy > PREC_MAX) return;
   const ult = trackActual[trackActual.length - 1], aqui = L.latLng(p.coords.latitude, p.coords.longitude);
   if (ult && distM(L.latLng(ult[0], ult[1]), aqui) < 10 && p.timestamp - ult[2] < 30000) return; // cada 10 m o 30 s
   trackActual.push([+aqui.lat.toFixed(6), +aqui.lng.toFixed(6), p.timestamp, p.coords.speed != null ? +(p.coords.speed * 1.94384).toFixed(1) : null]);
@@ -1509,6 +1623,12 @@ mapa.on('contextmenu', e => {
   div.querySelector('.btn-ir').onclick = ev => { L.DomEvent.stop(ev); nuevoWp(e.latlng); setTimeout(() => mapa.closePopup(pop), 0); };
 });
 pintarWp();
+// Si IndexedDB tenía datos que localStorage perdió (memoria llena, limpieza del navegador): recuperarlos
+idbListo.then(cambio => {
+  if (!cambio) return;
+  const t = leer('trackActual', []); if (grabando && t.length > trackActual.length) { trackActual = t; pintarRec(); }
+  listarRecorridos(); pintarWp();
+}).catch(e => registrarError('idb', e));
 
 /* ---------- Enviar mis datos: todos los waypoints + recorridos (+ registro técnico) en un GPX ---------- */
 function gpxTodo() {
@@ -1669,6 +1789,6 @@ function aplicarTema() { const d = document.documentElement.dataset; if (paleta 
 document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { tema = b.dataset.tema; guardar('tema', tema); if (paleta === 'minima') { paleta = 'clasica'; guardar('paleta', paleta); pintarBotonesPaleta(); } aplicarTema(); aplicarColores(); });
 aplicarTema(); pintarBotonesPaleta(); aplicarColores();
 arrastrable($('#panel'), () => abrirPanel(false), () => innerWidth <= 700);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dbg = { dibujarNoPasa, profs, get sit() { return sit; } }; // solo pruebas locales
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dbg = { dibujarNoPasa, profs, get sit() { return sit; }, caucePor, get cauces() { return cauces; } }; // solo pruebas locales
 
 }
