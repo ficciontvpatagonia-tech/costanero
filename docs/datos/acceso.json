@@ -1,0 +1,17 @@
+{
+ "activa": true,
+ "links": [
+  {
+   "id": "L01",
+   "h": "87e6973d6142b2db52a716f459f9a6ce72a30cdfe8e6e2b0238684ba480cb53f",
+   "hasta": "2027-02-28",
+   "activo": true
+  },
+  {
+   "id": "L02",
+   "h": "90a743c0397e55a50f0e51f8e4427f3b476827aeb82dac2261c85a0e4047de84",
+   "hasta": "2026-12-01",
+   "activo": false
+  }
+ ]
+}

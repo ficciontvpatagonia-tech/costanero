@@ -322,3 +322,9 @@ body.pal-minima .rosa-aro{stroke:#8a1a1a!important}body.pal-minima .rosa-dato,bo
 body.pal-minima .m-tubo{background:#1a0404}body.pal-minima .m-nivel{background:#6a1410!important}body.pal-minima .m-lim{border-color:#e0322f!important;background:#e0322f!important}body.pal-minima .m-fl{color:#e0322f!important}body.pal-minima .marea *{color:#e0322f}
 body.pal-minima .quitar-dest{border-color:#8a1a1a;color:#e0322f}body.pal-minima .hud-rumbo{color:#8e2622}body.pal-minima .hud-rumbo select,body.pal-minima select,body.pal-minima input{background:#120303;color:#e0322f;border-color:#5a1210}
 body.pal-minima .alertas{background:#120303;color:#e0322f;border-color:#5a1210}body.pal-minima .entendido,body.pal-minima .alertas .ver{background:#5a1210;color:#ff6a5a}
+
+/* Acceso con link personal: tapa toda la app hasta validar */
+.bloqueo{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:24px;background:#0b2a3c;color:#f4f9fc;text-align:center}
+.bloqueo[hidden]{display:none}
+.bloqueo-caja{max-width:340px}.bloqueo-logo{font-size:44px;margin-bottom:8px;opacity:.8}
+.bloqueo h2{font:700 28px/1.15 "Barlow Condensed",sans-serif;margin:0 0 10px}.bloqueo p{margin:0 0 18px;color:#cfe2ee}.bloqueo small{color:#7fa6bd}
