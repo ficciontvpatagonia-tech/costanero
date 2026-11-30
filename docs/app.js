@@ -55,7 +55,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.23.0';
+const VERSION = '1.24.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -118,6 +118,13 @@ nuevoPanel('etiquetas', 420, true);
 // Colores de carta. Dos juegos para elegir en Info → Colores (se puede volver cuando se quiera); día y noche según el teléfono.
 //   clásica: carta de papel (tierra amarilla) · plotter: tonos de plotter (tierra naranja, se seca verde agua, somero turquesa)
 const PALETAS = {
+  // carta: estilo carta electrónica S-52, colores tomados de Pelorus Nav (github.com/garyo/pelorus-nav, licencia MIT,
+  // src/chart/s52-colours.ts: DAY y DUSK). Agua en bandas por profundidad de carta + isobatas cada 1 m (pedido de Marto 30/11).
+  carta: {
+    dia:   { agua: '#82CAFF', profunda: '#C9EDFE', seca: '#58AF9C', tierra: '#BFBE8F', borde: '#4C5B63', grilla: '#c2188f', grad: [[97, 183, 255], [201, 237, 254]],
+             bandas: { vs: [97, 183, 255], ms: [130, 202, 255], md: [167, 217, 251], dw: [201, 237, 254], cn: [118, 140, 151], sc: [76, 91, 99] } },
+    noche: { agua: '#1D3246', profunda: '#0F1B21', seca: '#234C44', tierra: '#40402E', borde: '#6B7F89', grilla: '#e05bb7', grad: [[30, 65, 101], [15, 27, 33]],
+             bandas: { vs: [30, 65, 101], ms: [29, 50, 70], md: [15, 27, 33], dw: [4, 8, 10], cn: [76, 91, 99], sc: [140, 165, 178] } } },
   clasica: {
     dia:   { agua: '#7cc6ec', profunda: '#eef7fc', seca: '#a8d08d', tierra: '#f2df6b', borde: '#00000040', grilla: '#c2188f', grad: [[86, 172, 226], [246, 251, 255]] },
     noche: { agua: '#1d4f6e', profunda: '#2f6b8d', seca: '#3f5a33', tierra: '#4d4726', borde: '#ffffff30', grilla: '#e05bb7', grad: [[18, 58, 92], [52, 110, 140]] } },
@@ -129,7 +136,9 @@ const PALETAS = {
     dia:   { agua: '#000', profunda: '#000', seca: '#000', tierra: '#000', borde: '#8fa3ae', grilla: '#26353e', grad: [[0, 0, 0], [0, 0, 0]] },
     noche: { agua: '#000', profunda: '#000', seca: '#000', tierra: '#000', borde: '#8fa3ae', grilla: '#26353e', grad: [[0, 0, 0], [0, 0, 0]] } },
 };
-let paleta = PALETAS[leer('paleta', 'clasica')] ? leer('paleta', 'clasica') : 'clasica';
+let paleta = ['carta', 'minima'].includes(leer('paleta', 'carta')) ? leer('paleta', 'carta') : 'carta'; // Clásica y Plotter retiradas (Marto 30/11)
+if (!leer('paletaCarta', false)) { if (paleta !== 'minima') { paleta = 'carta'; guardar('paleta', paleta); } guardar('paletaCarta', true); } // una vez: pasar a Carta
+const BANDAS = [1, 2, 4]; // m al cero de la carta: muy poca (<1) · poca (1–2) · media (2–4) · honda (>4), como S-52 (shallow / safety / deep)
 const PALETA = { get dia() { return PALETAS[paleta].dia; }, get noche() { return PALETAS[paleta].noche; } };
 const oscuro = matchMedia('(prefers-color-scheme: dark)');
 const modo = () => { const t = document.documentElement.dataset.theme; return t === 'dark' ? 'noche' : t === 'light' ? 'dia' : oscuro.matches ? 'noche' : 'dia'; };
@@ -177,6 +186,7 @@ function aplicarColores() {
   if (typeof capaProf !== 'undefined' && !mapa.hasLayer(capaProf)) capaProf.addTo(mapa); // en Mínima dibuja solo el rayado gris
   if (typeof capaSond !== 'undefined') { if (min) capaSond.remove(); else if (verSond && !mapa.hasLayer(capaSond)) capaSond.addTo(mapa); }
   rehacerRelleno();
+  document.body.classList.toggle('pal-carta', paleta === 'carta');
   if (paleta === 'clasica') ['--tierra', '--seca', '--agua', '--honda', '--grad'].forEach(v => r.removeProperty(v));
   else { r.setProperty('--tierra', col('tierra')); r.setProperty('--seca', col('seca')); r.setProperty('--agua', col('agua')); r.setProperty('--honda', col('profunda')); }
   const g = col('grad'); r.setProperty('--grad', `linear-gradient(90deg,rgb(${g[0]}),rgb(${g[1]}))`);
@@ -506,47 +516,63 @@ function pintarTile(cv, c) {
   if (!bufTile) bufTile = g.createImageData(TILE, TILE);
   const d = bufTile.data; d.fill(0);
   const umbral = (parseFloat(calado.value) || 0) + MARGEN, A = GRAD[modo()], min = paleta === 'minima'; // Mínima: sin degradé, rayado gris tenue
+  const T2 = TILE + 2; // 1 px de margen alrededor: las isobatas y el límite del calado se ven sin cortes entre mosaicos
   const pre = gr.map(p => { // por grilla: columna → x en la grilla, fila → y en la grilla y altura del río
-    const fx = new Float32Array(TILE), fy = new Float32Array(TILE), h = new Float32Array(TILE), bx = new Float32Array(TILE), by = new Float32Array(TILE);
-    for (let i = 0; i < TILE; i++) { const lon = lonDe(x0 + i + 0.5); fx[i] = (lon - p.w) / (p.e - p.w) * p.cols - 0.5; bx[i] = Math.min(lon - p.w, p.e - lon); }
-    for (let j = 0; j < TILE; j++) { const lat = latDe(y0 + j + 0.5); fy[j] = (p.n - lat) / (p.n - p.s) * p.rows - 0.5; h[j] = alturaDe(p, lat); by[j] = Math.min(lat - p.s, p.n - lat); }
+    const fx = new Float32Array(T2), fy = new Float32Array(T2), h = new Float32Array(T2), bx = new Float32Array(T2), by = new Float32Array(T2);
+    for (let i = 0; i < T2; i++) { const lon = lonDe(x0 + i - 0.5); fx[i] = (lon - p.w) / (p.e - p.w) * p.cols - 0.5; bx[i] = Math.min(lon - p.w, p.e - lon); }
+    for (let j = 0; j < T2; j++) { const lat = latDe(y0 + j - 0.5); fy[j] = (p.n - lat) / (p.n - p.s) * p.rows - 0.5; h[j] = alturaDe(p, lat); by[j] = Math.min(lat - p.s, p.n - lat); }
     return { p, fx, fy, h, bx, by };
   });
   const tocaCorredor = corredor && n > -34.475 && s < -34.445 && e > -58.505 && w < -58.465;
   const masc = mascaraDarsenas(w, s, e, n, N, x0, y0);
   const canT = canales.filter(c => c.e > w && c.w < e && c.n > s && c.s < n);
-  for (let j = 0; j < TILE; j++) {
-    for (let i = 0; i < TILE; i++) {
-      let z = null, hh = 0, wTop = 1, solo = true;
+  if (!pintarTile.Z || pintarTile.Z.length !== T2 * T2) { pintarTile.Z = new Float32Array(T2 * T2); pintarTile.ZO = new Float32Array(T2 * T2); pintarTile.DA = new Float32Array(T2 * T2); pintarTile.WT = new Float32Array(T2 * T2); }
+  const Z = pintarTile.Z, ZO = pintarTile.ZO, DA = pintarTile.DA, WT = pintarTile.WT; Z.fill(NaN); // Z: suavizada (dibujo) · ZO: original
+  for (let jj = 0; jj < T2; jj++) {
+    for (let ii = 0; ii < T2; ii++) {
+      const i = ii - 1, j = jj - 1, adentro = i >= 0 && j >= 0 && i < TILE && j < TILE;
+      let z = null, zs = null, hh = 0, wTop = 1, solo = true;
       for (const { p, fx, fy, h, bx, by } of pre) { // bilineal con pesos renormalizados (igual que profEn); la de más prioridad manda
-        const X = fx[i], Y = fy[j], xi = Math.floor(X), yi = Math.floor(Y);
+        const X = fx[ii], Y = fy[jj], xi = Math.floor(X), yi = Math.floor(Y);
         if (xi < 0 || yi < 0 || xi + 1 >= p.cols || yi + 1 >= p.rows) continue;
         const q = p.q, k = yi * p.cols + xi, tx = X - xi, ty = Y - yi, a = q[k], b = q[k + 1], c2 = q[k + p.cols], d2 = q[k + p.cols + 1];
-        let suma = 0, peso = 0, wt;
-        if (a !== -128) { wt = (1 - tx) * (1 - ty); suma += a * wt; peso += wt; }
-        if (b !== -128) { wt = tx * (1 - ty); suma += b * wt; peso += wt; }
-        if (c2 !== -128) { wt = (1 - tx) * ty; suma += c2 * wt; peso += wt; }
-        if (d2 !== -128) { wt = tx * ty; suma += d2 * wt; peso += wt; }
+        let suma = 0, peso = 0, wt, sumS = 0, pesS = 0; const qs = p.qs;
+        const suma1 = (v, vs, wt) => { if (v !== -128) { suma += v * wt; peso += wt; } if (qs && vs === vs) { sumS += vs * wt; pesS += wt; } };
+        suma1(a, qs && qs[k], (1 - tx) * (1 - ty)); suma1(b, qs && qs[k + 1], tx * (1 - ty)); suma1(c2, qs && qs[k + p.cols], (1 - tx) * ty); suma1(d2, qs && qs[k + p.cols + 1], tx * ty);
         if (peso < 0.5) continue;
-        const zi = suma / peso / 10;
+        const zi = suma / peso / 10, zsi = pesS > 0.5 ? sumS / pesS / 10 : zi;
         if (z === null) { // la de más prioridad; cerca de su borde se funde con la siguiente (FUNDIDO grados): sin cajas a la vista
-          z = zi; hh = h[j]; wTop = Math.min(Math.max(Math.min(bx[i], by[j]) / FUNDIDO, 0), 1);
+          z = zi; zs = zsi; hh = h[jj]; wTop = Math.min(Math.max(Math.min(bx[ii], by[jj]) / FUNDIDO, 0), 1);
           if (wTop >= 1 || !p.fundir) break;
-        } else { z = wTop * z + (1 - wTop) * zi; hh = wTop * hh + (1 - wTop) * h[j]; solo = false; break; }
+        } else { z = wTop * z + (1 - wTop) * zi; zs = wTop * zs + (1 - wTop) * zsi; hh = wTop * hh + (1 - wTop) * h[jj]; solo = false; break; }
       }
-      if (z === null || (masc && masc[(j * TILE + i) * 4 + 3] > 127)) continue;
+      if (z === null || (adentro && masc && masc[(j * TILE + i) * 4 + 3] > 127)) continue;
       if (canT.length) { const lon = lonDe(x0 + i + 0.5), lat = latDe(y0 + j + 0.5);
-        for (const c of canT) if (z < c.min + DIF_PRS && lon >= c.w && lon <= c.e && lat >= c.s && lat <= c.n && dentroAnillo(lon, lat, c.r)) z = c.min + DIF_PRS; }
+        for (const c of canT) if (z < c.min + DIF_PRS && lon >= c.w && lon <= c.e && lat >= c.s && lat <= c.n && dentroAnillo(lon, lat, c.r)) zs = z = c.min + DIF_PRS; }
       if (tocaCorredor && z < DETERMINANTE + DIF_PRS) { // UNEN ya está al cero nuevo; la grilla (H-118) al viejo
         const lat = latDe(y0 + j + 0.5), lon = lonDe(x0 + i + 0.5);
-        if (lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && enCorredor(lon, lat)) z = DETERMINANTE + DIF_PRS;
+        if (lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && enCorredor(lon, lat)) zs = z = DETERMINANTE + DIF_PRS;
       }
-      const o = (j * TILE + i) * 4, dA = z + hh;
+      const o = jj * T2 + ii; Z[o] = zs; DA[o] = z + hh; WT[o] = solo ? wTop : 1; ZO[o] = z;
+    }
+  }
+  const carta = paleta === 'carta', BD = carta ? PALETA[modo()].bandas : null;
+  const banda = z => z < BANDAS[0] ? 0 : z < BANDAS[1] ? 1 : z < BANDAS[2] ? 2 : 3;
+  const iso = z => Math.floor(z); // isobatas cada 1 m (al cero de la carta)
+  for (let j = 0; j < TILE; j++) {
+    for (let i = 0; i < TILE; i++) {
+      const c0 = (j + 1) * T2 + (i + 1), z = Z[c0], zo = ZO[c0];
+      if (z !== z) continue; // NaN: sin dato
+      const o = (j * TILE + i) * 4, dA = DA[c0], wTop = WT[c0];
       let r = 0, gg = 0, bb = 0, al = 0;
-      if (z > -0.05 && !min) { // degradé tipo plotter: azul donde hay poca agua → blanco donde sobra
+      if (carta && zo > -0.05) { // estilo S-52: bandas planas por profundidad de carta (grilla suavizada)
+        const cB = [BD.vs, BD.ms, BD.md, BD.dw][banda(z)]; r = cB[0]; gg = cB[1]; bb = cB[2]; al = wTop < 1 ? 255 * wTop : 255;
+        // isobata: el píxel de al lado (derecha o abajo) cae en otro metro
+        if (z >= 0.5) for (const v of [Z[c0 + 1], Z[c0 + T2], Z[c0 - 1], Z[c0 - T2]]) if (v === v && v > -0.05 && iso(v) !== iso(z) && iso(z) >= iso(v)) { r = BD.cn[0]; gg = BD.cn[1]; bb = BD.cn[2]; break; }
+      } else if (zo > -0.05 && !min) { // degradé tipo plotter: azul donde hay poca agua → blanco donde sobra
         const t = Math.min(Math.max((dA - umbral) / 3, 0), 1);
         r = A[0][0] + (A[1][0] - A[0][0]) * t; gg = A[0][1] + (A[1][1] - A[0][1]) * t; bb = A[0][2] + (A[1][2] - A[0][2]) * t;
-        al = solo && wTop < 1 ? 255 * wTop : 255; // borde de lo que cubren las cartas: el degradé se desvanece (sin línea recta)
+        al = wTop < 1 ? 255 * wTop : 255; // borde de lo que cubren las cartas: el degradé se desvanece (sin línea recta)
       }
       if (dA < umbral && min) { // Mínima: solo las líneas del rayado, en gris tenue sobre el negro
         const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER;
@@ -554,6 +580,11 @@ function pintarTile(cv, c) {
       } else if (dA < umbral) { // rayado negro, continuo entre mosaicos (se mide en píxeles globales)
         const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER, k = m < LIN - 0.5 ? 0.85 : m < LIN + 0.5 ? 0.55 : 0.28;
         if (al === 255) { r *= 1 - k; gg *= 1 - k; bb *= 1 - k; } else if (al) { const a1 = al / 255, a = a1 + k * (1 - a1); r = r * a1 * (1 - k) / a; gg = gg * a1 * (1 - k) / a; bb = bb * a1 * (1 - k) / a; al = 255 * a; } else al = 255 * k;
+      }
+      if (carta && zo > -0.05) { // límite para tu calado AHORA (como el "safety contour" de S-52, pero con la altura del río): línea gruesa
+        const pasa = dA >= umbral; let borde = false;
+        for (const v of [DA[c0 - 1], DA[c0 + 1], DA[c0 - T2], DA[c0 + T2]]) if (v === v && (v >= umbral) !== pasa) { borde = true; break; }
+        if (borde) { r = BD.sc[0]; gg = BD.sc[1]; bb = BD.sc[2]; al = Math.max(al, 230); }
       }
       d[o] = r; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = al;
     }
@@ -612,10 +643,19 @@ function dibujarNoPasa() { // repinta solo si cambió algo que se ve (altura, ca
   const k = [calado.value, modo(), paleta, profs.length, corredor ? 1 : 0, canales.length, alturaRio(LAT_SF).toFixed(2), alturaRio(LAT_BA).toFixed(2), profs.some(p => p.ref === 'colonia') ? alturaColonia().toFixed(2) : ''].join('|');
   if (k !== claveProf) { claveProf = k; capaProf.repintar(); }
 }
+/* Copia suavizada de la grilla (gaussiana ~1 celda, sin mezclar con "sin dato"), SOLO para dibujar las bandas e isobatas
+   de la paleta Carta: con colores planos, las celdas que valen justo 1,0 m dejaban el borde en escalones. El rayado, el
+   límite del calado y el AGUA usan la grilla original (suavizar podría esconder un bajo). */
+function suavizarGrilla(q, C, R) {
+  const K = [1, 4, 6, 4, 1], tmp = new Float32Array(C * R), sw = new Float32Array(C * R), out = new Float32Array(C * R);
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { let s = 0, w = 0; for (let k = -2; k <= 2; k++) { const xx = x + k; if (xx < 0 || xx >= C) continue; const v = q[y * C + xx]; if (v === -128) continue; s += v * K[k + 2]; w += K[k + 2]; } tmp[y * C + x] = s; sw[y * C + x] = w; }
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { if (q[y * C + x] === -128) { out[y * C + x] = NaN; continue; } let s = 0, w = 0; for (let k = -2; k <= 2; k++) { const yy = y + k; if (yy < 0 || yy >= R) continue; const ww = sw[yy * C + x]; if (!ww) continue; s += tmp[yy * C + x] / ww * K[k + 2]; w += K[k + 2]; } out[y * C + x] = w ? s / w : NaN; }
+  return out;
+}
 function cargarGrilla(url, prio = 2, fundir = false) {
   return fetch(url).then(r => r.json()).then(d => {
     const bin = atob(d.b64), q = new Int8Array(bin.length); for (let i = 0; i < bin.length; i++) q[i] = (bin.charCodeAt(i) << 24) >> 24;
-    const p = { ref: 'shn', prio, fundir, ...d, q }; profs.push(p); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
+    const p = { ref: 'shn', prio, fundir, ...d, q, qs: suavizarGrilla(q, d.cols, d.rows) }; profs.push(p); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
   }).catch(() => {});
 }
 cargarGrilla('datos/profundidad.json', 2, true);
@@ -1865,7 +1905,9 @@ $('#btnCoords').onclick = () => { verCoords = !verCoords; guardar('verCoords', v
 $('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
-function pintarBotonesPaleta() { document.querySelectorAll('[data-paleta]').forEach(b => b.setAttribute('aria-pressed', b.dataset.paleta === paleta)); }
+function pintarBotonesPaleta() { // Pantalla: Día · Noche · Auto ☀ · Mínima en una sola fila; con Mínima no queda marcado ningún modo
+  document.querySelectorAll('[data-paleta]').forEach(b => b.setAttribute('aria-pressed', b.dataset.paleta === paleta));
+  document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', paleta !== 'minima' && b.dataset.tema === tema)); }
 // Pantalla: Día · Noche · Auto. Auto = según el SOL en tu posición (antes: según el modo del teléfono, y el de Marto está
 // siempre oscuro → veía la paleta de noche de día). Idea de Pelorus / MyNavvy. Cambia con el sol a 4° bajo el horizonte.
 let tema = ['auto', 'dia', 'noche'].includes(leer('tema', 'auto')) ? leer('tema', 'auto') : 'auto';
@@ -1878,8 +1920,8 @@ function alturaSol(fecha, la, lo) { // grados sobre el horizonte (fórmula NOAA 
 }
 const esDeDia = () => { const p = posGps || mapa.getCenter(); return alturaSol(Date.now(), p.lat, p.lng) > -4; };
 function aplicarTema() { const d = document.documentElement.dataset; if (paleta === 'minima') d.theme = 'dark'; else if (tema === 'auto') d.theme = esDeDia() ? 'light' : 'dark'; else d.theme = tema === 'dia' ? 'light' : 'dark';
-  document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === tema)); }
-document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { tema = b.dataset.tema; guardar('tema', tema); if (paleta === 'minima') { paleta = 'clasica'; guardar('paleta', paleta); pintarBotonesPaleta(); } aplicarTema(); aplicarColores(); });
+  document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', paleta !== 'minima' && b.dataset.tema === tema)); }
+document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { tema = b.dataset.tema; guardar('tema', tema); if (paleta !== 'carta') { paleta = 'carta'; guardar('paleta', paleta); } aplicarTema(); aplicarColores(); pintarBotonesPaleta(); });
 aplicarTema(); pintarBotonesPaleta(); aplicarColores();
 setInterval(() => { if (tema !== 'auto' || paleta === 'minima') return; const antes = document.documentElement.dataset.theme; aplicarTema(); if (document.documentElement.dataset.theme !== antes) aplicarColores(); }, 60000);
 arrastrable($('#panel'), () => abrirPanel(false), () => innerWidth <= 700);

@@ -295,3 +295,4 @@ input.renombrar{width:100%;font:600 17px/1.2 "Barlow Condensed",sans-serif;paddi
 #bAgua b{color:#7fd4ff}#bAgua.poca b{color:#ff6b6b}
 .barra.llena{gap:6px;padding-left:8px;padding-right:8px}.barra.llena .b-item b{font-size:28px}.barra.llena .b-item small{font-size:11px}.barra.llena .quitar-barra{width:30px;height:30px}
 .b-item b{white-space:nowrap}.barra.llena .b-item{gap:3px}.barra.llena .b-item b{font-size:26px}.barra.llena #tiempo{font-size:24px}
+.ley-carta{display:none}body.pal-carta .ley-carta{display:flex}body.pal-carta .ley-grad{display:none}
