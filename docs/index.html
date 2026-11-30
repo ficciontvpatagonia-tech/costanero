@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=112">
+<link rel="stylesheet" href="estilo.css?v=113">
 </head>
 <body>
 <div id="mapa" aria-label="Carta del Río de la Plata interior y el Delta"></div>
@@ -25,7 +25,7 @@
 <div class="barra" id="barra" aria-live="polite">
   <div class="b-item"><b id="cog">—</b><small>rumbo</small></div>
   <div class="b-item"><b id="sog">—</b><small>kn</small></div>
-  <div class="b-item" id="bTiempo" hidden><b id="tiempo">—</b><small>ETA</small></div>
+  <div class="b-item" id="bTiempo" hidden><b id="tiempo">—</b><small>ETA</small><button class="quitar-barra" id="quitarDestBarra" title="Quitar destino" aria-label="Quitar destino">✕</button></div>
 </div>
 
 <div class="det-barco" id="hudDet">
@@ -178,13 +178,13 @@
       <li><i style="background:#0b2a3c;border-radius:50%"></i>Clubes y amarras</li>
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
-    <p class="firma">Creado por Martín Subirá · versión 1.22.0 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.22.1 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=113"></script>
+<script src="app.js?v=114"></script>
 </body>
 </html>

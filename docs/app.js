@@ -55,7 +55,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.22.0';
+const VERSION = '1.22.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -819,6 +819,15 @@ let marcaBarco = null, precision = null, seguir = leer('seguir', false), watchId
 const iconoBarco = rumboDeg => L.divIcon({ // en pantalla: rumbo real + giro del mapa
   _r: 0, className: 'barco', iconSize: [30, 30], iconAnchor: [15, 15],
   html: `<svg width="30" height="30" viewBox="0 0 30 30" style="transform:rotate(${((rumboDeg || 0) + (mapa.getBearing ? mapa.getBearing() : 0)) % 360}deg)"><path d="M15 2l7 22-7-5-7 5z" fill="#c2188f" stroke="#fff" stroke-width="2"/></svg>` });
+// Girar el barco SIN reemplazar su dibujo: setIcon cambia el SVG en cada lectura (1 por segundo) y un toque que caía
+// justo en ese momento se perdía → no se abría la ficha (con "✕ Quitar destino"). Reportado por Marto 30/11.
+let rumboBarco = 0;
+function girarBarco(r) {
+  rumboBarco = r || 0;
+  const svg = marcaBarco && marcaBarco._icon && marcaBarco._icon.querySelector('svg');
+  if (svg) svg.style.transform = `rotate(${(rumboBarco + (mapa.getBearing ? mapa.getBearing() : 0)) % 360}deg)`;
+  else if (marcaBarco) marcaBarco.setIcon(iconoBarco(rumboBarco));
+}
 /* Línea de rumbo (COG) como en un plotter: largo = distancia que se recorre en N minutos a la velocidad actual */
 let lineaRumbo = null, finRumbo = null, ultFix = null, cogCalc = null, sogCalc = null;
 const minutosRumbo = () => parseInt(leer('minRumbo', 10), 10);
@@ -863,7 +872,7 @@ function actualizarPos(p) {
   // Cada paso por separado: si uno falla (queda en el registro), los otros siguen andando
   seguro('barco', () => {
     if (!marcaBarco) { marcaBarco = L.marker(posGps, { icon: iconoBarco(navegando ? cog : 0), zIndexOffset: 1000, keyboard: false }).bindPopup($('#hudDet'), { closeButton: false, autoPan: false, offset: [0, -12], className: 'pop-barco' }).addTo(mapa); precision = L.circle(posGps, { radius: accuracy, color: '#c2188f', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(mapa); }
-    else { marcaBarco.setLatLng(posGps).setIcon(iconoBarco(navegando ? cog : 0)); precision.setLatLng(posGps).setRadius(accuracy); }
+    else { marcaBarco.setLatLng(posGps); girarBarco(navegando ? cog : 0); precision.setLatLng(posGps).setRadius(accuracy); }
   });
   seguro('lineaRumbo', () => {
     if (navegando) {
@@ -889,7 +898,7 @@ function actualizarPos(p) {
     el.hidden = false;
   });
   // Rumbo arriba gira solo mientras se sigue al barco: si el usuario movió el mapa, queda quieto hasta tocar ◎
-  seguro('girar', () => { if (orient === 'rumbo' && seguir && navegando && mapa.setBearing) { mapa.setBearing(360 - cog); marcaBarco.setIcon(iconoBarco(cog)); } });
+  seguro('girar', () => { if (orient === 'rumbo' && seguir && navegando && mapa.setBearing) { mapa.setBearing(360 - cog); girarBarco(cog); } });
   seguro('seguir', () => { if (seguir && !tocando) mapa.panTo(centroAdelante(posGps, navegando ? cog : null, kn), { animate: true, duration: 0.4 }); });
   seguro('cauce', () => navegandoPor(la, lo));
   seguro('ais', () => { const ais = $('#linkAis'); if (ais) ais.href = `https://www.marinetraffic.com/en/ais/home/centerx:${lo.toFixed(3)}/centery:${la.toFixed(3)}/zoom:14`; });
@@ -964,7 +973,7 @@ function aplicarOrient() {
   $('#orientTxt').textContent = r ? 'rumbo' : 'norte';
   if (!r && mapa.setBearing) mapa.setBearing(0);
   if (r) { activarSeguir(true); }
-  if (marcaBarco) marcaBarco.setIcon(iconoBarco(cogCalc ?? 0));
+  if (marcaBarco) girarBarco(cogCalc ?? 0);
 }
 btnOrient.onclick = () => { orient = orient === 'rumbo' ? 'norte' : 'rumbo'; guardar('orient', orient); aplicarOrient(); };
 
@@ -1011,6 +1020,8 @@ function ficha(marker, lat, lon, nombre, detalle) {
 }
 function borrarDestino() { sesion.guardar('destino', null); objetivo = null; lineaDest && lineaDest.remove(); marcaDest && marcaDest.remove(); lineaDest = marcaDest = null; $('#bTiempo').hidden = true; $('#quitarDest').hidden = true; }
 $('#quitarDest').onclick = () => { borrarDestino(); marcaBarco && marcaBarco.closePopup(); };
+// ✕ junto al ETA (como el "Cancel navigation" de Pelorus): quitar el destino sin abrir la ficha del barco
+$('#quitarDestBarra').onclick = e => { e.stopPropagation(); borrarDestino(); marcaBarco && marcaBarco.closePopup(); };
 function dibujarDestino() {
   if (!objetivo) return;
   const p = objetivo.p;
