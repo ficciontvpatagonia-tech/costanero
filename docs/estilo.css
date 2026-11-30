@@ -296,3 +296,29 @@ input.renombrar{width:100%;font:600 17px/1.2 "Barlow Condensed",sans-serif;paddi
 .barra.llena{gap:6px;padding-left:8px;padding-right:8px}.barra.llena .b-item b{font-size:28px}.barra.llena .b-item small{font-size:11px}.barra.llena .quitar-barra{width:30px;height:30px}
 .b-item b{white-space:nowrap}.barra.llena .b-item{gap:3px}.barra.llena .b-item b{font-size:26px}.barra.llena #tiempo{font-size:24px}
 .ley-carta{display:none}body.pal-carta .ley-carta{display:flex}body.pal-carta .ley-grad{display:none}
+
+/* ---------- Mínima = noche ROJA (oscuridad total), como el modo noche de Pelorus: todo rojo sobre negro ---------- */
+body.pal-minima{--instr:#060000;--instr-ink:#e0322f;--ink:#d8302c;--sub:#8e2622;--bg:#050000;--bg2:#120303;--linea:#3d0e0d;--mag:#7a1010;--ambar:#b3261e;--agua:#000;--tierra:#000;color:#d8302c;background:#000}
+body.pal-minima .barra{background:#000000f0;color:#e0322f;box-shadow:none;border-bottom:1px solid #3d0e0d}
+body.pal-minima .b-item small,body.pal-minima #bTiempo b,body.pal-minima #bAgua b{color:#b3261e}
+body.pal-minima .quitar-barra{border-color:#b3261e;color:#e0322f}
+body.pal-minima .btn-r{background:#060000;color:#e0322f;border-color:#5a1210;box-shadow:none}
+body.pal-minima .btn-r[aria-pressed=true],body.pal-minima .btn-orient[aria-pressed=true]{background:#5a1210;border-color:#e0322f;color:#ff6a5a}
+body.pal-minima .btn-rec[aria-pressed=true]{background:#8a1a1a}
+body.pal-minima .rosa-fondo{fill:#060000}body.pal-minima .rosa-aro{stroke:#8a1a1a}body.pal-minima .rosa-n{fill:#b3261e}
+body.pal-minima .rosa-flecha{fill:#e0322f}body.pal-minima .rosa-cola{stroke:#e0322f}body.pal-minima .rosa{color:#e0322f}
+body.pal-minima .marea{background:#060000;--m-col:#8a1a1a!important;color:#e0322f}body.pal-minima .marea::before,body.pal-minima .rosa::before{color:#b3261e}
+body.pal-minima .navegando,body.pal-minima #toast{background:#060000;color:#e0322f;border-color:#5a1210}
+body.pal-minima .pop-barco .leaflet-popup-content-wrapper,body.pal-minima .pop-barco .leaflet-popup-tip,body.pal-minima .leaflet-popup-content-wrapper,body.pal-minima .leaflet-popup-tip{background:#060000;color:#e0322f}
+body.pal-minima .agua-aqui b,body.pal-minima .det-barco .hud-v{color:#e0322f}body.pal-minima .agua-aqui small,body.pal-minima .det-barco .hud-s{color:#8e2622}
+body.pal-minima .marcar-wp,body.pal-minima .btn-ir{background:#5a1210;color:#ff6a5a;border-color:#8a1a1a}
+body.pal-minima .leaflet-control-attribution{background:#000c;color:#5a1210}body.pal-minima .leaflet-control-attribution a{color:#8a1a1a}
+/* el barco y sus líneas en rojo; boyas con su color pero muy apagado (se sigue distinguiendo babor de estribor) */
+#mapa.minima .barco svg path{fill:#ff4a3a;stroke:#300}
+#mapa.minima path[stroke="#c2188f"]{stroke:#ff4a3a}#mapa.minima path[stroke="#ffd400"]{stroke:#c0501e}
+#mapa.minima .leaflet-marker-pane img,#mapa.minima .leaflet-marker-pane .toque,#mapa.minima .leaflet-marker-pane svg:not(.barco svg){filter:brightness(.4) saturate(.8)}
+#mapa.minima .leaflet-control-container,#mapa.minima{background:#000}
+body.pal-minima .rosa-aro{stroke:#8a1a1a!important}body.pal-minima .rosa-dato,body.pal-minima .rosa-sub{color:#e0322f}body.pal-minima .rosa-dato b,body.pal-minima .rosa-sub{text-shadow:none}body.pal-minima .rosa-dato span{color:#b3261e}
+body.pal-minima .m-tubo{background:#1a0404}body.pal-minima .m-nivel{background:#6a1410!important}body.pal-minima .m-lim{border-color:#e0322f!important;background:#e0322f!important}body.pal-minima .m-fl{color:#e0322f!important}body.pal-minima .marea *{color:#e0322f}
+body.pal-minima .quitar-dest{border-color:#8a1a1a;color:#e0322f}body.pal-minima .hud-rumbo{color:#8e2622}body.pal-minima .hud-rumbo select,body.pal-minima select,body.pal-minima input{background:#120303;color:#e0322f;border-color:#5a1210}
+body.pal-minima .alertas{background:#120303;color:#e0322f;border-color:#5a1210}body.pal-minima .entendido,body.pal-minima .alertas .ver{background:#5a1210;color:#ff6a5a}
