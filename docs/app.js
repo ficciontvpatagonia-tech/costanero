@@ -55,7 +55,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.21.1';
+const VERSION = '1.22.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -392,6 +392,19 @@ function alturaRio(lat) { // interpola San Fernando ↔ Buenos Aires por latitud
   return hs + (hb - hs) * t - (sf || ba ? DIF_PRS : 0);
 }
 function profCarta(lat, lon) { for (const p of profs) { const z = profEn(p, lat, lon); if (z !== null) return z; } return null; }
+/* Agua en un punto, con la altura del río de AHORA (idea de MyNavvy: profundidad corregida por marea y agua bajo la quilla
+   para tu calado). Mismas reglas que el rayado: la carta de más prioridad, UNEN manda en el Costanero y sus canales.
+   Redondeo hacia abajo, como NOAA / Pelorus (1,68 → 1,6). */
+function aguaEn(lat, lon) {
+  if (enDarsena(lat, lon)) return null;
+  let z = null, h = 0, fuente = 'carta';
+  for (const p of profs) { const v = profEn(p, lat, lon); if (v !== null) { z = v; h = alturaDe(p, lat); break; } }
+  if (z === null) return null;
+  const c = enCanal(lon, lat); if (c && z < c.min + DIF_PRS) { z = c.min + DIF_PRS; fuente = 'UNEN'; }
+  if (corredor && lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && z < DETERMINANTE + DIF_PRS && enCorredor(lon, lat)) { z = DETERMINANTE + DIF_PRS; fuente = 'UNEN'; }
+  const abajo = v => Math.floor(v * 10 + 1e-9) / 10;
+  return { carta: abajo(z), rio: Math.round(h * 10) / 10, agua: abajo(z + h), quilla: abajo(z + h - (parseFloat(calado.value) || 0)), fuente };
+}
 function profEn(prof, lat, lon) { // bilineal, null si no hay dato
   if (lon < prof.w || lon > prof.e || lat < prof.s || lat > prof.n) return null;
   const fx = (lon - prof.w) / (prof.e - prof.w) * prof.cols - 0.5, fy = (prof.n - lat) / (prof.n - prof.s) * prof.rows - 0.5;
@@ -820,7 +833,7 @@ const rendLineas = L.svg({ padding: 0.5 });
 /* Filtro de GPS (ideas de Pelorus Nav): en Android, con el chip dormido o poca señal, llegan posiciones de antenas de
    celular o wifi con cientos de metros de error, y al volver la señal a veces una lectura suelta cae lejos. */
 const PREC_MAX = 30, KN_SOSPECHOSO = 40; // m · nudos: más que eso entre dos lecturas = salto falso
-let ultBuena = null, rechazadas = 0;     // última lectura aceptada { la, lo, t }
+let ultBuena = null, rechazadas = 0, recientes = [];     // última lectura aceptada { la, lo, t }
 function lecturaValida(la, lo, acc, t) {
   if (acc > PREC_MAX && ultBuena && t - ultBuena.t < 30000) return 'imprecisa';   // imprecisa y hay una buena reciente
   if (ultBuena && rechazadas < 1) {                                              // salto suelto: se descarta UNO solo
@@ -842,7 +855,11 @@ function actualizarPos(p) {
   const sog = speed != null && isFinite(speed) ? speed : sogCalc;               // m/s
   const cog = heading != null && isFinite(heading) && (sog ?? 0) > 0.25 ? heading : cogCalc;
   const kn = sog != null && isFinite(sog) ? sog * 1.94384 : null;
-  const navegando = cog != null && isFinite(cog) && kn != null && kn >= 0.5;
+  // Barco quieto (amarrado, fondeado): el GPS "camina" unos metros y la línea de rumbo gira sola. Si en los últimos 30 s
+  // no se alejó más de 15 m de donde estaba, se toma como quieto (idea de Pelorus, stationary.ts). Un solo tirón lo saca.
+  recientes.push({ p: posGps, t: p.timestamp }); while (recientes.length && p.timestamp - recientes[0].t > 30000) recientes.shift();
+  const quieto = recientes.length > 3 && p.timestamp - recientes[0].t > 20000 && recientes.every(r => distM(r.p, posGps) < 15);
+  const navegando = !quieto && cog != null && isFinite(cog) && kn != null && kn >= 0.5;
   // Cada paso por separado: si uno falla (queda en el registro), los otros siguen andando
   seguro('barco', () => {
     if (!marcaBarco) { marcaBarco = L.marker(posGps, { icon: iconoBarco(navegando ? cog : 0), zIndexOffset: 1000, keyboard: false }).bindPopup($('#hudDet'), { closeButton: false, autoPan: false, offset: [0, -12], className: 'pop-barco' }).addTo(mapa); precision = L.circle(posGps, { radius: accuracy, color: '#c2188f', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(mapa); }
@@ -859,11 +876,18 @@ function actualizarPos(p) {
   ultimoKn = kn; if (kn != null) knSuave = knSuave == null ? kn : knSuave * 0.7 + kn * 0.3;
   seguro('hud', () => {
     $('#posTxt').innerHTML = `${esc(fmtLat(la))}<br>${esc(fmtLon(lo))}`;
-    $('#sog').textContent = kn != null ? num(kn, 1) : '—';
+    $('#sog').textContent = quieto ? '0,0' : kn != null ? num(kn, 1) : '—';
     $('#cog').textContent = navegando ? fmtRumbo(cog) : '—';
     $('#posSub').textContent = `± ${Math.round(accuracy)} m`;
   });
   seguro('destino', dibujarDestino);
+  seguro('aguaAqui', () => {
+    const a = aguaEn(la, lo), el = $('#aguaAqui'); if (!el) return;
+    if (!a) { el.hidden = true; return; }
+    const bajo = a.quilla < MARGEN;
+    el.innerHTML = `Agua aquí <b>≈ ${num(a.agua, 1)} m</b> <small>(${a.fuente} ${num(a.carta, 1)} + río ${num(a.rio, 1)})</small><br>Bajo la quilla <b class="${bajo ? 'poca' : ''}">${num(a.quilla, 1)} m</b>`;
+    el.hidden = false;
+  });
   // Rumbo arriba gira solo mientras se sigue al barco: si el usuario movió el mapa, queda quieto hasta tocar ◎
   seguro('girar', () => { if (orient === 'rumbo' && seguir && navegando && mapa.setBearing) { mapa.setBearing(360 - cog); marcaBarco.setIcon(iconoBarco(cog)); } });
   seguro('seguir', () => { if (seguir && !tocando) mapa.panTo(centroAdelante(posGps, navegando ? cog : null, kn), { animate: true, duration: 0.4 }); });
@@ -1537,6 +1561,7 @@ function preguntarRec(rec) {
 btnRec.onclick = async () => {
   if (grabando) { terminarGrabacion(); return; }
   grabando = true; trackActual = []; guardar('grabando', true); guardar('trackActual', []);
+  if (!sesion.leer('avisoGrabar', false)) { sesion.guardar('avisoGrabar', true); avisar('Grabando. La pantalla queda encendida: si la apagás con el botón, Android corta el GPS y el recorrido queda con un hueco.', 9000); }
   iniciarGps(true);
   if (!wake) { quiereWake = true; guardar('pantalla', true); pedirWake(); }
   pintarRec();
@@ -1548,12 +1573,44 @@ function gpx(r) {
   return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Costanero" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(r.n || 'Recorrido ' + fmtFecha(r.inicio))}</name><trkseg>${pts}</trkseg></trk></gpx>`;
 }
 const vistos = new Map(); // id → línea en el mapa
+/* Recorrido guardado coloreado por velocidad, como las apps de running (pedido de Marto 29/11): rojo lento → amarillo →
+   verde rápido, con transición suave. Donde el GPS se cortó más de 3 min (pantalla apagada, app cerrada) queda un hueco
+   en vez de una recta que puede cruzar una isla (idea de Pelorus, track-gaps). */
+const VEL_COLORES = [[1.5, [215, 38, 46]], [3.5, [255, 212, 0]], [6, [20, 184, 74]]]; // nudos → rojo, amarillo, verde
+function colorVel(kn) {
+  const c = VEL_COLORES; if (kn <= c[0][0]) return c[0][1]; if (kn >= c[c.length - 1][0]) return c[c.length - 1][1];
+  for (let i = 1; i < c.length; i++) if (kn <= c[i][0]) { const t = (kn - c[i - 1][0]) / (c[i][0] - c[i - 1][0]); return c[i - 1][1].map((v, k) => Math.round(v + (c[i][1][k] - v) * t)); }
+}
+const HUECO_MS = 180000;
+function lineasRecorrido(pts) {
+  // velocidad de cada tramo: la del GPS si vino, si no por distancia/tiempo; suavizada (media de 5) para que no titile
+  const v = pts.map((p, i) => {
+    if (p[3] != null) return p[3];
+    let a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)];
+    if (p[2] - a[2] > HUECO_MS) a = p; if (b[2] - p[2] > HUECO_MS) b = p; // no medir a través de un hueco
+    const dt = (b[2] - a[2]) / 1000;
+    return dt > 0 ? distM(L.latLng(a[0], a[1]), L.latLng(b[0], b[1])) / dt * 1.94384 : null;
+  });
+  const vs = v.map((_, i) => { let s = 0, n = 0; for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < v.length && v[k] != null && Math.abs(pts[k][2] - pts[i][2]) < HUECO_MS) { s += v[k]; n++; } return n ? s / n : 0; });
+  const g = L.featureGroup(), PASOS = 24; let tramo = null, claveAnt = null;
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i][2] - pts[i - 1][2] > HUECO_MS) { tramo = null; claveAnt = null; continue; } // hueco
+    const kn = (vs[i - 1] + vs[i]) / 2, c = colorVel(kn), clave = Math.round(Math.min(Math.max((kn - 1.5) / 4.5, 0), 1) * PASOS);
+    if (!tramo || clave !== claveAnt) {
+      tramo = L.polyline([[pts[i - 1][0], pts[i - 1][1]]], { pane: 'ruta', color: `rgb(${c})`, weight: 5, opacity: 0.95, lineCap: 'round' }).addTo(g);
+      claveAnt = clave;
+    }
+    tramo.addLatLng([pts[i][0], pts[i][1]]);
+  }
+  return g;
+}
 function verRecorrido(r, ver) {
   if (!ver) { vistos.get(r.id)?.remove(); vistos.delete(r.id); return; }
-  const ln = L.polyline(r.puntos.map(p => [p[0], p[1]]), { pane: 'ruta', color: '#00d5ff', weight: 4, dashArray: '2 6', opacity: 0.95 })
-    .bindPopup(`<h3>${esc(r.n || 'Recorrido')}</h3><p>${esc(fmtFecha(r.inicio))} · ${num(r.dist / 1852, 2)} MN · ${fmtDur(r.fin - r.inicio)}</p>`).addTo(capaTrack);
+  const prom = r.fin > r.inicio ? r.dist / ((r.fin - r.inicio) / 1000) * 1.94384 : 0;
+  const ln = lineasRecorrido(r.puntos)
+    .bindPopup(`<h3>${esc(r.n || 'Recorrido')}</h3><p>${esc(fmtFecha(r.inicio))} · ${num(r.dist / 1852, 2)} MN · ${fmtDur(r.fin - r.inicio)}</p><p>Promedio ${num(prom, 1)} kn · máx. ${num(r.vmax, 1)} kn${r.calado != null ? ` · calado ${num(r.calado, 2)} m` : ''}</p>`).addTo(capaTrack);
   vistos.set(r.id, ln);
-  activarSeguir(false); mapa.fitBounds(ln.getBounds(), { padding: [40, 40] }); if (innerWidth < 700) abrirPanel(false);
+  activarSeguir(false); if (ln.getLayers().length) mapa.fitBounds(ln.getBounds(), { padding: [40, 40] }); if (innerWidth < 700) abrirPanel(false);
 }
 // Renombrar en el lugar: el título pasa a ser un campo de texto
 function renombrar(h3, actual, alGuardar) {
@@ -1795,12 +1852,22 @@ $('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond', verSond);
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
 function pintarBotonesPaleta() { document.querySelectorAll('[data-paleta]').forEach(b => b.setAttribute('aria-pressed', b.dataset.paleta === paleta)); }
-// Pantalla: Auto (como el teléfono) · Día · Noche — así se pueden usar los colores de día aunque el teléfono esté en modo oscuro
+// Pantalla: Día · Noche · Auto. Auto = según el SOL en tu posición (antes: según el modo del teléfono, y el de Marto está
+// siempre oscuro → veía la paleta de noche de día). Idea de Pelorus / MyNavvy. Cambia con el sol a 4° bajo el horizonte.
 let tema = ['auto', 'dia', 'noche'].includes(leer('tema', 'auto')) ? leer('tema', 'auto') : 'auto';
-function aplicarTema() { const d = document.documentElement.dataset; if (paleta === 'minima') d.theme = 'dark'; else if (tema === 'auto') delete d.theme; else d.theme = tema === 'dia' ? 'light' : 'dark';
+function alturaSol(fecha, la, lo) { // grados sobre el horizonte (fórmula NOAA simplificada, ±0,5°: sobra para día/noche)
+  const d = fecha / 864e5 - 10957.5, g = rad((357.529 + 0.98560028 * d) % 360), q = (280.459 + 0.98564736 * d) % 360;
+  const L = rad(q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)), e = rad(23.439 - 0.00000036 * d);
+  const ar = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmst = (18.697374558 + 24.06570982441908 * d) % 24, ha = rad(((gmst * 15 + lo) - deg(ar)) % 360);
+  return deg(Math.asin(Math.sin(rad(la)) * Math.sin(dec) + Math.cos(rad(la)) * Math.cos(dec) * Math.cos(ha)));
+}
+const esDeDia = () => { const p = posGps || mapa.getCenter(); return alturaSol(Date.now(), p.lat, p.lng) > -4; };
+function aplicarTema() { const d = document.documentElement.dataset; if (paleta === 'minima') d.theme = 'dark'; else if (tema === 'auto') d.theme = esDeDia() ? 'light' : 'dark'; else d.theme = tema === 'dia' ? 'light' : 'dark';
   document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === tema)); }
 document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { tema = b.dataset.tema; guardar('tema', tema); if (paleta === 'minima') { paleta = 'clasica'; guardar('paleta', paleta); pintarBotonesPaleta(); } aplicarTema(); aplicarColores(); });
 aplicarTema(); pintarBotonesPaleta(); aplicarColores();
+setInterval(() => { if (tema !== 'auto' || paleta === 'minima') return; const antes = document.documentElement.dataset.theme; aplicarTema(); if (document.documentElement.dataset.theme !== antes) aplicarColores(); }, 60000);
 arrastrable($('#panel'), () => abrirPanel(false), () => innerWidth <= 700);
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dbg = { dibujarNoPasa, profs, get sit() { return sit; }, caucePor, get cauces() { return cauces; } }; // solo pruebas locales
 
