@@ -1,7 +1,12 @@
 /* Costanero · carta simple del Río de la Plata interior y Delta
    Todo en WGS84 (lat/lon). Leaflet dibuja en Web Mercator: una sola proyección para todas las capas. */
 {
-const $ = s => document.querySelector(s);
+// La ficha del barco (#hudDet) va dentro de un popup de Leaflet: al CERRARLO, Leaflet la saca de la página y
+// document.querySelector ya no encuentra sus botones ni textos (posTxt, quitarDest, aguaAqui…). Eso rompía "Ir hasta aquí"
+// (la línea aparecía recién en la lectura siguiente), escondía "✕ Quitar destino" y congelaba la ficha; en la v1.19.1 cortaba
+// toda la cadena del GPS (línea amarilla pegada al punto de salida, ETA y rumbo viejos: test del 29/11). Se busca también ahí.
+const fichaBarco = document.getElementById('hudDet');
+const $ = s => document.querySelector(s) || (fichaBarco && fichaBarco.querySelector(s));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 /* Guardado. Preferencias chicas: localStorage. Datos del navegante (recorridos, waypoints, grabación en curso):
@@ -55,7 +60,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.24.0';
+const VERSION = '1.24.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
