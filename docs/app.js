@@ -60,7 +60,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.24.1';
+const VERSION = '1.25.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -137,9 +137,11 @@ const PALETAS = {
     dia:   { agua: '#7dd3e2', profunda: '#c9eef5', seca: '#56a891', tierra: '#f3bf6d', borde: '#00000040', grilla: '#c2188f', grad: [[79, 194, 215], [205, 240, 247]] },
     noche: { agua: '#1c5866', profunda: '#2d7584', seca: '#2c5a4d', tierra: '#7a5a2c', borde: '#ffffff30', grilla: '#e05bb7', grad: [[22, 86, 102], [58, 136, 152]] } },
   // mínima: navegación nocturna, todo negro; solo el contorno de la costa y de los bancos que se secan
+  // mínima: oscuridad total en ROJO sobre negro (como el modo noche de Pelorus / la luz roja de cabina: no arruina la visión
+  // nocturna). Pedido de Marto 30/11. Costa y bancos en rojo oscuro, rayado rojo tenue, boyas con su color muy apagado.
   minima: {
-    dia:   { agua: '#000', profunda: '#000', seca: '#000', tierra: '#000', borde: '#8fa3ae', grilla: '#26353e', grad: [[0, 0, 0], [0, 0, 0]] },
-    noche: { agua: '#000', profunda: '#000', seca: '#000', tierra: '#000', borde: '#8fa3ae', grilla: '#26353e', grad: [[0, 0, 0], [0, 0, 0]] } },
+    dia:   { agua: '#000', profunda: '#000', seca: '#000', tierra: '#000', borde: '#8a1a1a', grilla: '#3a0c0c', grad: [[0, 0, 0], [0, 0, 0]] },
+    noche: { agua: '#000', profunda: '#000', seca: '#000', tierra: '#000', borde: '#8a1a1a', grilla: '#3a0c0c', grad: [[0, 0, 0], [0, 0, 0]] } },
 };
 let paleta = ['carta', 'minima'].includes(leer('paleta', 'carta')) ? leer('paleta', 'carta') : 'carta'; // Clásica y Plotter retiradas (Marto 30/11)
 if (!leer('paletaCarta', false)) { if (paleta !== 'minima') { paleta = 'carta'; guardar('paleta', paleta); } guardar('paletaCarta', true); } // una vez: pasar a Carta
@@ -191,7 +193,7 @@ function aplicarColores() {
   if (typeof capaProf !== 'undefined' && !mapa.hasLayer(capaProf)) capaProf.addTo(mapa); // en Mínima dibuja solo el rayado gris
   if (typeof capaSond !== 'undefined') { if (min) capaSond.remove(); else if (verSond && !mapa.hasLayer(capaSond)) capaSond.addTo(mapa); }
   rehacerRelleno();
-  document.body.classList.toggle('pal-carta', paleta === 'carta');
+  document.body.classList.toggle('pal-carta', paleta === 'carta'); document.body.classList.toggle('pal-minima', min);
   if (paleta === 'clasica') ['--tierra', '--seca', '--agua', '--honda', '--grad'].forEach(v => r.removeProperty(v));
   else { r.setProperty('--tierra', col('tierra')); r.setProperty('--seca', col('seca')); r.setProperty('--agua', col('agua')); r.setProperty('--honda', col('profunda')); }
   const g = col('grad'); r.setProperty('--grad', `linear-gradient(90deg,rgb(${g[0]}),rgb(${g[1]}))`);
@@ -581,7 +583,7 @@ function pintarTile(cv, c) {
       }
       if (dA < umbral && min) { // Mínima: solo las líneas del rayado, en gris tenue sobre el negro
         const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER;
-        if (m < LIN + 0.5) { r = 128; gg = 142; bb = 152; al = m < LIN - 0.5 ? 120 : 60; }
+        if (m < LIN + 0.5) { r = 150; gg = 24; bb = 24; al = m < LIN - 0.5 ? 120 : 60; } // rojo tenue
       } else if (dA < umbral) { // rayado negro, continuo entre mosaicos (se mide en píxeles globales)
         const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER, k = m < LIN - 0.5 ? 0.85 : m < LIN + 0.5 ? 0.55 : 0.28;
         if (al === 255) { r *= 1 - k; gg *= 1 - k; bb *= 1 - k; } else if (al) { const a1 = al / 255, a = a1 + k * (1 - a1); r = r * a1 * (1 - k) / a; gg = gg * a1 * (1 - k) / a; bb = bb * a1 * (1 - k) / a; al = 255 * a; } else al = 255 * k;

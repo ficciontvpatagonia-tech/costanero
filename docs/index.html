@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=116">
+<link rel="stylesheet" href="estilo.css?v=119">
 </head>
 <body>
 <div id="mapa" aria-label="Carta del Río de la Plata interior y el Delta"></div>
@@ -55,7 +55,7 @@
   <h3 class="aj-tit">Calado</h3>
   <div class="aj-op"><label class="aj-calado"><input id="calado" type="number" inputmode="decimal" min="0.3" max="4" step="0.05" value="1.50"> m</label></div>
   <h3 class="aj-tit">Pantalla</h3>
-  <div class="aj-op"><button data-tema="dia" aria-pressed="false">Día</button><button data-tema="noche" aria-pressed="false">Noche</button><button data-tema="auto" aria-pressed="true" title="Día o noche según el sol">Auto ☀</button><button data-paleta="minima" aria-pressed="false" title="Oscuridad total: solo costa, bancos y rayado">Mínima</button></div>
+  <div class="aj-op"><button data-tema="dia" aria-pressed="false">Día</button><button data-tema="noche" aria-pressed="false">Noche</button><button data-tema="auto" aria-pressed="true" title="Día o noche según el sol">Auto ☀</button><button data-paleta="minima" aria-pressed="false" title="Oscuridad total en rojo: no arruina la visión nocturna">Mínima</button></div>
   <h3 class="aj-tit">En el mapa</h3>
   <div class="aj-op"><button id="btnCoords" aria-pressed="false">Mostrar coordenadas</button><button id="btnSond" aria-pressed="false">Mostrar profundidades</button></div>
 </aside>
@@ -180,13 +180,13 @@
       <li><i style="background:#0b2a3c;border-radius:50%"></i>Clubes y amarras</li>
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
-    <p class="firma">Creado por Martín Subirá · versión 1.24.1 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.25.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=117"></script>
+<script src="app.js?v=118"></script>
 </body>
 </html>
