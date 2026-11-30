@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 batimetria/
 docs/_prueba_gps.html
+_privado/

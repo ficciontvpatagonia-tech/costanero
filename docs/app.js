@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.25.1';
+const VERSION = '1.26.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -77,6 +77,32 @@ function registrarError(donde, e) {
 addEventListener('error', e => registrarError('global', e.error || { message: `${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}` }));
 addEventListener('unhandledrejection', e => registrarError('promesa', e.reason));
 const seguro = (donde, f) => { try { return f(); } catch (e) { registrarError(donde, e); } }; // un paso que falla no frena a los demás
+
+/* ---------- Acceso con link personal, provisorio y desactivable (pedido de Marto 30/11) ----------
+   Cada navegante abre una vez su link  …/costanero/?acceso=TOKEN  y queda habilitado en ese teléfono.
+   docs/datos/acceso.json tiene solo la huella SHA-256 de cada token (el repo es público), su vencimiento y si está activo;
+   "activa": false apaga la app para todos. Sin señal en el agua no se bloquea si se validó en los últimos 7 días.
+   Altas y bajas: _scripts/acceso.py. Es un control de buena fe (el código es público), no seguridad bancaria. */
+{
+  const bloq = document.getElementById('bloqueo');
+  const q = new URLSearchParams(location.search), nuevo = q.get('acceso');
+  if (nuevo) { guardar('acceso', nuevo.trim().toUpperCase()); q.delete('acceso'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) {} }
+  const token = leer('acceso', ''), okPrevio = leer('accesoOk', 0), GRACIA = 7 * 864e5;
+  const mostrar = (titulo, txt) => { bloq.querySelector('h2').textContent = titulo; bloq.querySelector('p').textContent = txt; bloq.hidden = false; };
+  const abrir = () => { bloq.hidden = true; };
+  if (!token) mostrar('Acceso restringido', 'Costanero es una app en prueba. Para entrar necesitás el link personal que te compartió su autor.');
+  else if (Date.now() - okPrevio < GRACIA) abrir(); // validado hace poco: entra ya, sin esperar la red
+  else mostrar('Validando acceso…', '');
+  const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (token) fetch('datos/acceso.json', { cache: 'no-store' }).then(r => r.json()).then(async x => {
+    if (x.activa === false) return mostrar('App en pausa', x.mensaje || 'El autor pausó Costanero por el momento.');
+    const h = await sha(token), l = (x.links || []).find(k => k.h === h), hoy = new Date().toISOString().slice(0, 10);
+    if (!l) return mostrar('Acceso no válido', 'Este link no es válido. Pedile uno nuevo a quien te compartió la app.');
+    if (!l.activo) return mostrar('Acceso desactivado', 'Tu acceso a Costanero fue desactivado.');
+    if (l.hasta && l.hasta < hoy) return mostrar('Acceso vencido', 'Tu link de acceso venció. Pedí uno nuevo.');
+    guardar('accesoOk', Date.now()); guardar('accesoId', l.id); abrir();
+  }).catch(e => { registrarError('acceso', e); if (Date.now() - okPrevio >= GRACIA) mostrar('Sin conexión', 'Para validar tu acceso, abrí la app una vez con señal.'); });
+}
 
 /* ---------- Formatos náuticos ---------- */
 const gm = v => { const a = Math.abs(v); let g = Math.floor(a), m = +((a - g) * 60).toFixed(3); if (m >= 60) { g++; m = 0; } return [g, m]; }; // sin "59,9999…" → "60'"
