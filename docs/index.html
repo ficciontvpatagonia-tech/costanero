@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=111">
+<link rel="stylesheet" href="estilo.css?v=112">
 </head>
 <body>
 <div id="mapa" aria-label="Carta del Río de la Plata interior y el Delta"></div>
@@ -31,6 +31,7 @@
 <div class="det-barco" id="hudDet">
   <div class="hud-v" id="posTxt">Sin GPS</div>
   <div class="hud-s" id="posSub">Tocá ◎ para ubicarte</div>
+  <div class="hud-s agua-aqui" id="aguaAqui" hidden></div>
   <label class="hud-rumbo">Línea de rumbo
     <select id="minRumbo" aria-label="Largo de la línea de rumbo"><option value="5">5 min</option><option value="10">10 min</option><option value="30">30 min</option></select>
   </label>
@@ -53,7 +54,7 @@
   <h3 class="aj-tit">Calado</h3>
   <div class="aj-op"><label class="aj-calado"><input id="calado" type="number" inputmode="decimal" min="0.3" max="4" step="0.05" value="1.50"> m</label></div>
   <h3 class="aj-tit">Pantalla</h3>
-  <div class="aj-op"><button data-tema="dia" aria-pressed="false">Día</button><button data-tema="noche" aria-pressed="false">Noche</button><button data-tema="auto" aria-pressed="true">Auto</button></div>
+  <div class="aj-op"><button data-tema="dia" aria-pressed="false">Día</button><button data-tema="noche" aria-pressed="false">Noche</button><button data-tema="auto" aria-pressed="true" title="Día o noche según el sol">Auto ☀</button></div>
   <h3 class="aj-tit">Colores</h3>
   <div class="aj-op"><button data-paleta="clasica" aria-pressed="true">Clásica</button><button data-paleta="plotter" aria-pressed="false">Plotter</button><button data-paleta="minima" aria-pressed="false">Mínima</button></div>
   <h3 class="aj-tit">En el mapa</h3>
@@ -172,17 +173,18 @@
       <li><i style="background:repeating-linear-gradient(90deg,#d7262e 0 8px,#14953d 8px 16px)"></i>Límites de canales de buques</li>
       <li><i style="background:#d7262e33;border:2px dashed #d7262e"></i>Zona restringida / vertido</li>
       <li><i style="background:#c2188f"></i>Tu rumbo</li>
-      <li><i style="background:#00d5ff"></i>Recorrido grabado</li>
+      <li><i style="background:#00d5ff"></i>Recorrido grabando ahora</li>
+      <li><i style="background:linear-gradient(90deg,#d7262e,#ffd400,#14b84a)"></i>Recorrido guardado: lento (−2 kn) → rápido (+5 kn)</li>
       <li><i style="background:#0b2a3c;border-radius:50%"></i>Clubes y amarras</li>
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
-    <p class="firma">Creado por Martín Subirá · versión 1.21.1 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.22.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=112"></script>
+<script src="app.js?v=113"></script>
 </body>
 </html>
