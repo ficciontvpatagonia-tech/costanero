@@ -328,5 +328,3 @@ body.pal-minima .alertas{background:#120303;color:#e0322f;border-color:#5a1210}b
 .bloqueo[hidden]{display:none}
 .bloqueo-caja{max-width:340px}.bloqueo-logo{font-size:44px;margin-bottom:8px;opacity:.8}
 .bloqueo h2{font:700 28px/1.15 "Barlow Condensed",sans-serif;margin:0 0 10px}.bloqueo p{margin:0 0 18px;color:#cfe2ee}.bloqueo small{color:#7fa6bd}
-.zoom-btns{position:fixed;z-index:500;left:max(12px,env(safe-area-inset-left));top:calc(126px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}.zoom-btns .btn-r{width:44px;height:44px;margin-left:4px;font:700 26px/1 Barlow,sans-serif}
-body.con-panel .zoom-btns{display:none}

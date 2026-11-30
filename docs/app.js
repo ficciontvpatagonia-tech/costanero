@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.27.0';
+const VERSION = '1.27.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1031,12 +1031,7 @@ function centroAdelante(p, cog, kn, z = mapa.getZoom()) { // como Pelorus (Chart
   const mPorPx = 40075016.686 * Math.cos(rad(p.lat)) / Math.pow(2, z + 8);
   return destino(p, cog, px * mPorPx);
 }
-// Botones + y −: acercan o alejan SIN dejar de seguir al barco (como en Pelorus; el pellizco sí lo suelta)
-function zoomBarco(d) {
-  const z = Math.min(Math.max(mapa.getZoom() + d, mapa.getMinZoom()), mapa.getMaxZoom());
-  if (seguir && posGps) mapa.setView(centroAdelante(posGps, ultCogS, ultKn, z), z); else mapa.setZoom(z);
-}
-$('#zoomMas').onclick = () => zoomBarco(1); $('#zoomMenos').onclick = () => zoomBarco(-1);
+// (Botones + y − probados en 1.27.0 y retirados en 1.27.1: Marto 'ocupan pantalla'; se acerca con los dedos)
 /* "Navegando por el Río Carapachay" (pedido de Marto 29/11): referencia rápida en el Delta si uno se pierde.
    1) adentro de un espejo de agua con nombre (OSM) → ese; 2) en agua de la carta (hay grilla de profundidad) → Río de la Plata;
    3) cerca del eje de un río (≤350 m) o arroyo/canal (≤100 m) → el más cercano en proporción; 4) si no, nada.
