@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.28.0';
+const VERSION = '1.29.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1090,31 +1090,40 @@ function iniciarGps(centrar) {
    El giro con dos dedos solo anda en "libre": la biblioteca no tiene margen y en los otros modos el pellizco giraría sin querer. */
 let orient = ['norte', 'rumbo', 'libre'].includes(leer('orient', 'norte')) ? leer('orient', 'norte') : 'norte';
 const btnOrient = $('#btnOrient');
-const ORIENT = { norte: ['N', 'norte'], rumbo: ['▲', 'rumbo'], libre: ['⟲', 'libre'] };
+/* UN SOLO BOTÓN para ver el mapa (como el de Pelorus, pedido de Marto 30/11): reemplaza a ◎ y al de orientación.
+   Siguiendo al barco (fucsia): cada toque pasa al modo siguiente → N norte · ▲ rumbo · ⟲ libre.
+   Si movés el mapa deja de seguir y muestra la mira ⌖ (oscuro): un toque vuelve al barco en el modo que tenías. */
+const ORIENT = { norte: ['N', 'norte', 'Norte arriba · tocá para rumbo arriba'], rumbo: ['▲', 'rumbo', 'Rumbo arriba · tocá para libre'], libre: ['⟲', 'libre', 'Libre (girá con dos dedos) · tocá para norte arriba'] };
+function pintarBotonMapa() {
+  btnOrient.setAttribute('aria-pressed', seguir);
+  const [ico, txt, tit] = seguir ? ORIENT[orient] : ['⌖', 'seguir', 'Volver al barco'];
+  $('#orientIco').textContent = ico; $('#orientTxt').textContent = txt; btnOrient.title = tit; btnOrient.setAttribute('aria-label', tit);
+}
 function aplicarOrient() {
-  btnOrient.setAttribute('aria-pressed', orient !== 'norte');
-  $('#orientIco').textContent = ORIENT[orient][0]; $('#orientTxt').textContent = ORIENT[orient][1];
   if (mapa.touchRotate) { if (orient === 'libre') mapa.touchRotate.enable(); else mapa.touchRotate.disable(); }
   if (orient === 'norte' && mapa.setBearing) mapa.setBearing(0);
-  if (orient !== 'norte') activarSeguir(true);
   if (marcaBarco) girarBarco(rumboBarco);
+  pintarBotonMapa();
 }
-btnOrient.onclick = () => { orient = { norte: 'rumbo', rumbo: 'libre', libre: 'norte' }[orient]; guardar('orient', orient); aplicarOrient();
-  if (orient === 'libre' && !sesion.leer('avisoLibre', false)) { sesion.guardar('avisoLibre', true); avisar('Modo libre: girá el mapa con dos dedos. Al volver a seguir al barco (◎), mantiene ese giro.', 7000); } };
+btnOrient.onclick = () => {
+  guardar('gpsUsado', true);
+  if (!seguir) { soltadoPorGesto = false; aplicarOrient(); activarSeguir(true); return; } // ⌖: volver al barco en el modo que tenía
+  orient = { norte: 'rumbo', rumbo: 'libre', libre: 'norte' }[orient]; guardar('orient', orient); aplicarOrient(); activarSeguir(true);
+  if (orient === 'libre' && !sesion.leer('avisoLibre', false)) { sesion.guardar('avisoLibre', true); avisar('Modo libre: girá el mapa con dos dedos. Si lo movés, tocá ⌖ y vuelve al barco manteniendo ese giro.', 7000); }
+};
 
 const selRumbo = $('#minRumbo'); selRumbo.value = String(minutosRumbo()); selRumbo.onchange = () => guardar('minRumbo', parseInt(selRumbo.value, 10));
 /* Seguir el barco (botón ◎). Pedido de Marto (test 29/11): si movés o acercás el mapa, deja de seguir y se queda
    donde lo dejaste (para mirar una referencia); vuelve al barco SOLO tocando ◎. Tocar una boya o el barco no lo apaga. */
-const btnGps = $('#btnGps');
+// (el botón ◎ se unió al de orientación en 1.29.0: ver pintarBotonMapa)
 let tocando = false; // dedo apoyado en el mapa: no recentrar ni girar debajo del dedo
-function pintarSeguir() { btnGps.setAttribute('aria-pressed', seguir); }
+function pintarSeguir() { pintarBotonMapa(); }
 function activarSeguir(v) {
   seguir = v; guardar('seguir', v); pintarSeguir();
   if (v) { if (orient === 'rumbo' && posGps && cogCalc != null && mapa.setBearing) mapa.setBearing(360 - cogCalc);
     if (orient === 'norte' && mapa.setBearing && Math.abs(mapa.getBearing()) > 0.1) mapa.setBearing(0); // norte arriba siempre derecho; en 'libre' se respeta el giro
     iniciarGps(true); } // girar ANTES de centrar: girar corre el centro
 }
-btnGps.onclick = () => { guardar('gpsUsado', true); soltadoPorGesto = false; activarSeguir(!seguir); };
 let soltadoPorGesto = false, ultimoToque = Date.now();
 const dejarDeSeguir = () => { ultimoToque = Date.now(); if (seguir) { activarSeguir(false); soltadoPorGesto = true; } };
 /* Vuelta automática al barco (opcional, APAGADA por defecto; Ajustes → «Volver solo al barco»), como Pelorus: si soltaste
@@ -1177,7 +1186,7 @@ function dibujarDestino() {
     // siempre desde la posición de AHORA (test 29/11: el inicio quedaba pegado al punto de salida)
     if (!lineaDest) lineaDest = L.polyline([posGps, p], { renderer: rendLineas, color: '#ffd400', weight: 3, dashArray: '8 6', interactive: false });
     lineaDest.setLatLngs([posGps, p]); if (!mapa.hasLayer(lineaDest)) lineaDest.addTo(mapa);
-  } else { txt += ' · activá ◎ GPS'; lineaDest && lineaDest.remove(); lineaDest = null; }
+  } else { txt += ' · tocá ⌖ (GPS)'; lineaDest && lineaDest.remove(); lineaDest = null; }
   const html = `<div class="et-boya et-destacada et-destino" style="transform:translate(14px,8px)">${esc(txt)}</div>`;
   if (!marcaDest) marcaDest = L.marker(p, { pane: 'etiquetas', interactive: false, icon: L.divIcon({ className: '', html, iconSize: [0, 0] }) }).addTo(mapa);
   else marcaDest.setLatLng(p).setIcon(L.divIcon({ className: '', html, iconSize: [0, 0] }));
