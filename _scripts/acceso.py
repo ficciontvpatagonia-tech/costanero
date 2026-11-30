@@ -6,10 +6,10 @@ En el repo PÚBLICO (docs/datos/acceso.json) solo va la huella SHA-256 del token
 Los nombres y los tokens quedan en _privado/acceso.json (en .gitignore: nunca se publica).
 
 Uso (.venv/bin/python _scripts/acceso.py …):
-  nuevo "Nombre" [--dias 90]     crea un link y lo muestra
+  nuevo "Nombre" [--dias 30]     crea un link y lo muestra
   desactivar L03 | "Nombre"       el link deja de servir (al abrir la app con señal, se bloquea)
   activar L03 | "Nombre"          lo vuelve a habilitar
-  renovar L03 | "Nombre" [--dias 90]
+  renovar L03 | "Nombre" [--dias 30]
   lista                           todos los links con su estado
   apagar | prender                la app entera, para todos
 Después de cambiar algo: commit + push de docs/datos/acceso.json (como cualquier publicación).
@@ -36,7 +36,7 @@ def buscar(priv, clave):
         if p['id'].upper() == clave.upper() or p['nombre'].lower() == clave.lower(): return p
     sys.exit(f'No encuentro "{clave}". Probá: lista')
 
-def dias(args, d=90):
+def dias(args, d=30):
     return int(args[args.index('--dias') + 1]) if '--dias' in args else d
 
 def main(a):
