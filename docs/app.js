@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.26.0';
+const VERSION = '1.26.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1684,7 +1684,10 @@ function lineasRecorrido(pts) {
   const vs = v.map((_, i) => { let s = 0, n = 0; for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < v.length && v[k] != null && Math.abs(pts[k][2] - pts[i][2]) < HUECO_MS) { s += v[k]; n++; } return n ? s / n : 0; });
   const g = L.featureGroup(), PASOS = 24; let tramo = null, claveAnt = null;
   for (let i = 1; i < pts.length; i++) {
-    if (pts[i][2] - pts[i - 1][2] > HUECO_MS) { tramo = null; claveAnt = null; continue; } // hueco
+    if (pts[i][2] - pts[i - 1][2] > HUECO_MS) { // hueco: línea gris punteada fina = "pasaste por acá, pero sin datos de GPS" (Marto 30/11: parecía que se borraba)
+      L.polyline([[pts[i - 1][0], pts[i - 1][1]], [pts[i][0], pts[i][1]]], { pane: 'ruta', color: '#7a8a94', weight: 2, opacity: 0.8, dashArray: '3 6', interactive: false }).addTo(g);
+      g.cortes = (g.cortes || 0) + 1; g.sinDatos = (g.sinDatos || 0) + (pts[i][2] - pts[i - 1][2]);
+      tramo = null; claveAnt = null; continue; }
     const kn = (vs[i - 1] + vs[i]) / 2, c = colorVel(kn), clave = Math.round(Math.min(Math.max((kn - 1.5) / 4.5, 0), 1) * PASOS);
     if (!tramo || clave !== claveAnt) {
       tramo = L.polyline([[pts[i - 1][0], pts[i - 1][1]]], { pane: 'ruta', color: `rgb(${c})`, weight: 5, opacity: 0.95, lineCap: 'round' }).addTo(g);
@@ -1698,7 +1701,7 @@ function verRecorrido(r, ver) {
   if (!ver) { vistos.get(r.id)?.remove(); vistos.delete(r.id); return; }
   const prom = r.fin > r.inicio ? r.dist / ((r.fin - r.inicio) / 1000) * 1.94384 : 0;
   const ln = lineasRecorrido(r.puntos)
-    .bindPopup(`<h3>${esc(r.n || 'Recorrido')}</h3><p>${esc(fmtFecha(r.inicio))} · ${num(r.dist / 1852, 2)} MN · ${fmtDur(r.fin - r.inicio)}</p><p>Promedio ${num(prom, 1)} kn · máx. ${num(r.vmax, 1)} kn${r.calado != null ? ` · calado ${num(r.calado, 2)} m` : ''}</p>`).addTo(capaTrack);
+    .bindPopup(() => `<h3>${esc(r.n || 'Recorrido')}</h3><p>${esc(fmtFecha(r.inicio))} · ${num(r.dist / 1852, 2)} MN · ${fmtDur(r.fin - r.inicio)}</p><p>Promedio ${num(prom, 1)} kn · máx. ${num(r.vmax, 1)} kn${r.calado != null ? ` · calado ${num(r.calado, 2)} m` : ''}</p>${ln.cortes ? `<p class="nota">${ln.cortes} ${ln.cortes === 1 ? 'corte' : 'cortes'} de GPS (${fmtDur(ln.sinDatos)} sin datos, línea gris punteada): pantalla apagada o app en segundo plano.</p>` : ''}`).addTo(capaTrack);
   vistos.set(r.id, ln);
   activarSeguir(false); if (ln.getLayers().length) mapa.fitBounds(ln.getBounds(), { padding: [40, 40] }); if (innerWidth < 700) abrirPanel(false);
 }
