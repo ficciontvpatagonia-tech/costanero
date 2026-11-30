@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.29.0';
+const VERSION = '1.29.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1372,20 +1372,34 @@ const SITUACIONES = [ // lo que importa: Pilote Norden, San Isidro, Puerto de Bu
   { id: 'COLO', titulo: 'Colonia' },
   { id: 'MVD', titulo: 'Montevideo' },
 ];
-// Tendencia con hora: "▲ crece hasta las 21:45" (estimación SHN: astronómica + efecto del viento; si no alcanza, pleamar/bajamar SHN)
-function tendencia(est, puertoPB) {
-  const u = est && ultimo(est.observada), prev = est && est.observada[est.observada.length - 2];
-  if (!u || !prev) return '';
-  const sube = u[1] > prev[1], e = estimacion(est);
-  let hasta = null;
-  if (e) { let ant = u[1]; for (const x of e.futuro) { if (sube ? x[1] < ant : x[1] > ant) { hasta = x[0]; break; } ant = x[1]; } }
-  // el máximo/mínimo está una hora antes de que cambie la serie horaria
-  if (hasta) hasta = new Date(new Date(hasta) - 3600e3).toISOString();
-  if (!hasta && puertoPB) {
-    const sig = (sit.radioavisos?.pleamar_bajamar?.[puertoPB] || []).find(x => x.estado === (sube ? 'pleamar' : 'bajamar'));
-    if (sig) return `<span class="tend ${sube ? 'sube' : 'baja'}">${sube ? '▲ crece' : '▼ baja'} hasta las ${esc(sig.hora)}</span>`;
+// Tendencia con hora: "▲ crece hasta las 21:45" (estimación SHN: astronómica + efecto del viento; si no alcanza, pleamar/bajamar SHN).
+// Corregido 30/11 (Marto: "debería estar bajando y sigue diciendo crece hasta las 11:45" a las 12:43): antes partía de la última
+// lectura (que llega con hasta 1 h de atraso) y restaba 1 h fija al cambio de la serie → mostraba una hora ya pasada.
+// Ahora: extremos de la serie (lecturas + estimación) con la hora afinada por parábola, y se elige el PRÓXIMO después de AHORA.
+function proximoExtremo(est) {
+  const obs = est && est.observada, u = ultimo(obs), prev = obs && obs[obs.length - 2];
+  if (!u || !prev) return null;
+  const e = estimacion(est), S = [prev, u, ...(e ? e.futuro : [])].map(x => [+new Date(x[0]), x[1]]), ahora = Date.now();
+  for (let i = 1; i + 1 < S.length; i++) {
+    const [, h0] = S[i - 1], [t1, h1] = S[i], [t2, h2] = S[i + 1];
+    const max = h1 >= h0 && h1 > h2, min = h1 <= h0 && h1 < h2;
+    if (!max && !min) continue;
+    const den = h0 - 2 * h1 + h2, off = den ? Math.max(-0.5, Math.min(0.5, (h0 - h2) / (2 * den))) : 0; // vértice de la parábola, en pasos
+    const te = t1 + off * (off >= 0 ? t2 - t1 : t1 - S[i - 1][0]);
+    if (te > ahora) return { t: te, sube: max, h: +(h1 - (h0 - h2) * off / 4).toFixed(2) };
   }
-  return `<span class="tend ${sube ? 'sube' : 'baja'}">${sube ? '▲ crece' : '▼ baja'}${hasta ? ' hasta las ' + hora(hasta) : ''}</span>`;
+  let k = S.findIndex((x, i) => i + 1 < S.length && ahora >= x[0] && ahora <= S[i + 1][0]); if (k < 0) k = S.length - 2;
+  return { t: null, sube: S[k + 1][1] > S[k][1] };
+}
+function tendencia(est, puertoPB) {
+  const p = proximoExtremo(est); if (!p) return '';
+  let { sube } = p, hasta = p.t ? hora(p.t) : null;
+  if (!hasta && puertoPB) { // la estimación no alcanza: próxima pleamar/bajamar publicada por el SHN después de ahora
+    const ahoraHM = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const sig = (sit.radioavisos?.pleamar_bajamar?.[puertoPB] || []).find(x => x.hora > ahoraHM);
+    if (sig) { sube = sig.estado === 'pleamar'; hasta = sig.hora; }
+  }
+  return `<span class="tend ${sube ? 'sube' : 'baja'}">${sube ? '▲ crece' : '▼ baja'}${hasta ? ' hasta las ' + esc(hasta) : ''}</span>`;
 }
 const efectoViento = e => !e ? '' : e.dif >= 0.3 ? ` · sudestada +${num(e.dif)} m` : e.dif <= -0.3 ? ` · bajante por viento ${num(e.dif)} m` : '';
 // Agua total = fondo de referencia de la zona (al plano de reducción, el cero de la carta) + altura del río ahora
