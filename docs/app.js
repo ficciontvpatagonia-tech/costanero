@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.26.1';
+const VERSION = '1.27.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -906,7 +906,7 @@ function girarBarco(r) {
 }
 /* Línea de rumbo (COG) como en un plotter: largo = distancia que se recorre en N minutos a la velocidad actual */
 let lineaRumbo = null, finRumbo = null, ultFix = null, cogCalc = null, sogCalc = null;
-const minutosRumbo = () => parseInt(leer('minRumbo', 10), 10);
+const minutosRumbo = () => parseInt(leer('minRumbo', 0), 10); // 0 = Auto (hasta cerca del borde de la pantalla)
 function destino(p, rumboDeg, m) { // punto a m metros con rumbo dado (distancias cortas: suficiente)
   const d = m / R_T, b = rad(rumboDeg), la1 = rad(p.lat), lo1 = rad(p.lng);
   const la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(b));
@@ -927,6 +927,45 @@ function lecturaValida(la, lo, acc, t) {
   }
   rechazadas = 0; ultBuena = { la, lo, t }; return '';
 }
+/* ---------- Mapa en navegación, como Pelorus Nav (aplicado 30/11 a pedido de Marto) ----------
+   · Rumbo suavizado: promedio vectorial de los últimos 2,5 s (CourseSmoothing de Pelorus) para el giro, la línea y el barco.
+   · Rumbo arriba gira de a poco (animado, ~20 cuadros/s) en vez de saltar con cada lectura; sin girar por menos de 2°.
+   · Línea de rumbo "Auto": llega al 80 % de la distancia hasta el borde de la pantalla (course-line-auto de Pelorus). */
+const VENTANA_RUMBO = 2500; let histRumbo = [], ultCogS = null, ultKn = null;
+function rumboSuave(cog, t) {
+  histRumbo.push({ t, x: Math.sin(rad(cog)), y: Math.cos(rad(cog)) });
+  while (histRumbo.length > 1 && t - histRumbo[0].t > VENTANA_RUMBO) histRumbo.shift();
+  let x = 0, y = 0; for (const h of histRumbo) { x += h.x; y += h.y; }
+  return (deg(Math.atan2(x, y)) + 360) % 360;
+}
+const difAng = (a, b) => ((a - b + 540) % 360) - 180; // a − b en (−180, 180]
+let rumboMapaObj = null, animandoGiro = false;
+function girarMapaA(b) {
+  rumboMapaObj = (b + 360) % 360;
+  if (animandoGiro || !mapa.setBearing) return;
+  if (Math.abs(difAng(rumboMapaObj, mapa.getBearing())) < 2) return; // zona muerta: no temblar por 1°
+  animandoGiro = true; let ult = 0;
+  const paso = ts => {
+    if (rumboMapaObj == null || tocando || !seguir || orient !== 'rumbo') { animandoGiro = false; return; }
+    if (ts - ult < 50) { requestAnimationFrame(paso); return; } ult = ts;
+    const cur = mapa.getBearing(), d = difAng(rumboMapaObj, cur);
+    if (Math.abs(d) < 0.5) { mapa.setBearing(rumboMapaObj); girarBarco(rumboBarco); animandoGiro = false; return; }
+    mapa.setBearing((cur + d * 0.25 + 360) % 360); girarBarco(rumboBarco);
+    requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+function largoAutoM(p, cog) { // metros de la línea de rumbo en modo Auto
+  const tam = mapa.getSize(), corto = Math.min(tam.x, tam.y), pt = mapa.latLngToContainerPoint(p);
+  const h = rad(cog + (mapa.getBearing ? mapa.getBearing() : 0)), dx = Math.sin(h), dy = -Math.cos(h);
+  const enPantalla = pt.x >= 0 && pt.x <= tam.x && pt.y >= 0 && pt.y <= tam.y;
+  let px;
+  if (!enPantalla) px = 0.8 * corto;
+  else { let t = Infinity; const hit = v => { if (v >= 0 && v < t) t = v; };
+    if (dx > 1e-9) hit((tam.x - pt.x) / dx); if (dx < -1e-9) hit(-pt.x / dx); if (dy > 1e-9) hit((tam.y - pt.y) / dy); if (dy < -1e-9) hit(-pt.y / dy);
+    px = Math.min(Math.max(tam.x, tam.y), Math.max(0.3 * corto, 0.8 * t)); }
+  return px * 40075016.686 * Math.cos(rad(p.lat)) / Math.pow(2, mapa.getZoom() + 8);
+}
 function actualizarPos(p) {
   const { latitude: la, longitude: lo, accuracy, heading, speed } = p.coords;
   if (!isFinite(la) || !isFinite(lo)) return;
@@ -945,14 +984,16 @@ function actualizarPos(p) {
   recientes.push({ p: posGps, t: p.timestamp }); while (recientes.length && p.timestamp - recientes[0].t > 30000) recientes.shift();
   const quieto = recientes.length > 3 && p.timestamp - recientes[0].t > 20000 && recientes.every(r => distM(r.p, posGps) < 15);
   const navegando = !quieto && cog != null && isFinite(cog) && kn != null && kn >= 0.5;
+  const cogS = navegando ? rumboSuave(cog, p.timestamp) : (histRumbo = [], null); // rumbo suavizado para dibujar y girar
+  ultCogS = cogS; ultKn = kn;
   // Cada paso por separado: si uno falla (queda en el registro), los otros siguen andando
   seguro('barco', () => {
     if (!marcaBarco) { marcaBarco = L.marker(posGps, { icon: iconoBarco(navegando ? cog : 0), zIndexOffset: 1000, keyboard: false }).bindPopup($('#hudDet'), { closeButton: false, autoPan: false, offset: [0, -12], className: 'pop-barco' }).addTo(mapa); precision = L.circle(posGps, { radius: accuracy, color: '#c2188f', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(mapa); }
-    else { marcaBarco.setLatLng(posGps); girarBarco(navegando ? cog : 0); precision.setLatLng(posGps).setRadius(accuracy); }
+    else { marcaBarco.setLatLng(posGps); girarBarco(navegando ? cogS : 0); precision.setLatLng(posGps).setRadius(accuracy); }
   });
   seguro('lineaRumbo', () => {
     if (navegando) {
-      const largo = Math.max(sog * 60 * minutosRumbo(), 150), fin = destino(posGps, cog, largo);
+      const largo = minutosRumbo() === 0 ? largoAutoM(posGps, cogS) : Math.max(sog * 60 * minutosRumbo(), 150), fin = destino(posGps, cogS, largo);
       if (!lineaRumbo) { lineaRumbo = L.polyline([posGps, fin], { renderer: rendLineas, color: '#c2188f', weight: 3, interactive: false }); finRumbo = L.circleMarker(fin, { renderer: rendLineas, radius: 4, color: '#c2188f', fillColor: '#fff', fillOpacity: 1, weight: 2, interactive: false }); }
       lineaRumbo.setLatLngs([posGps, fin]); finRumbo.setLatLng(fin);
       if (!mapa.hasLayer(lineaRumbo)) { lineaRumbo.addTo(mapa); finRumbo.addTo(mapa); }
@@ -962,7 +1003,7 @@ function actualizarPos(p) {
   seguro('hud', () => {
     $('#posTxt').innerHTML = `${esc(fmtLat(la))}<br>${esc(fmtLon(lo))}`;
     $('#sog').textContent = quieto ? '0,0' : kn != null ? num(kn, 1) : '—';
-    $('#cog').textContent = navegando ? fmtRumbo(cog) : '—';
+    $('#cog').textContent = navegando ? fmtRumbo(cogS) : '—';
     $('#posSub').textContent = `± ${Math.round(accuracy)} m`;
   });
   seguro('destino', dibujarDestino);
@@ -977,19 +1018,25 @@ function actualizarPos(p) {
     el.hidden = false;
   });
   // Rumbo arriba gira solo mientras se sigue al barco: si el usuario movió el mapa, queda quieto hasta tocar ◎
-  seguro('girar', () => { if (orient === 'rumbo' && seguir && navegando && mapa.setBearing) { mapa.setBearing(360 - cog); girarBarco(cog); } });
-  seguro('seguir', () => { if (seguir && !tocando) mapa.panTo(centroAdelante(posGps, navegando ? cog : null, kn), { animate: true, duration: 0.4 }); });
+  seguro('girar', () => { if (orient === 'rumbo' && seguir && navegando && !tocando) girarMapaA(360 - cogS); });
+  seguro('seguir', () => { if (seguir && !tocando) mapa.panTo(centroAdelante(posGps, navegando ? cogS : null, kn), { animate: true, duration: 0.4 }); });
   seguro('cauce', () => navegandoPor(la, lo));
   seguro('ais', () => { const ais = $('#linkAis'); if (ais) ais.href = `https://www.marinetraffic.com/en/ais/home/centerx:${lo.toFixed(3)}/centery:${la.toFixed(3)}/zoom:14`; });
 }
 /* Barco corrido hacia atrás según la velocidad (como Pelorus / los plotters): se ve más agua por delante.
    Parado: centrado. Desde 6 kn: el barco a ~35 % del borde, del lado contrario al rumbo (con el mapa girado, abajo). */
-function centroAdelante(p, cog, kn) {
+function centroAdelante(p, cog, kn, z = mapa.getZoom()) { // como Pelorus (ChartMode.ts): de 1 a 3 kn, hasta 0,35 × el lado corto
   if (cog == null || !kn || kn < 1) return p;
-  const t = Math.min((kn - 1) / 5, 1), tam = mapa.getSize(), px = 0.35 * Math.min(tam.x, tam.y) / 2 * t;
-  const mPorPx = 40075016.686 * Math.cos(rad(p.lat)) / Math.pow(2, mapa.getZoom() + 8);
+  const t = Math.min((kn - 1) / 2, 1), tam = mapa.getSize(), px = 0.35 * Math.min(tam.x, tam.y) * t;
+  const mPorPx = 40075016.686 * Math.cos(rad(p.lat)) / Math.pow(2, z + 8);
   return destino(p, cog, px * mPorPx);
 }
+// Botones + y −: acercan o alejan SIN dejar de seguir al barco (como en Pelorus; el pellizco sí lo suelta)
+function zoomBarco(d) {
+  const z = Math.min(Math.max(mapa.getZoom() + d, mapa.getMinZoom()), mapa.getMaxZoom());
+  if (seguir && posGps) mapa.setView(centroAdelante(posGps, ultCogS, ultKn, z), z); else mapa.setZoom(z);
+}
+$('#zoomMas').onclick = () => zoomBarco(1); $('#zoomMenos').onclick = () => zoomBarco(-1);
 /* "Navegando por el Río Carapachay" (pedido de Marto 29/11): referencia rápida en el Delta si uno se pierde.
    1) adentro de un espejo de agua con nombre (OSM) → ese; 2) en agua de la carta (hay grilla de profundidad) → Río de la Plata;
    3) cerca del eje de un río (≤350 m) o arroyo/canal (≤100 m) → el más cercano en proporción; 4) si no, nada.
