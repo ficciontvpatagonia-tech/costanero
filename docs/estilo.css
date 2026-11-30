@@ -292,3 +292,6 @@ input.renombrar{width:100%;font:600 17px/1.2 "Barlow Condensed",sans-serif;paddi
 .agua-aqui{margin-top:4px;font-size:14px;line-height:1.35}.agua-aqui b{font:600 17px/1.2 "Barlow Condensed",sans-serif;color:#fff}.agua-aqui b.poca{color:#ff6b6b}.agua-aqui small{color:#9fc3d8}
 .agua-aqui[hidden]{display:none}
 .quitar-barra{align-self:center;margin-left:4px;width:34px;height:34px;border-radius:50%;border:2px solid #ffd400;background:transparent;color:#ffd400;font:700 16px/1 sans-serif;padding:0;cursor:pointer}
+#bAgua b{color:#7fd4ff}#bAgua.poca b{color:#ff6b6b}
+.barra.llena{gap:6px;padding-left:8px;padding-right:8px}.barra.llena .b-item b{font-size:28px}.barra.llena .b-item small{font-size:11px}.barra.llena .quitar-barra{width:30px;height:30px}
+.b-item b{white-space:nowrap}.barra.llena .b-item{gap:3px}.barra.llena .b-item b{font-size:26px}.barra.llena #tiempo{font-size:24px}

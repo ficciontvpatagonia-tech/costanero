@@ -55,7 +55,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.22.1';
+const VERSION = '1.23.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -891,7 +891,10 @@ function actualizarPos(p) {
   });
   seguro('destino', dibujarDestino);
   seguro('aguaAqui', () => {
-    const a = aguaEn(la, lo), el = $('#aguaAqui'); if (!el) return;
+    const a = aguaEn(la, lo), el = $('#aguaAqui'), bA = $('#bAgua'); if (!el) return;
+    // también en la barra de arriba, siempre a la vista, para ir cotejando con la sonda del barco (pedido de Marto 30/11)
+    bA.hidden = !a; $('#barra').classList.toggle('llena', !!a && !$('#bTiempo').hidden);
+    if (a) { $('#agua').textContent = num(a.agua, 1); bA.classList.toggle('poca', a.quilla < MARGEN); }
     if (!a) { el.hidden = true; return; }
     const bajo = a.quilla < MARGEN;
     el.innerHTML = `Agua aquí <b>≈ ${num(a.agua, 1)} m</b> <small>(${a.fuente} ${num(a.carta, 1)} + río ${num(a.rio, 1)})</small><br>Bajo la quilla <b class="${bajo ? 'poca' : ''}">${num(a.quilla, 1)} m</b>`;
@@ -1018,7 +1021,7 @@ function ficha(marker, lat, lon, nombre, detalle) {
   }, { closeButton: false });
   return marker;
 }
-function borrarDestino() { sesion.guardar('destino', null); objetivo = null; lineaDest && lineaDest.remove(); marcaDest && marcaDest.remove(); lineaDest = marcaDest = null; $('#bTiempo').hidden = true; $('#quitarDest').hidden = true; }
+function borrarDestino() { sesion.guardar('destino', null); objetivo = null; lineaDest && lineaDest.remove(); marcaDest && marcaDest.remove(); lineaDest = marcaDest = null; $('#bTiempo').hidden = true; $('#quitarDest').hidden = true; $('#barra').classList.remove('llena'); }
 $('#quitarDest').onclick = () => { borrarDestino(); marcaBarco && marcaBarco.closePopup(); };
 // ✕ junto al ETA (como el "Cancel navigation" de Pelorus): quitar el destino sin abrir la ficha del barco
 $('#quitarDestBarra').onclick = e => { e.stopPropagation(); borrarDestino(); marcaBarco && marcaBarco.closePopup(); };
