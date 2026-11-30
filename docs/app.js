@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.27.1';
+const VERSION = '1.28.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1085,18 +1085,22 @@ function iniciarGps(centrar) {
   else if (centrar) navigator.geolocation.getCurrentPosition(p => mapa.setView([p.coords.latitude, p.coords.longitude], 14), () => {}, { enableHighAccuracy: true });
 }
 /* Orientación: Norte arriba (mapa fijo) / Rumbo arriba (el mapa gira para que tu rumbo apunte hacia arriba) */
-let orient = leer('orient', 'norte');
+/* Tres orientaciones, como Pelorus (norte arriba · rumbo arriba · seguir con giro libre), con un botón que las rota:
+   norte → rumbo → libre → norte. En "libre" el mapa se gira con dos dedos y, al seguir al barco, mantiene ese giro.
+   El giro con dos dedos solo anda en "libre": la biblioteca no tiene margen y en los otros modos el pellizco giraría sin querer. */
+let orient = ['norte', 'rumbo', 'libre'].includes(leer('orient', 'norte')) ? leer('orient', 'norte') : 'norte';
 const btnOrient = $('#btnOrient');
+const ORIENT = { norte: ['N', 'norte'], rumbo: ['▲', 'rumbo'], libre: ['⟲', 'libre'] };
 function aplicarOrient() {
-  const r = orient === 'rumbo';
-  btnOrient.setAttribute('aria-pressed', r);
-  $('#orientIco').textContent = r ? '▲' : 'N';
-  $('#orientTxt').textContent = r ? 'rumbo' : 'norte';
-  if (!r && mapa.setBearing) mapa.setBearing(0);
-  if (r) { activarSeguir(true); }
-  if (marcaBarco) girarBarco(cogCalc ?? 0);
+  btnOrient.setAttribute('aria-pressed', orient !== 'norte');
+  $('#orientIco').textContent = ORIENT[orient][0]; $('#orientTxt').textContent = ORIENT[orient][1];
+  if (mapa.touchRotate) { if (orient === 'libre') mapa.touchRotate.enable(); else mapa.touchRotate.disable(); }
+  if (orient === 'norte' && mapa.setBearing) mapa.setBearing(0);
+  if (orient !== 'norte') activarSeguir(true);
+  if (marcaBarco) girarBarco(rumboBarco);
 }
-btnOrient.onclick = () => { orient = orient === 'rumbo' ? 'norte' : 'rumbo'; guardar('orient', orient); aplicarOrient(); };
+btnOrient.onclick = () => { orient = { norte: 'rumbo', rumbo: 'libre', libre: 'norte' }[orient]; guardar('orient', orient); aplicarOrient();
+  if (orient === 'libre' && !sesion.leer('avisoLibre', false)) { sesion.guardar('avisoLibre', true); avisar('Modo libre: girá el mapa con dos dedos. Al volver a seguir al barco (◎), mantiene ese giro.', 7000); } };
 
 const selRumbo = $('#minRumbo'); selRumbo.value = String(minutosRumbo()); selRumbo.onchange = () => guardar('minRumbo', parseInt(selRumbo.value, 10));
 /* Seguir el barco (botón ◎). Pedido de Marto (test 29/11): si movés o acercás el mapa, deja de seguir y se queda
@@ -1106,10 +1110,22 @@ let tocando = false; // dedo apoyado en el mapa: no recentrar ni girar debajo de
 function pintarSeguir() { btnGps.setAttribute('aria-pressed', seguir); }
 function activarSeguir(v) {
   seguir = v; guardar('seguir', v); pintarSeguir();
-  if (v) { if (orient === 'rumbo' && posGps && cogCalc != null && mapa.setBearing) mapa.setBearing(360 - cogCalc); iniciarGps(true); } // girar ANTES de centrar: girar corre el centro
+  if (v) { if (orient === 'rumbo' && posGps && cogCalc != null && mapa.setBearing) mapa.setBearing(360 - cogCalc);
+    if (orient === 'norte' && mapa.setBearing && Math.abs(mapa.getBearing()) > 0.1) mapa.setBearing(0); // norte arriba siempre derecho; en 'libre' se respeta el giro
+    iniciarGps(true); } // girar ANTES de centrar: girar corre el centro
 }
-btnGps.onclick = () => { guardar('gpsUsado', true); activarSeguir(!seguir); };
-const dejarDeSeguir = () => { if (seguir) activarSeguir(false); };
+btnGps.onclick = () => { guardar('gpsUsado', true); soltadoPorGesto = false; activarSeguir(!seguir); };
+let soltadoPorGesto = false, ultimoToque = Date.now();
+const dejarDeSeguir = () => { ultimoToque = Date.now(); if (seguir) { activarSeguir(false); soltadoPorGesto = true; } };
+/* Vuelta automática al barco (opcional, APAGADA por defecto; Ajustes → «Volver solo al barco»), como Pelorus: si soltaste
+   el seguimiento moviendo el mapa y pasa 1 minuto sin tocar nada, vuelve solo. Si lo apagaste con ◎, no vuelve. */
+let volverSolo = leer('volverSolo', false);
+for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel']) document.addEventListener(ev, () => { ultimoToque = Date.now(); }, { passive: true, capture: true });
+setInterval(() => {
+  if (!volverSolo || !soltadoPorGesto || seguir || !posGps || Date.now() - ultimoToque < 60000 || document.visibilityState !== 'visible') return;
+  if (document.body.classList.contains('con-panel') || !$('#hojaMarea').hidden || !$('#hojaViento').hidden || !$('#hojaAjustes').hidden) return; // algo abierto: no tirar
+  mapa.closePopup(); soltadoPorGesto = false; activarSeguir(true);
+}, 5000);
 mapa.on('dragstart', dejarDeSeguir);                                   // arrastrar
 mapa.on('dblclick', dejarDeSeguir);                                    // doble toque = acercar ahí
 const cont = mapa.getContainer();
@@ -1649,6 +1665,7 @@ $('#rosaViento').onclick = abrirViento;
 $('#rosaViento').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirViento(); } };
 mapa.on('moveend', () => { clearTimeout(actualizarRosa._t); actualizarRosa._t = setTimeout(() => actualizarRosa(false), 1500); });
 mapa.on('rotate', pintarRosa);
+mapa.on('rotate', () => { if (marcaBarco) girarBarco(rumboBarco); }); // al girar con los dedos (modo libre), la flecha del barco acompaña
 setInterval(() => actualizarRosa(true), 10 * 60e3);
 actualizarRosa(true);
 
@@ -1978,11 +1995,12 @@ function arrastrable(hoja, cerrar, habilitado) {
 arrastrable($('#hojaMarea')); arrastrable($('#hojaViento')); arrastrable($('#hojaAjustes'), () => abrirAjustes(false));
 /* Info: mostrar/ocultar coordenadas (grilla de lat/lon) y profundidades de la carta (sondajes) */
 function pintarBotonesCapas() {
-  const bc = $('#btnCoords'), bs = $('#btnSond');
+  const bc = $('#btnCoords'), bs = $('#btnSond'); $('#btnVolver').setAttribute('aria-pressed', volverSolo);
   bc.textContent = verCoords ? 'Ocultar coordenadas' : 'Mostrar coordenadas'; bc.setAttribute('aria-pressed', verCoords);
   bs.textContent = verSond ? 'Ocultar profundidades' : 'Mostrar profundidades'; bs.setAttribute('aria-pressed', verSond);
 }
 $('#btnCoords').onclick = () => { verCoords = !verCoords; guardar('verCoords', verCoords); dibujarGrilla(); pintarBotonesCapas(); };
+$('#btnVolver').onclick = () => { volverSolo = !volverSolo; guardar('volverSolo', volverSolo); pintarBotonesCapas(); };
 $('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
