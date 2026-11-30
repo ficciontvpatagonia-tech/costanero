@@ -1,0 +1,69 @@
+Costanero — Copyright © 2026 Martín Subirá. Todos los derechos reservados.
+Costanero — Copyright © 2026 Martín Subirá. All rights reserved.
+
+────────────────────────────────────────────────────────────────────────
+ESPAÑOL
+────────────────────────────────────────────────────────────────────────
+
+Costanero es una aplicación EN DESARROLLO (beta). Este repositorio es
+público solo porque la aplicación se publica con GitHub Pages. Que el
+código esté a la vista NO significa que sea de uso libre.
+
+Mientras no se publique otra licencia, NO se concede ningún permiso para:
+
+  1. Copiar, reproducir o redistribuir el código, los datos procesados
+     (por ejemplo docs/datos/*), los scripts o el diseño, total o
+     parcialmente.
+  2. Modificarlos u obtener obras derivadas.
+  3. Usarlos en otras aplicaciones, sitios o servicios, comerciales o no.
+  4. Usarlos para entrenar, ajustar o evaluar sistemas de inteligencia
+     artificial o modelos de lenguaje, ni para generar código o datos a
+     partir de ellos.
+
+Lo único permitido es ver el código en GitHub, en los términos que exigen
+las Condiciones de Servicio de GitHub para los repositorios públicos.
+
+La licencia es restringida a propósito: la app todavía se está probando
+en el agua y sus datos de navegación no están validados. Una copia
+desactualizada o modificada podría ser peligrosa para quien navega.
+Cuando la app sea segura, se evaluará publicarla con otra licencia.
+
+Esta licencia no cambia los derechos de terceros: los datos y bibliotecas
+de otros (OpenStreetMap, SHN, SOHMA, UNEN, Leaflet, leaflet-rotate,
+colores de Pelorus Nav y demás) siguen con sus propias licencias. Ver
+THIRD_PARTY_NOTICES.md.
+
+Permisos y consultas: hola@globalpatagonia.org
+
+────────────────────────────────────────────────────────────────────────
+ENGLISH
+────────────────────────────────────────────────────────────────────────
+
+Costanero is an application UNDER DEVELOPMENT (beta). This repository is
+public only because the app is served with GitHub Pages. Being able to
+see the code does NOT make it free to use.
+
+Until a different license is published, NO permission is granted to:
+
+  1. Copy, reproduce or redistribute the code, the processed data
+     (e.g. docs/datos/*), the scripts or the design, in whole or in part.
+  2. Modify them or create derivative works.
+  3. Use them in other applications, websites or services, commercial
+     or not.
+  4. Use them to train, fine-tune or evaluate artificial intelligence
+     systems or language models, or to generate code or data from them.
+
+The only permitted use is viewing the code on GitHub, as required by
+GitHub's Terms of Service for public repositories.
+
+The license is restrictive on purpose: the app is still being tested on
+the water and its navigation data is not validated. An outdated or
+modified copy could be dangerous to people at sea. Once the app is
+considered safe, a different license may be considered.
+
+This license does not alter third-party rights: other parties' data and
+libraries (OpenStreetMap, SHN, SOHMA, UNEN, Leaflet, leaflet-rotate,
+Pelorus Nav colours and others) remain under their own licenses. See
+THIRD_PARTY_NOTICES.md.
+
+Permissions and enquiries: hola@globalpatagonia.org
