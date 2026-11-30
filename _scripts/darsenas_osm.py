@@ -2,7 +2,7 @@
 """Dársenas, diques y marinas (OpenStreetMap): adentro la app no pinta profundidad, rayado ni sondajes
 (la carta SHN 1:100.000 las marca como "se seca" y no lo son: están dragadas). Pedido de Marto 26/11/2026.
 
-Entrada: datos/osm_costa_si.json (San Isidro–Núñez), datos/osm_puerto.json (Puerto de Buenos Aires)
+Entrada: datos/osm_costa_si.json (San Isidro–Núñez), datos/osm_puerto.json (Puerto de Buenos Aires), datos/osm_colonia_puerto.json (Colonia)
 Salida:  docs/datos/darsenas.json  {"poligonos": [[[lat, lon], ...], ...]}"""
 import json, pathlib, re
 from shapely.geometry import LineString, Polygon
@@ -26,12 +26,12 @@ def poligonos(e):
 
 
 sal = []
-for archivo in ("datos/osm_costa_si.json", "datos/osm_puerto.json", "datos/osm_san_fernando.json"):
+for archivo in ("datos/osm_costa_si.json", "datos/osm_puerto.json", "datos/osm_san_fernando.json", "datos/osm_colonia_puerto.json"):  # Colonia: Puerto de Yates (30/11)
     el = json.load(open(R / archivo))["elements"]
     rdlp = unary_union([p for e in el if e.get("tags", {}).get("name") == "Río de la Plata" for p in poligonos(e)])
     for e in el:
         t = e.get("tags", {})
-        if t.get("natural") != "water" or t.get("name") == "Río de la Plata" or t.get("water") in NO:
+        if (t.get("natural") != "water" and t.get("leisure") != "marina") or t.get("name") == "Río de la Plata" or t.get("water") in NO:  # marina sin natural=water: Puerto de Yates (Colonia)
             continue
         marina = t.get("leisure") == "marina" or bool(NOMBRE.match(t.get("name", "")))
         for p in poligonos(e):
