@@ -17,32 +17,69 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=123">
+<link rel="stylesheet" href="estilo.css?v=124">
 </head>
 <body>
 <div class="bloqueo" id="bloqueo" role="dialog" aria-modal="true" aria-labelledby="bloqueoT"><div class="bloqueo-caja"><div class="bloqueo-logo">⚓</div><h2 id="bloqueoT">Abriendo…</h2><p></p><small>Costanero · app náutica en prueba · hola@globalpatagonia.org</small></div></div>
 
 <!-- Registro (etapa 2, 09/12/2026): presentación + capturas + alta; el mail es el ID (Marto) -->
 <div class="reg" id="reg" role="dialog" aria-modal="true" aria-labelledby="regT" hidden>
-  <section class="reg-pag" id="regInicio">
-    <div class="reg-cab"><span class="reg-ancla">⚓</span><h1 id="regT">MS_Costanero</h1><span class="reg-beta">BETA</span></div>
-    <p class="reg-lema">La carta del Río de la Plata interior, el Delta y Colonia, en tu teléfono.</p>
-    <div class="reg-capturas" aria-label="Capturas de la app">
-      <figure><img src="capturas/navegando.webp" alt="Navegando por el Canal Costanero con rumbo arriba" width="300" height="649" loading="lazy"><figcaption>Navegando el Costanero</figcaption></figure>
-      <figure><img src="capturas/mareas.webp" alt="Mareas: semáforo del Costanero y altura del río" width="300" height="649" loading="lazy"><figcaption>¿Pasa por el Costanero?</figcaption></figure>
-      <figure><img src="capturas/noche.webp" alt="Modo noche en rojo" width="300" height="649" loading="lazy"><figcaption>Modo noche</figcaption></figure>
+  <section class="reg-pag reg-landing" id="regInicio">
+    <div class="rl-fondo" aria-hidden="true"></div>
+    <header class="rl-top"><span class="rl-marca"><span class="rl-ancla">⚓</span>MS_Costanero</span><span class="reg-beta">BETA</span><button class="rl-entrar" id="regIrLogin">Ya tengo cuenta</button></header>
+
+    <div class="rl-hero">
+      <div class="rl-hero-txt">
+        <p class="rl-kicker"><span>Gratuita</span><span>Colaborativa</span></p>
+        <h1 id="regT">La carta del Río de la Plata interior, el Delta y Colonia, <em>en tu teléfono.</em></h1>
+        <p class="rl-sub">Sabé si pasás antes de soltar amarras: la altura del río en vivo, tu calado y las boyas UNEN sobre la carta SHN, en una sola pantalla.</p>
+        <button class="reg-btn rl-cta" id="regIrAlta" data-alta>Crear mi cuenta gratis</button>
+        <p class="rl-mini">Gratuita · Colaborativa · Sin instalar nada</p>
+      </div>
+      <div class="rl-telefonos" aria-label="Capturas de la app">
+        <figure class="rl-tel t2"><img src="capturas/mareas.webp" alt="Mareas: semáforo del Costanero y altura del río" width="300" height="649"></figure>
+        <figure class="rl-tel t1"><img src="capturas/navegando.webp" alt="Navegando por el Canal Costanero con rumbo arriba" width="300" height="649"></figure>
+        <figure class="rl-tel t3"><img src="capturas/noche.webp" alt="Modo noche en rojo" width="300" height="649"></figure>
+      </div>
     </div>
-    <ul class="reg-que">
-      <li><b>¿Pasa por el Costanero?</b> Altura del río en vivo (SHN) y tu calado.</li>
-      <li><b>Agua bajo la quilla</b> donde estás, y rayado donde no pasás.</li>
-      <li><b>Boyas y canales UNEN</b> sobre la carta SHN, GPS con rumbo arriba e «Ir hasta aquí».</li>
-      <li><b>Mareas, viento a 3 días</b>, alertas y avisos.</li>
-      <li><b>Recorridos y waypoints.</b> Anda sin señal.</li>
-    </ul>
-    <div class="reg-aviso"><b>Versión beta, en prueba.</b> Las profundidades no están validadas. No reemplaza la carta náutica oficial, los avisos a los navegantes ni el instrumental de a bordo. La responsabilidad de la navegación es del patrón.</div>
-    <button class="reg-btn" id="regIrAlta">Registrarme gratis</button>
-    <button class="reg-btn sec" id="regIrLogin">Ya tengo cuenta</button>
-    <p class="reg-pie">Creado por Martín Subirá · <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
+
+    <p class="rl-fuentes">Con datos de <b>SHN</b> · <b>UNEN</b> · <b>SMN</b> · <b>Prefectura</b> · <b>SOHMA</b></p>
+
+    <div class="rl-grilla">
+      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.6"/></svg></span><h3>¿Pasa por el Costanero?</h3><p>Un semáforo con la altura real del río y tu calado. Verde: pasás.</p></article>
+      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/><path d="M12 12v8"/><path d="M8.5 17l3.5 3 3.5-3"/></svg></span><h3>Agua bajo la quilla</h3><p>Los metros que tenés donde estás, y rayado donde no pasás.</p></article>
+      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3 6H9z"/><path d="M9 9h6l1 9H8z"/><path d="M5 21h14"/></svg></span><h3>Boyas y canales UNEN</h3><p>Actualizadas, sobre la carta del SHN y la costa redibujada.</p></article>
+      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 18-5-4-5 4z"/></svg></span><h3>Navegá con rumbo arriba</h3><p>GPS, «Ir hasta aquí» y hora estimada de llegada.</p></article>
+      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-6 6-6 9 0s6 6 9 0"/><path d="M4 7h9a3 3 0 1 0-3-3"/></svg></span><h3>Mareas y viento</h3><p>Predicción, pronóstico a 3 días, alertas y avisos del día.</p></article>
+      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M3 3l18 18"/><circle cx="12" cy="17" r="1.3"/></svg></span><h3>Anda sin señal</h3><p>Carta, recorridos y waypoints guardados en el teléfono.</p></article>
+    </div>
+
+    <div class="rl-galeria">
+      <h2>Así se ve en el agua</h2>
+      <p class="rl-desliza">Deslizá para ver más ›</p>
+      <div class="rl-tira">
+        <figure><img src="capturas/navegando.webp" alt="" width="300" height="649" loading="lazy"><figcaption>Navegando el Costanero</figcaption></figure>
+        <figure><img src="capturas/mareas.webp" alt="" width="300" height="649" loading="lazy"><figcaption>¿Pasa? Altura y gráfico de marea</figcaption></figure>
+        <figure><img src="capturas/noche.webp" alt="" width="300" height="649" loading="lazy"><figcaption>Modo noche: no te encandila</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="rl-colab">
+      <h2>Gratuita y colaborativa</h2>
+      <p>MS_Costanero no se paga. Y mejora con cada navegante: si elegís compartir tus recorridos, ayudan a ajustar las profundidades y los pasos para todos los que navegan el río.</p>
+    </div>
+
+    <div class="rl-autor">
+      <p>Creada por un navegante del río, que sale desde San Isidro, para tener mareas, boyas y carta en una sola app clara.</p>
+      <span>Martín Subirá · creador de MS_Costanero</span>
+    </div>
+
+    <div class="rl-final">
+      <div class="reg-aviso"><b>Versión beta, en prueba.</b> Las profundidades no están validadas. No reemplaza la carta náutica oficial, los avisos a los navegantes ni el instrumental de a bordo. La responsabilidad de la navegación es del patrón.</div>
+      <button class="reg-btn rl-cta" data-alta>Crear mi cuenta gratis</button>
+      <p class="reg-pie">¿Ya te registraste? <a href="#" data-login>Entrar</a> · <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
+    </div>
+    <div class="rl-pegajoso" id="rlPegajoso" aria-hidden="true"><button class="reg-btn" data-alta tabindex="-1">Crear mi cuenta gratis</button></div>
   </section>
 
   <form class="reg-pag" id="regAlta" hidden novalidate>
@@ -241,13 +278,13 @@
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
     <p class="firma mi-cuenta" id="miCuenta" hidden></p>
-    <p class="firma">Creado por Martín Subirá · versión 1.31.0 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.32.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=128"></script>
+<script src="app.js?v=129"></script>
 </body>
 </html>
