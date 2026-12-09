@@ -457,3 +457,6 @@ body.pal-minima .sem-manual{background:#060000;border-color:#8a1a1a;color:#e0322
 .ult-med.pred{border-left-color:var(--ambar);background:light-dark(#fff4d6,#3a2c05)}
 .ult-med.manual{border-left-color:var(--ambar)}
 body.pal-minima .ult-med{background:#060000;border-left-color:#8a1a1a;color:#e0322f}
+/* Corriente SHN (v1.37.0) */
+.corr-ahora{font:600 18px/1.3 "Barlow Condensed",sans-serif;margin:4px 0 8px}.corr-ahora b{font-size:24px}
+.corr-tabla td{padding:3px 8px 3px 0;font-variant-numeric:tabular-nums;text-align:left}

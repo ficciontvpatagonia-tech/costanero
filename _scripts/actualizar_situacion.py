@@ -9,7 +9,7 @@ Fuentes oficiales:
 
 Si una fuente falla, se conserva lo último que se tenía de esa fuente (con su fecha) y se sigue con las demás.
 """
-import json, re, html, datetime, pathlib, urllib.request
+import json, re, html, datetime, pathlib, urllib.request, urllib.parse
 
 R = pathlib.Path(__file__).resolve().parent.parent
 SALIDA = R / "docs" / "datos" / "situacion.json"
@@ -173,7 +173,62 @@ def prediccion_larga():
     return f"{sum(len(v) for v in est.values())} horas"
 
 
+CORRIENTES = R / "docs" / "datos" / "corrientes.json"
+EST_CORR = {"PALE": "Palermo", "BERN": "Toma Bernal", "NORD": "Torre Norden", "INTE": "Canal Intermedio",
+            "NORT": "Canal del Norte", "ORTI": "Quebrada del Banco Ortiz", "HOND": "Playa Honda", "MAGD": "Canal de la Magdalena"}
+
+
+def corrientes():
+    """Predicción de corrientes de marea SHN (Datos Abiertos: Oceanografia/Tmareas/Form_Tcorrientes.asp), mes actual y
+    siguiente, estaciones del Río de la Plata. Una vez por día. Formato por estación: eventos [hora AR, 'e'] (estoa) y
+    [hora AR, 'm', nudos, rumbo hacia] (máxima)."""
+    import time, http.cookiejar
+    if CORRIENTES.exists():
+        viejo = json.loads(CORRIENTES.read_text(encoding="utf-8"))
+        if datetime.datetime.now(AR) - datetime.datetime.fromisoformat(viejo["generado"]) < datetime.timedelta(hours=20):
+            return "al día"
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    op.addheaders = list(UA.items())
+    hoy = datetime.datetime.now(AR)
+    meses = [(hoy.year, hoy.month), (hoy.year + (hoy.month == 12), hoy.month % 12 + 1)]
+    out = {}
+    for cod, nombre in EST_CORR.items():
+        ev, pos = [], None
+        for anio, mes in meses:
+            try:
+                form = op.open("https://www.hidro.gob.ar/Oceanografia/Tmareas/Form_Tcorrientes.asp", timeout=40).read().decode("utf-8", "replace")
+                tok = re.search(r'name="CSRFToken" value="([^"]*)"', form).group(1)
+                datos = urllib.parse.urlencode({"CSRFToken": tok, "LocalidadC": cod, "mes": str(mes), "anio": str(anio)}).encode()
+                t = op.open("https://www.hidro.gob.ar/Oceanografia/Tmareas/RE_corrientes.asp", data=datos, timeout=40).read().decode("utf-8", "replace")
+            except Exception as e:
+                print("corrientes", cod, mes, e); continue
+            if pos is None:
+                m = re.search(r"LATITUD:\s*(\d+)\D+([\d.]+)'\s*S.*?LONGITUD:\s*(\d+)\D+([\d.]+)'\s*W", texto(t), re.S)
+                if m: pos = [-round(int(m.group(1)) + float(m.group(2)) / 60, 4), -round(int(m.group(3)) + float(m.group(4)) / 60, 4)]
+            dia = None
+            for fila in re.findall(r"<tr>(.*?)</tr>", t, re.S):
+                c = [html.unescape(re.sub(r"<[^>]+>", "", x)).strip() for x in re.findall(r"<td[^>]*>(.*?)</td>", fila, re.S)]
+                if len(c) != 5: continue
+                if c[0].isdigit(): dia = int(c[0])
+                if dia is None: continue
+                f = f"{anio:04d}-{mes:02d}-{dia:02d}"
+                if re.match(r"\d\d:\d\d$", c[1]): ev.append([f"{f}T{c[1]}", "e"])
+                if re.match(r"\d\d:\d\d$", c[2]) and c[3]:
+                    ev.append([f"{f}T{c[2]}", "m", float(c[3].replace(",", ".")), int(c[4] or 0)])
+            time.sleep(1)
+        if ev: out[cod] = {"nombre": nombre, "pos": pos, "eventos": sorted(ev)}
+    if not out:
+        raise RuntimeError("sin datos de corrientes")
+    CORRIENTES.write_text(json.dumps({"generado": hoy.isoformat(timespec="minutes"), "fuente": "SHN, predicción de corrientes de marea (Datos Abiertos)",
+                                      "estaciones": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return f"{len(out)} estaciones"
+
+
 def main():
+    try:
+        print("corrientes:", corrientes())
+    except Exception as e:
+        print("corrientes: no se pudo,", e)
     try:
         print("predicción:", prediccion_larga())
     except Exception as e:
