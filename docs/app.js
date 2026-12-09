@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.36.1';
+const VERSION = '1.36.2';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1487,10 +1487,11 @@ function pintarSemaforo() {
     if (margen < 0.5 && ok) prox = ` · da desde las ${hora(ok[0])}`;
     else if (margen >= 0.2 && malo) prox = ` · deja de dar ${hora(malo[0])}`;
   }
-  det.textContent = `Bajo la quilla ${num(margen)} m · ${txtAltura(a, 'San Fernando')}${prox}`;
+  det.textContent = prox.replace(/^ · /, ''); // (Marto 09/12: sin "Bajo la quilla … · San Fernando …": la medición va destacada en la tarjeta)
   pintarCargaManual(a);
   const ol = (sit.radioavisos?.olas_costanero_km17 || [])[0];
-  if (ol) det.textContent += ` · olas ${num(Math.max(ol.manana.alt, ol.tarde.alt), 1)} m`;
+  if (ol) det.textContent += `${det.textContent ? ' · ' : ''}olas ${num(Math.max(ol.manana.alt, ol.tarde.alt), 1)} m`;
+  det.hidden = !det.textContent;
   pintarCurva();
 }
 
@@ -1654,8 +1655,10 @@ function tarjeta(s) {
   const pb = s.id === 'SI' ? 'San Fernando' : s.id === 'BSAS' ? 'Buenos Aires' : null;
   const p = s.id === 'SI' ? pref['San Fernando'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
-  const det = (pa ? (pa.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : 'SOLO PREDICCIÓN · sin medición actual') : u ? 'medido ' + horaFecha(u[0]) : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
-  return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa || (EST_INA[cod] && EST_INA[cod].corr != null) ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
+  const ult = pa ? (pa.manual ? `<div class="ult-med manual">Tu lectura del SHN <b>${hora(lecturaManual().t)}</b></div>` : '<div class="ult-med pred">Sin medición · <b>solo predicción</b></div>')
+    : u && !est.notaUY ? `<div class="ult-med${Date.now() - new Date(u[0]) > 90 * 60e3 ? ' vieja' : ''}">Última medición <b>${horaFecha(u[0])}</b></div>` : '';
+  const det = (pa || (u && !est.notaUY) ? '' : u ? hora(u[0]) : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
+  return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa || (EST_INA[cod] && EST_INA[cod].corr != null) ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}${ult}${det.replace(/^ · /, '') ? `<div class="det">${det.replace(/^ · /, '')}</div>` : ''}</div>`;
 }
 // En la hoja de mareas solo la zona elegida (por defecto el mareógrafo de San Fernando)
 function pintarEstacion() {
