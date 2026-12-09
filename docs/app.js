@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.35.0';
+const VERSION = '1.35.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1593,7 +1593,7 @@ function curva(z, est, conLim) {
 }
 
 const SITUACIONES = [ // lo que importa: Pilote Norden, San Isidro, Puerto de Buenos Aires
-  { id: 'SI', titulo: 'San Isidro', viento: 'si' },
+  { id: 'SI', titulo: 'San Fernando', viento: 'si' },
   { id: 'BSAS', titulo: 'Puerto de Buenos Aires', viento: 'bsas' },
   { id: 'PNOR', titulo: 'Pilote Norden', viento: 'pnor' },
   { id: 'MAGA', titulo: 'Martín García' },
@@ -1650,12 +1650,12 @@ function tarjeta(s) {
   const cod = s.id === 'SI' ? 'SFER' : s.id, est = m[cod], uObs = est && ultimo(est.observada), pa = !uObs && !(est && est.notaUY) && alturaAhora(est);
   const u = uObs || (pa ? [pa.t, pa.h] : null);
   const pb = s.id === 'SI' ? 'San Fernando' : s.id === 'BSAS' ? 'Buenos Aires' : null;
-  const p = s.id === 'SI' ? pref['San Isidro'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
+  const p = s.id === 'SI' ? pref['San Fernando'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
-  const det = (pa ? (s.id === 'SI' ? 'San Fernando ' : '') + (pa.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : 'SOLO PREDICCIÓN · sin medición actual') : u ? (s.id === 'SI' ? 'San Fernando ' : '') + hora(u[0]) : 'sin lectura') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
+  const det = (pa ? (pa.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : 'SOLO PREDICCIÓN · sin medición actual') : u ? 'medido ' + hora(u[0]) : 'sin lectura') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
   return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
 }
-// En la hoja de mareas solo la zona elegida (por defecto San Isidro, con el mareógrafo de San Fernando)
+// En la hoja de mareas solo la zona elegida (por defecto el mareógrafo de San Fernando)
 function pintarEstacion() {
   if (!sit) return;
   const z = zonaSel.value === 'SFER' ? 'SI' : zonaSel.value, s = SITUACIONES.find(x => x.id === z) || SITUACIONES[0];
