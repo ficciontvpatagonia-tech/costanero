@@ -23,6 +23,11 @@ jobs:
         run: |
           python3 _scripts/chequear_unen.py || echo "UNEN no respondió; se conserva lo anterior"
           cp datos/boyas_unen.json docs/datos/boyas.json
+      - name: Mantener despierta la base de cuentas (Supabase gratis se pausa tras 7 días sin uso)
+        run: |
+          curl -s -o /dev/null -w "Supabase %{http_code}\n" --max-time 20 \
+            "https://kaehfvumgpfwpljbxawd.supabase.co/rest/v1/perfiles?select=id&limit=1" \
+            -H "apikey: sb_publishable_EprAoQuxuCqxtddlbNXVog_iHRmIt7D" || echo "Supabase no respondió"
       - name: Guardar cambios
         run: |
           git config user.name "costanero-bot"
