@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.34.0';
+const VERSION = '1.35.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1417,8 +1417,8 @@ function estimacion(est) { // astronómica + diferencia actual (observada − as
     const ya = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19);
     const cod = Object.keys((sit && sit.mareografos) || {}).find(k => sit.mareografos[k] === est), d = (EST_MANUAL.includes(cod) && difManual()) || 0;
     return ast && ast.length ? { dif: d, futuro: ast.filter(x => x[0] > ya).map(x => [x[0], +(x[1] + d).toFixed(2)]) } : null; }
-  const a = ast.find(x => x[0] === u[0]);
-  const dif = a ? u[1] - a[1] : 0;
+  const a = ast.find(x => x[0] === u[0]), ai = a ? a[1] : astroEn(est, +new Date(u[0]));
+  const dif = ai != null ? u[1] - ai : 0;
   return { dif, futuro: ast.filter(x => x[0] > u[0]).map(x => [x[0], +(x[1] + dif).toFixed(2)]) };
 }
 // Altura "ahora": la última lectura; si tiene más de 90 min (sin señal, SHN caído) se estima con la astronómica + la diferencia
@@ -1700,6 +1700,24 @@ function alturasEnVivo(codigos = zonasVivo()) {
 function sinViejas(m) { // una medición de más de 6 h no es "el río ahora": se saca y la app usa la predicción del SHN, avisando
   for (const est of Object.values(m || {})) { const u = !est.notaUY && ultimo(est.observada); if (u && Date.now() - new Date(u[0]) > VIEJA_MS) est.observada = []; }
 }
+/* Alturas medidas vía INA (v1.35.0): el SHN cerró su API el 30/11/2026, pero el INA (Sistema de Alerta, alerta.ina.gob.ar/a5,
+   API pública con CORS abierto) republica las mismas lecturas de San Fernando y Buenos Aires (= Palermo) con el mismo cero
+   (verificado: 29-30/11 idénticas al SHN; 09/12 20:15 BA 1,45 = Palermo SHN). INA las sube cada ~1 h. */
+const SERIES_INA = { SFER: 52, BSAS: 85 };
+const vivoINA = {};
+const isoAR = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 19); // hora argentina sin zona, como las series del SHN
+function alturasINA() {
+  const t0 = new Date(Date.now() - 26 * 3600e3).toISOString(), t1 = new Date(Date.now() + 3600e3).toISOString();
+  return Promise.allSettled(Object.entries(SERIES_INA).map(([cod, id]) =>
+    fetch(`https://alerta.ina.gob.ar/a5/obs/puntual/series/${id}/observaciones?timestart=${t0}&timeend=${t1}&format=json`, { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('INA ' + r.status); return r.json(); })
+      .then(l => {
+        const obs = l.filter(x => x.valor != null && isFinite(x.valor)).map(x => [+new Date(x.timestart), +(+x.valor).toFixed(2)]).sort((a, b) => a[0] - b[0]);
+        // cada 15 min alcanza (INA trae casi una por minuto) + la última
+        const fil = obs.filter((x, i) => new Date(x[0]).getUTCMinutes() % 15 === 0 || i === obs.length - 1).map(x => [isoAR(x[0]), x[1]]);
+        if (fil.length) vivoINA[cod] = fil;
+      }).catch(e => registrarError('ina ' + cod, e))));
+}
 function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devuelve si cambió algo
   if (!sit) return false;
   const m = sit.mareografos = sit.mareografos || {}; let cambio = false;
@@ -1710,12 +1728,17 @@ function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devu
     if (!u || lv[0] !== u[0] || lv[1] !== u[1]) cambio = true;
     est.observada = v.observada; if (v.astronomica.length) est.astronomica = v.astronomica; est.nota = v.nota;
   }
+  for (const [cod, obs] of Object.entries(vivoINA)) { // INA: si es más nuevo que lo que hay
+    const est = m[cod] = m[cod] || { nombre: EST_SHN[cod], observada: [], astronomica: [] }, u = ultimo(est.observada), li = ultimo(obs);
+    if (u && li[0] <= u[0]) continue;
+    est.observada = obs; est.nota = 'Medición SHN publicada por el INA'; cambio = true;
+  }
   sinViejas(m);
   return cambio;
 }
 function repintar() { armarUY(); pintarSituacion(); dibujarNoPasa(); pintarAlertas(); }
 function cargarSituacion() {
-  const pv = alturasEnVivo();
+  const pv = Promise.all([alturasEnVivo(), alturasINA()]);
   fetch('datos/situacion.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { sit = d; aplicarVivo(); repintar(); })
     .catch(() => { if (sit) repintar(); else $('#actualizado').textContent = 'sin conexión'; }) // sin señal: la estimación sigue avanzando
     .then(() => pv).then(() => { if (aplicarVivo()) repintar(); });

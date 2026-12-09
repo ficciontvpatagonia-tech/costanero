@@ -46,6 +46,20 @@ def mareografos():
             "astronomica": [[x["fecha"], round(x["altura"], 2)] for x in d.get("astronomica", []) if x.get("altura") is not None],
             "nota": d.get("observaciones", ""),
         }
+    # Mediciones vía INA (alerta.ina.gob.ar/a5, API pública): mismas lecturas SHN de San Fernando y Buenos Aires (= Palermo)
+    utc = datetime.timezone.utc
+    t0 = (datetime.datetime.now(utc) - datetime.timedelta(hours=26)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    t1 = (datetime.datetime.now(utc) + datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for cod, sid in (("SFER", 52), ("BSAS", 85)):
+        try:
+            l = json.loads(bajar(f"https://alerta.ina.gob.ar/a5/obs/puntual/series/{sid}/observaciones?timestart={t0}&timeend={t1}&format=json"))
+            obs = sorted((datetime.datetime.fromisoformat(x["timestart"].replace("Z", "+00:00")), round(float(x["valor"]), 2)) for x in l if x.get("valor") is not None)
+            fil = [(t, v) for i, (t, v) in enumerate(obs) if t.minute % 15 == 0 or i == len(obs) - 1]
+            if fil and cod in out:
+                out[cod]["observada"] = [[(t - datetime.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%S"), v] for t, v in fil]
+                out[cod]["nota"] = "Medición SHN publicada por el INA"
+        except Exception as e:
+            print("INA", cod, e)
     return out
 
 
