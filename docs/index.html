@@ -182,7 +182,7 @@
   <div class="agarre" aria-hidden="true"></div>
   <button class="cerrar" id="cerrarMarea" aria-label="Cerrar">×</button>
   <div class="m-sel">
-    <select id="zonaMarea" aria-label="Zona del río"><option value="SFER">San Fernando</option><option value="BSAS">Puerto de Buenos Aires</option><option value="PNOR">Pilote Norden</option><option value="MAGA">Martín García</option><option value="LPLA">La Plata</option><option value="COLO">Colonia</option><option value="MVD">Montevideo</option></select>
+    <select id="zonaMarea" aria-label="Estación de altura del río"><optgroup label="Río de la Plata · cero de la carta (SHN)"><option value="SFER">San Fernando</option><option value="BSAS">Puerto de Buenos Aires</option><option value="PNOR">Pilote Norden</option><option value="LPLA">La Plata</option><option value="OYAR">Torre Oyarvide</option><option value="ATAL">Atalaya</option><option value="MAGA">Martín García (predicción)</option></optgroup><optgroup label="Uruguay · SOHMA"><option value="COLO">Colonia</option><option value="MVD">Montevideo</option></optgroup><optgroup label="Delta · escala local, cada 1 h"><option value="CARAP">Arroyo Carapachay</option><option value="SEOA">Canal Seoane</option><option value="CARA">Carabelas</option><option value="INTA">INTA Delta (Paraná de las Palmas)</option><option value="BLAR">Brazo Largo (Paraná Guazú)</option><option value="ZARA">Zárate (Paraná de las Palmas)</option><option value="NPAL">Nueva Palmira</option><option value="QUIL">Quilmes</option></optgroup><optgroup label="Prefectura · 1–2 datos por día"><option value="P_TIG">Tigre</option><option value="P_SIS">San Isidro</option><option value="P_OLI">Olivos</option><option value="P_DIQ">Dique Luján</option><option value="P_ESC">Escobar</option><option value="P_CAM">Campana</option><option value="P_CHA">Chaná Miní</option><option value="P_GUA">Guazucito</option><option value="P_MAG">Martín García</option></optgroup></select>
   </div>
   <div class="semaforo" id="semaforo">
     <div class="sem-luz" id="semLuz">—</div>
@@ -279,13 +279,13 @@
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
     <p class="firma mi-cuenta" id="miCuenta" hidden></p>
-    <p class="firma">Creado por Martín Subirá · versión 1.35.1 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.36.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=136"></script>
+<script src="app.js?v=137"></script>
 </body>
 </html>
