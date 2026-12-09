@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.33.1';
+const VERSION = '1.34.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1415,7 +1415,8 @@ function estimacion(est) { // astronómica + diferencia actual (observada − as
   const obs = est.observada, ast = est.astronomica, u = ultimo(obs);
   if (!u || Date.now() - new Date(u[0]) > VIEJA_MS) { // sin medición reciente: la predicción sola, sin corrección por viento
     const ya = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19);
-    return ast && ast.length ? { dif: 0, futuro: ast.filter(x => x[0] > ya) } : null; }
+    const cod = Object.keys((sit && sit.mareografos) || {}).find(k => sit.mareografos[k] === est), d = (EST_MANUAL.includes(cod) && difManual()) || 0;
+    return ast && ast.length ? { dif: d, futuro: ast.filter(x => x[0] > ya).map(x => [x[0], +(x[1] + d).toFixed(2)]) } : null; }
   const a = ast.find(x => x[0] === u[0]);
   const dif = a ? u[1] - a[1] : 0;
   return { dif, futuro: ast.filter(x => x[0] > u[0]).map(x => [x[0], +(x[1] + dif).toFixed(2)]) };
@@ -1423,13 +1424,24 @@ function estimacion(est) { // astronómica + diferencia actual (observada − as
 // Altura "ahora": la última lectura; si tiene más de 90 min (sin señal, SHN caído) se estima con la astronómica + la diferencia
 // de esa lectura, para que el rayado y la barra no se queden con una altura vieja mientras el río sube o baja
 const VIEJA_MS = 6 * 3600e3; // lectura de más de 6 h: ya no sirve ni para corregir la predicción
-function prediccionAhora(est) { // altura astronómica del SHN interpolada a este momento (sin viento)
-  const ast = est && est.astronomica, ahora = Date.now(); if (!ast || ast.length < 2) return null;
+function astroEn(est, t) { // altura astronómica interpolada al instante t (ms)
+  const ast = est && est.astronomica; if (!ast || ast.length < 2) return null;
   for (let i = 0; i + 1 < ast.length; i++) {
     const t0 = +new Date(ast[i][0]), t1 = +new Date(ast[i + 1][0]);
-    if (ahora >= t0 && ahora <= t1) return { t: new Date(ahora).toISOString(), h: +(ast[i][1] + (ast[i + 1][1] - ast[i][1]) * (ahora - t0) / Math.max(t1 - t0, 1)).toFixed(2), estimada: true, pred: true };
+    if (t >= t0 && t <= t1) return ast[i][1] + (ast[i + 1][1] - ast[i][1]) * (t - t0) / Math.max(t1 - t0, 1);
   }
   return null;
+}
+/* Lectura cargada a mano (v1.34.0): el SHN cerró sus alturas medidas el 30/11/2026. El usuario mira San Fernando en la página
+   del SHN y la carga; la diferencia con la astronómica (= efecto del viento) corrige la predicción de SF, BA y Pilote Norden
+   durante 6 h, como hacía la app con el dato automático. */
+const EST_MANUAL = ['SFER', 'BSAS', 'PNOR'];
+function lecturaManual() { const l = leer('lecturaManual', null); return l && Date.now() - l.t < VIEJA_MS ? l : null; }
+function difManual() { const l = lecturaManual(), sf = sit && sit.mareografos && sit.mareografos.SFER, a = l && astroEn(sf, l.t); return a == null ? null : l.h - a; }
+function prediccionAhora(est) { // altura astronómica del SHN a este momento (+ la diferencia de la lectura manual, si hay)
+  const ahora = Date.now(), a = astroEn(est, ahora); if (a == null) return null;
+  const cod = Object.keys((sit && sit.mareografos) || {}).find(k => sit.mareografos[k] === est), d = EST_MANUAL.includes(cod) ? difManual() : null;
+  return { t: new Date(ahora).toISOString(), h: +(a + (d || 0)).toFixed(2), estimada: true, pred: d == null, manual: d != null };
 }
 function alturaAhora(est) {
   const ahora = Date.now(), u = est && ultimo(est.observada);
@@ -1443,8 +1455,21 @@ function alturaAhora(est) {
   }
   return { t: u[0], h: u[1], estimada: false, vieja: true };
 }
-const txtAltura = (a, nom) => `${nom} ${a.estimada ? '≈' : ''}${num(a.h)} m (${a.pred ? 'predicción SHN, sin medición actual' : a.estimada ? 'estimada' : hora(a.t)})`;
+const txtAltura = (a, nom) => `${nom} ${a.estimada ? '≈' : ''}${num(a.h)} m (${a.pred ? 'SOLO PREDICCIÓN: sin medición actual' : a.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : a.estimada ? 'estimada' : hora(a.t)})`;
 
+function pintarCargaManual(a) { // sin medición automática: aviso, link a la página del SHN y campo para cargar la altura
+  const caja = $('#semManual'); if (!caja) return;
+  const sinMed = a && (a.pred || a.manual); caja.hidden = !sinMed; if (!sinMed) return;
+  const l = lecturaManual();
+  caja.innerHTML = `<p class="sm-aviso">⚠ El SHN no está publicando sus alturas medidas para otras apps. ${l ? `Usando tu lectura de San Fernando: <b>${num(l.h)} m a las ${hora(l.t)}</b> (vale 6 h).` : 'La altura de arriba es <b>solo la predicción</b>: con viento puede haber mucha más o mucha menos agua.'}</p>
+    <a class="sm-link" href="https://www.hidro.gob.ar/oceanografia/AlturasMareas.asp" target="_blank" rel="noopener">Ver altura medida en el SHN ↗</a>
+    <form class="sm-form"><label>Altura de <b>San Fernando</b> que muestra el SHN <input type="text" inputmode="decimal" placeholder="ej. 1,48" required> m</label><button type="submit">Usar</button></form>`;
+  caja.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const v = parseFloat(caja.querySelector('input').value.replace(',', '.'));
+    if (!isFinite(v) || v < -1 || v > 5) { avisar('Poné la altura en metros, por ejemplo 1,48'); return; }
+    guardar('lecturaManual', { h: v, t: Date.now() }); avisar(`Listo: San Fernando ${num(v)} m. La app corrige la marea con tu lectura.`); repintar();
+  };
+}
 function pintarSemaforo() {
   const luz = $('#semLuz'), det = $('#semDet');
   const sf = sit && sit.mareografos && sit.mareografos.SFER;
@@ -1461,6 +1486,7 @@ function pintarSemaforo() {
     else if (margen >= 0.2 && malo) prox = ` · deja de dar ${hora(malo[0])}`;
   }
   det.textContent = `Bajo la quilla ${num(margen)} m · ${txtAltura(a, 'San Fernando')}${prox}`;
+  pintarCargaManual(a);
   const ol = (sit.radioavisos?.olas_costanero_km17 || [])[0];
   if (ol) det.textContent += ` · olas ${num(Math.max(ol.manana.alt, ol.tarde.alt), 1)} m`;
   pintarCurva();
@@ -1626,7 +1652,7 @@ function tarjeta(s) {
   const pb = s.id === 'SI' ? 'San Fernando' : s.id === 'BSAS' ? 'Buenos Aires' : null;
   const p = s.id === 'SI' ? pref['San Isidro'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
-  const det = (pa ? (s.id === 'SI' ? 'San Fernando ' : '') + 'predicción SHN · sin medición actual' : u ? (s.id === 'SI' ? 'San Fernando ' : '') + hora(u[0]) : 'sin lectura') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
+  const det = (pa ? (s.id === 'SI' ? 'San Fernando ' : '') + (pa.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : 'SOLO PREDICCIÓN · sin medición actual') : u ? (s.id === 'SI' ? 'San Fernando ' : '') + hora(u[0]) : 'sin lectura') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
   return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
 }
 // En la hoja de mareas solo la zona elegida (por defecto San Isidro, con el mareógrafo de San Fernando)
@@ -2172,7 +2198,7 @@ function pintarBarraMarea() {
   const pct = v => Math.max(0, Math.min(100, (v - MAREA_MIN) / (MAREA_MAX - MAREA_MIN) * 100));
   $('#mNivel').style.height = pct(u[1]) + '%';
   $('#mLim').style.bottom = pct(c - DETERMINANTE + 0.2) + '%'; $('#mLim').hidden = z !== 'SFER';
-  $('#mNum').textContent = num(u[1], 1);
+  $('#mNum').textContent = (a.pred ? '≈' : '') + num(u[1], 1); b.classList.toggle('pred', !!a.pred);
   const t = tendencia(sf, PB_ZONA[z]), m = t.match(/(▲|▼)[^<]*?(\d\d:\d\d)?</);
   $('#mFl').textContent = m ? m[1] : ''; $('#mFl').className = 'm-fl ' + (m && m[1] === '▲' ? 'sube' : 'baja');
   $('#mHora').textContent = m && m[2] ? m[2] : '';
