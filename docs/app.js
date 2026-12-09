@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.32.2';
+const VERSION = '1.33.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1062,7 +1062,7 @@ function girarBarco(r) {
   else if (marcaBarco) marcaBarco.setIcon(iconoBarco(rumboBarco));
 }
 /* Línea de rumbo (COG) como en un plotter: largo = distancia que se recorre en N minutos a la velocidad actual */
-let lineaRumbo = null, finRumbo = null, ultFix = null, cogCalc = null, sogCalc = null;
+let ultFix = null, cogCalc = null, sogCalc = null;
 const minutosRumbo = () => parseInt(leer('minRumbo', 0), 10); // 0 = Auto (hasta cerca del borde de la pantalla)
 function destino(p, rumboDeg, m) { // punto a m metros con rumbo dado (distancias cortas: suficiente)
   const d = m / R_T, b = rad(rumboDeg), la1 = rad(p.lat), lo1 = rad(p.lng);
@@ -1123,6 +1123,46 @@ function largoAutoM(p, cog) { // metros de la línea de rumbo en modo Auto
     px = Math.min(Math.max(tam.x, tam.y), Math.max(0.3 * corto, 0.8 * t)); }
   return px * 40075016.686 * Math.cos(rad(p.lat)) / Math.pow(2, mapa.getZoom() + 8);
 }
+/* Línea de rumbo con escala en millas (v1.33.0, pedido de Marto: "me gusta como es en Pelorus, dinámica y en millas").
+   Como CourseLine.ts de Pelorus: rayitas perpendiculares de largo fijo en pantalla, el fin de la línea cae en una rayita
+   (en Auto), se redibuja al acercar/alejar o girar. Pelorus marca minutos; acá cada rayita dice las millas y la última
+   también cuánto se tarda en llegar a esa velocidad. */
+let ultRumbo = null; const capaRumbo = L.layerGroup();
+const PASOS_MN = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20];
+const fmtMN = v => (v < 0.1 ? v.toFixed(2) : v < 1 ? (Math.round(v * 100) / 100).toString() : (Math.round(v * 10) / 10).toString()).replace('.', ',');
+const fmtMinutos = min => min < 1 ? '<1 min' : min < 60 ? `${Math.round(min)} min` : `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}`;
+function dibujarRumbo() {
+  capaRumbo.clearLayers();
+  if (!ultRumbo || !mapa.hasLayer) { if (mapa.hasLayer(capaRumbo)) capaRumbo.remove(); return; }
+  const { p, cog, sog } = ultRumbo, auto = minutosRumbo() === 0;
+  let largo = auto ? largoAutoM(p, cog) : Math.max(sog * 60 * minutosRumbo(), 150);
+  const mn = largo / 1852;
+  const paso = PASOS_MN.find(s => mn / s <= 5) || PASOS_MN[PASOS_MN.length - 1];
+  let n = Math.floor(mn / paso + 1e-6);
+  if (auto && n >= 1) { largo = n * paso * 1852; }          // en Auto la línea termina justo en una rayita
+  const fin = destino(p, cog, largo);
+  const col = '#c2188f', oscuro = '#7a0f5a';
+  L.polyline([p, fin], { renderer: rendLineas, color: col, weight: 2.5, opacity: 0.85, interactive: false }).addTo(capaRumbo);
+  const a = mapa.latLngToContainerPoint(p), b = mapa.latLngToContainerPoint(fin), dx = b.x - a.x, dy = b.y - a.y, lpx = Math.hypot(dx, dy);
+  if (lpx > 20 && n >= 1) {
+    const px = -dy / lpx, py = dx / lpx, MED = 7, OFS = 9;
+    for (let i = 1; i <= n; i++) {
+      const c = mapa.latLngToContainerPoint(destino(p, cog, i * paso * 1852));
+      L.polyline([mapa.containerPointToLatLng([c.x - px * MED, c.y - py * MED]), mapa.containerPointToLatLng([c.x + px * MED, c.y + py * MED])],
+        { renderer: rendLineas, color: oscuro, weight: 2, opacity: 1, interactive: false }).addTo(capaRumbo);
+      const ult = i === n, d = i * paso;
+      if (!ult && n > 3 && i % 2 === 1 && i !== 1) continue;  // con muchas rayitas, no rotular todas
+      const txt = ult ? `${fmtMN(d)} MN${sog > 0.2 ? ' · ' + fmtMinutos(d * 1852 / sog / 60) : ''}` : fmtMN(d);
+      const tx = Math.round(-50 + 50 * px), ty = Math.round(-50 + 50 * py); // el texto crece hacia afuera de la línea
+      L.marker(mapa.containerPointToLatLng([c.x + px * OFS, c.y + py * OFS]), { interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'etq-rumbo', html: `<span style="transform:translate(${tx}%,${ty}%)">${txt}</span>`, iconSize: [0, 0] }) }).addTo(capaRumbo);
+    }
+  }
+  if (!auto || n < 1) L.circleMarker(fin, { renderer: rendLineas, radius: 4, color: col, fillColor: '#fff', fillOpacity: 1, weight: 2, interactive: false }).addTo(capaRumbo);
+  if (!mapa.hasLayer(capaRumbo)) capaRumbo.addTo(mapa);
+}
+let rumboRAF = false; // al acercar/alejar o girar, las rayitas y los números se recalculan (de a un cuadro)
+mapa.on('zoomend rotate resize', () => { if (!ultRumbo || rumboRAF) return; rumboRAF = true; requestAnimationFrame(() => { rumboRAF = false; seguro('lineaRumbo', dibujarRumbo); }); });
 function actualizarPos(p) {
   const { latitude: la, longitude: lo, accuracy, heading, speed } = p.coords;
   if (!isFinite(la) || !isFinite(lo)) return;
@@ -1148,14 +1188,8 @@ function actualizarPos(p) {
     if (!marcaBarco) { marcaBarco = L.marker(posGps, { icon: iconoBarco(navegando ? cog : 0), zIndexOffset: 1000, keyboard: false }).bindPopup($('#hudDet'), { closeButton: false, autoPan: false, offset: [0, -12], className: 'pop-barco' }).addTo(mapa); precision = L.circle(posGps, { radius: accuracy, color: '#c2188f', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(mapa); }
     else { marcaBarco.setLatLng(posGps); girarBarco(navegando ? cogS : 0); precision.setLatLng(posGps).setRadius(accuracy); }
   });
-  seguro('lineaRumbo', () => {
-    if (navegando) {
-      const largo = minutosRumbo() === 0 ? largoAutoM(posGps, cogS) : Math.max(sog * 60 * minutosRumbo(), 150), fin = destino(posGps, cogS, largo);
-      if (!lineaRumbo) { lineaRumbo = L.polyline([posGps, fin], { renderer: rendLineas, color: '#c2188f', weight: 3, interactive: false }); finRumbo = L.circleMarker(fin, { renderer: rendLineas, radius: 4, color: '#c2188f', fillColor: '#fff', fillOpacity: 1, weight: 2, interactive: false }); }
-      lineaRumbo.setLatLngs([posGps, fin]); finRumbo.setLatLng(fin);
-      if (!mapa.hasLayer(lineaRumbo)) { lineaRumbo.addTo(mapa); finRumbo.addTo(mapa); }
-    } else if (lineaRumbo) { lineaRumbo.remove(); finRumbo.remove(); }
-  });
+  ultRumbo = navegando ? { p: posGps, cog: cogS, sog } : null;
+  seguro('lineaRumbo', dibujarRumbo);
   ultimoKn = kn; if (kn != null) knSuave = knSuave == null ? kn : knSuave * 0.7 + kn * 0.3;
   seguro('hud', () => {
     $('#posTxt').innerHTML = `${esc(fmtLat(la))}<br>${esc(fmtLon(lo))}`;
