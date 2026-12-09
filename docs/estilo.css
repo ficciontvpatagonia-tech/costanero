@@ -438,3 +438,6 @@ body.pal-minima .alertas{background:#120303;color:#e0322f;border-color:#5a1210}b
 }
 .reg .reg-cal span{margin-top:5px}.reg .reg-cal input{margin-top:0}
 .reg form .reg-btn[type=submit]{background:linear-gradient(135deg,#d21f9c,#a3137a);box-shadow:0 8px 24px #c2188f44}
+/* Línea de rumbo: millas sobre cada rayita (v1.33.0, como Pelorus) */
+.etq-rumbo span{position:absolute;display:block;width:max-content;white-space:nowrap;pointer-events:none;color:light-dark(#5c0b44,#ffd6f1);font:700 13px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 3px light-dark(#fff,#000),0 0 3px light-dark(#fff,#000),0 0 2px light-dark(#fff,#000)}
+body.pal-minima .etq-rumbo span{color:#e0322f;text-shadow:0 0 3px #000,0 0 3px #000}
