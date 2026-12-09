@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.36.2';
+const VERSION = '1.36.3';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2259,6 +2259,10 @@ function abrirMarea() { abrirPanel(false); $('#hojaViento').hidden = true; abrir
 /* Corriente: modelo oceánico global (Open-Meteo Marine, celda ~8 km): orientativa */
 let corrT = 0;
 async function cargarCorriente() {
+  // RETIRADO v1.36.3 (09/12/2026): el modelo global de Open-Meteo toma para San Isidro una celda a 17 km (-58,29) y da
+  // 0,1 kn con rumbos en saltos de 90°; la corriente real del río interior es 0,5–1,5 kn. Engañaba → no se muestra.
+  // Fuente posible a futuro: tablas de predicción de corrientes del SHN (Datos Abiertos, Form_Tcorrientes.asp).
+  return;
   if (Date.now() - corrT < 30 * 60e3) return;
   const p = posGps || mapa.getCenter();
   try {
