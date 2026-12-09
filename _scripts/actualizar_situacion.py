@@ -33,8 +33,10 @@ def texto(h):
 
 
 def mareografos():
-    pagina = bajar("https://www.hidro.gob.ar/oceanografia/alturashorarias.asp")
-    fecha = re.search(r'data-fecha="(\d{12})"', pagina).group(1)
+    # El SHN reemplazó alturashorarias.asp por AlturasMareas.asp (nueva API api.shn.gob.ar, cerrada a terceros) el 30/11/2026:
+    # ya no hay data-fecha en la página → la fecha es "ahora" en hora argentina. La API vieja sigue dando la astronómica;
+    # las lecturas medidas vienen vacías desde el 30/11 (si vuelven, se usan solas).
+    fecha = datetime.datetime.now(AR).strftime("%Y%m%d%H%M")
     out = {}
     for cod, nombre in ESTACIONES.items():
         d = json.loads(bajar(f"https://www.hidro.gob.ar/api/v1/AlturasHorarias/{cod}/{fecha}"))

@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.33.0';
+const VERSION = '1.33.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1413,16 +1413,28 @@ const hora = iso => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit',
 
 function estimacion(est) { // astronómica + diferencia actual (observada − astronómica): estimación simple de las próximas horas
   const obs = est.observada, ast = est.astronomica, u = ultimo(obs);
-  if (!u) return null;
+  if (!u || Date.now() - new Date(u[0]) > VIEJA_MS) { // sin medición reciente: la predicción sola, sin corrección por viento
+    const ya = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19);
+    return ast && ast.length ? { dif: 0, futuro: ast.filter(x => x[0] > ya) } : null; }
   const a = ast.find(x => x[0] === u[0]);
   const dif = a ? u[1] - a[1] : 0;
   return { dif, futuro: ast.filter(x => x[0] > u[0]).map(x => [x[0], +(x[1] + dif).toFixed(2)]) };
 }
 // Altura "ahora": la última lectura; si tiene más de 90 min (sin señal, SHN caído) se estima con la astronómica + la diferencia
 // de esa lectura, para que el rayado y la barra no se queden con una altura vieja mientras el río sube o baja
+const VIEJA_MS = 6 * 3600e3; // lectura de más de 6 h: ya no sirve ni para corregir la predicción
+function prediccionAhora(est) { // altura astronómica del SHN interpolada a este momento (sin viento)
+  const ast = est && est.astronomica, ahora = Date.now(); if (!ast || ast.length < 2) return null;
+  for (let i = 0; i + 1 < ast.length; i++) {
+    const t0 = +new Date(ast[i][0]), t1 = +new Date(ast[i + 1][0]);
+    if (ahora >= t0 && ahora <= t1) return { t: new Date(ahora).toISOString(), h: +(ast[i][1] + (ast[i + 1][1] - ast[i][1]) * (ahora - t0) / Math.max(t1 - t0, 1)).toFixed(2), estimada: true, pred: true };
+  }
+  return null;
+}
 function alturaAhora(est) {
-  const u = est && ultimo(est.observada); if (!u) return null;
-  const ahora = Date.now();
+  const ahora = Date.now(), u = est && ultimo(est.observada);
+  // Sin lectura real reciente (el SHN dejó de publicar las medidas en su API vieja el 30/11/2026): predicción astronómica, avisada
+  if (!u || ahora - new Date(u[0]) > VIEJA_MS) return prediccionAhora(est);
   if (ahora - new Date(u[0]) < 90 * 60e3) return { t: u[0], h: u[1], estimada: false };
   const e = estimacion(est), pts = [u, ...(e ? e.futuro : [])];
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -1431,7 +1443,7 @@ function alturaAhora(est) {
   }
   return { t: u[0], h: u[1], estimada: false, vieja: true };
 }
-const txtAltura = (a, nom) => `${nom} ${a.estimada ? '≈' : ''}${num(a.h)} m (${a.estimada ? 'estimada' : hora(a.t)})`;
+const txtAltura = (a, nom) => `${nom} ${a.estimada ? '≈' : ''}${num(a.h)} m (${a.pred ? 'predicción SHN, sin medición actual' : a.estimada ? 'estimada' : hora(a.t)})`;
 
 function pintarSemaforo() {
   const luz = $('#semLuz'), det = $('#semDet');
@@ -1569,8 +1581,11 @@ const SITUACIONES = [ // lo que importa: Pilote Norden, San Isidro, Puerto de Bu
 // Ahora: extremos de la serie (lecturas + estimación) con la hora afinada por parábola, y se elige el PRÓXIMO después de AHORA.
 function proximoExtremo(est) {
   const obs = est && est.observada, u = ultimo(obs), prev = obs && obs[obs.length - 2];
-  if (!u || !prev) return null;
-  const e = estimacion(est), S = [prev, u, ...(e ? e.futuro : [])].map(x => [+new Date(x[0]), x[1]]), ahora = Date.now();
+  const e = est && estimacion(est);
+  if ((!u || !prev) && !(e && e.futuro.length > 2)) return null;
+  const pasadas = u && prev ? [prev, u] : (est.astronomica || []).filter(x => x[0] <= (e.futuro[0] || [''])[0]).slice(-2); // sin medición: la predicción también hacia atrás
+  const S = [...pasadas, ...(e ? e.futuro : [])].map(x => [+new Date(x[0]), x[1]]), ahora = Date.now();
+  if (S.length < 3) return null;
   for (let i = 1; i + 1 < S.length; i++) {
     const [, h0] = S[i - 1], [t1, h1] = S[i], [t2, h2] = S[i + 1];
     const max = h1 >= h0 && h1 > h2, min = h1 <= h0 && h1 < h2;
@@ -1606,12 +1621,13 @@ function aguaTotal(s, u) {
 }
 function tarjeta(s) {
   const m = sit.mareografos || {}, pref = sit.prefectura || {};
-  const cod = s.id === 'SI' ? 'SFER' : s.id, est = m[cod], u = est && ultimo(est.observada);
+  const cod = s.id === 'SI' ? 'SFER' : s.id, est = m[cod], uObs = est && ultimo(est.observada), pa = !uObs && !(est && est.notaUY) && alturaAhora(est);
+  const u = uObs || (pa ? [pa.t, pa.h] : null);
   const pb = s.id === 'SI' ? 'San Fernando' : s.id === 'BSAS' ? 'Buenos Aires' : null;
   const p = s.id === 'SI' ? pref['San Isidro'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
-  const det = (u ? (s.id === 'SI' ? 'San Fernando ' : '') + hora(u[0]) : 'sin lectura') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
-  return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
+  const det = (pa ? (s.id === 'SI' ? 'San Fernando ' : '') + 'predicción SHN · sin medición actual' : u ? (s.id === 'SI' ? 'San Fernando ' : '') + hora(u[0]) : 'sin lectura') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
+  return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
 }
 // En la hoja de mareas solo la zona elegida (por defecto San Isidro, con el mareógrafo de San Fernando)
 function pintarEstacion() {
@@ -1650,20 +1666,25 @@ function alturasEnVivo(codigos = zonasVivo()) {
   return Promise.allSettled(codigos.map(cod =>
     pedirSHN(cod, f).then(d => {
       const obs = (d.lecturas || []).filter(x => x.altura != null).map(x => [x.fecha, +x.altura.toFixed(2)]);
-      if (!obs.length) return;
+      if (!obs.length && !(d.astronomica || []).length) return;
       vivo[cod] = { observada: obs, astronomica: (d.astronomica || []).filter(x => x.altura != null).map(x => [x.fecha, +x.altura.toFixed(2)]), nota: d.observaciones || '' };
       shnVivo = Date.now();
     })));
+}
+function sinViejas(m) { // una medición de más de 6 h no es "el río ahora": se saca y la app usa la predicción del SHN, avisando
+  for (const est of Object.values(m || {})) { const u = !est.notaUY && ultimo(est.observada); if (u && Date.now() - new Date(u[0]) > VIEJA_MS) est.observada = []; }
 }
 function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devuelve si cambió algo
   if (!sit) return false;
   const m = sit.mareografos = sit.mareografos || {}; let cambio = false;
   for (const [cod, v] of Object.entries(vivo)) {
     const est = m[cod] = m[cod] || { nombre: EST_SHN[cod], observada: [], astronomica: [] }, u = ultimo(est.observada), lv = ultimo(v.observada);
+    if (!lv) { if (v.astronomica.length) { est.astronomica = v.astronomica; cambio = true; } continue; } // sin medición: al menos la predicción al día
     if (u && lv[0] < u[0]) continue;
     if (!u || lv[0] !== u[0] || lv[1] !== u[1]) cambio = true;
     est.observada = v.observada; if (v.astronomica.length) est.astronomica = v.astronomica; est.nota = v.nota;
   }
+  sinViejas(m);
   return cambio;
 }
 function repintar() { armarUY(); pintarSituacion(); dibujarNoPasa(); pintarAlertas(); }
