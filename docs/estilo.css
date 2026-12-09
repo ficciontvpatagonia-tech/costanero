@@ -450,3 +450,10 @@ body.pal-minima .etq-rumbo span{color:#e0322f;text-shadow:0 0 3px #000,0 0 3px #
 .sem-manual .sm-form button{font:700 16px "Barlow Condensed",sans-serif;padding:8px 18px;border-radius:8px;border:0;background:var(--ambar);color:#000}
 .marea.pred{outline:3px solid var(--ambar);outline-offset:-3px}
 body.pal-minima .sem-manual{background:#060000;border-color:#8a1a1a;color:#e0322f}body.pal-minima .sem-manual .sm-form button{background:#5a1210;color:#ff6a5a}
+/* Última medición destacada (v1.36.2, pedido de Marto) */
+.ult-med{margin-top:8px;padding:8px 12px;border-radius:8px;border-left:5px solid #1f8fe0;background:light-dark(#e6f2fc,#0d2c44);font:600 17px/1.2 "Barlow Condensed",sans-serif}
+.ult-med b{font-size:22px;font-weight:800;margin-left:4px;font-variant-numeric:tabular-nums}
+.ult-med.vieja{border-left-color:var(--ambar)}.ult-med.vieja::after{content:" · hace más de 1 h 30";font-size:14px;font-weight:500}
+.ult-med.pred{border-left-color:var(--ambar);background:light-dark(#fff4d6,#3a2c05)}
+.ult-med.manual{border-left-color:var(--ambar)}
+body.pal-minima .ult-med{background:#060000;border-left-color:#8a1a1a;color:#e0322f}
