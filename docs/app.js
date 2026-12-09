@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.36.3';
+const VERSION = '1.37.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2256,26 +2256,38 @@ function pintarBarraMarea() {
   b.title = `${txtAltura(a, zonaSel.selectedOptions[0].textContent)} · tocá para ver las mareas`;
 }
 function abrirMarea() { abrirPanel(false); $('#hojaViento').hidden = true; abrirAjustes(false); $('#hojaMarea').hidden = false; const c = $('#curvaSF'); c._dibujar && c._dibujar(); c._alAhora && c._alAhora(); pedirAstroLargo(zonaSel.value); cargarCorriente(); }
-/* Corriente: modelo oceánico global (Open-Meteo Marine, celda ~8 km): orientativa */
-let corrT = 0;
+/* Corriente (v1.37.0): predicción de corrientes de marea del SHN (Datos Abiertos), 8 estaciones del Río de la Plata,
+   bajada por el Action una vez por día a datos/corrientes.json. Se usa la estación más cercana. Entre estoa (0 kn) y
+   máxima la intensidad se interpola con una curva seno (forma típica de la corriente de marea). Reemplaza al modelo
+   global de Open-Meteo (retirado en v1.36.3 por dar valores irreales en el río interior). */
+let corrDatos = null, corrT = 0;
+const tEv = e => +new Date(e[0]);
+const sentido = dir => (dir >= 225 || dir < 45) ? 'creciente (entra)' : 'vaciante (sale)';
+function corrienteEn(est, t) {
+  const ev = est.eventos; let k = ev.findIndex(e => tEv(e) > t); if (k <= 0) return null;
+  const a = ev[k - 1], b = ev[k], f = (t - tEv(a)) / Math.max(tEv(b) - tEv(a), 1);
+  if (a[1] === 'e' && b[1] === 'm') return { kn: b[2] * Math.sin(f * Math.PI / 2), dir: b[3] };
+  if (a[1] === 'm' && b[1] === 'e') return { kn: a[2] * Math.cos(f * Math.PI / 2), dir: a[3] };
+  if (a[1] === 'm' && b[1] === 'm') return f < 0.5 ? { kn: a[2], dir: a[3] } : { kn: b[2], dir: b[3] };
+  return { kn: 0, dir: null }; // dos estoas seguidas: corriente casi nula
+}
 async function cargarCorriente() {
-  // RETIRADO v1.36.3 (09/12/2026): el modelo global de Open-Meteo toma para San Isidro una celda a 17 km (-58,29) y da
-  // 0,1 kn con rumbos en saltos de 90°; la corriente real del río interior es 0,5–1,5 kn. Engañaba → no se muestra.
-  // Fuente posible a futuro: tablas de predicción de corrientes del SHN (Datos Abiertos, Form_Tcorrientes.asp).
-  return;
-  if (Date.now() - corrT < 30 * 60e3) return;
-  const p = posGps || mapa.getCenter();
   try {
-    const d = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${p.lat.toFixed(3)}&longitude=${p.lng.toFixed(3)}&hourly=ocean_current_velocity,ocean_current_direction&forecast_days=2&cell_selection=sea&timezone=America%2FArgentina%2FBuenos_Aires`).then(r => r.json());
-    const h = d.hourly; if (!h) return;
-    const ahora = Date.now(), i0 = Math.max(0, h.time.findIndex(t => new Date(t) > ahora - 3600e3));
-    const fila = i => h.ocean_current_velocity[i] == null ? '' : `<td><b>${num(h.ocean_current_velocity[i] / 1.852, 1)}</b> kn<br><span class="flecha" style="transform:rotate(${h.ocean_current_direction[i]}deg)">↑</span> ${cardinal(h.ocean_current_direction[i])}<br><small>${hora(h.time[i])}</small></td>`;
-    const celdas = [0, 2, 4, 6].map(k => fila(i0 + k)).join('');
-    if (!celdas) return;
-    corrT = Date.now();
-    const c = $('#corriente'); c.hidden = false;
-    c.innerHTML = `<h2>Corriente <small class="nota">hacia · aprox.</small></h2><table class="vt corr"><tr>${celdas}</tr></table>`;
-  } catch (e) {}
+    if (!corrDatos || Date.now() - corrT > 6 * 3600e3) { corrDatos = await fetch('datos/corrientes.json', { cache: 'no-cache' }).then(r => r.json()); corrT = Date.now(); }
+  } catch (e) { if (!corrDatos) return; }
+  const p = posGps || mapa.getCenter(), ahora = Date.now();
+  let mejor = null, dMin = Infinity;
+  for (const [cod, e] of Object.entries(corrDatos.estaciones || {})) { if (!e.pos) continue; const d = distM(p, L.latLng(e.pos[0], e.pos[1])); if (d < dMin) { dMin = d; mejor = e; } }
+  const c = $('#corriente'); if (!mejor) { c.hidden = true; return; }
+  const now = corrienteEn(mejor, ahora);
+  const prox = mejor.eventos.filter(e => tEv(e) > ahora).slice(0, 4).map(e => e[1] === 'e'
+    ? `<tr><td>${hora(e[0])}</td><td>Estoa</td><td colspan="2" class="nota">se para y cambia</td></tr>`
+    : `<tr><td>${hora(e[0])}</td><td>Máx. ${sentido(e[3]).split(' ')[0]}</td><td><b>${num(e[2], 1)}</b> kn</td><td><span class="flecha" style="transform:rotate(${e[3]}deg)">↑</span> ${e[3]}°</td></tr>`).join('');
+  c.hidden = false;
+  c.innerHTML = `<h2>Corriente <small class="nota">predicción SHN · ${esc(mejor.nombre)} (${num(dMin / 1852, 0)} MN)</small></h2>
+    ${now ? `<p class="corr-ahora">Ahora ≈ <b>${num(now.kn, 1)} kn</b>${now.dir != null && now.kn >= 0.05 ? ` <span class="flecha" style="transform:rotate(${now.dir}deg)">↑</span> hacia ${now.dir}° · ${sentido(now.dir)}` : ' · estoa'}</p>` : ''}
+    <table class="vt corr-tabla">${prox}</table>
+    <p class="nota">Predicción astronómica: con viento fuerte la corriente real puede ser muy distinta.</p>`;
 }
 $('#barraMarea').onclick = abrirMarea;
 $('#barraMarea').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirMarea(); } };
