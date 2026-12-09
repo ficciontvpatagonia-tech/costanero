@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.35.1';
+const VERSION = '1.36.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1410,6 +1410,7 @@ const DIF_PRS = 0.12;
 let sit = null, vientoAhora = {};
 const ultimo = a => a && a.length ? a[a.length - 1] : null;
 const hora = iso => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const horaFecha = iso => { const d = new Date(iso), hoy = new Date().toDateString() === d.toDateString(); return (hoy ? '' : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ') + hora(iso); };
 
 function estimacion(est) { // astronómica + diferencia actual (observada − astronómica): estimación simple de las próximas horas
   const obs = est.observada, ast = est.astronomica, u = ultimo(obs);
@@ -1446,6 +1447,7 @@ function prediccionAhora(est) { // altura astronómica del SHN a este momento (+
 function alturaAhora(est) {
   const ahora = Date.now(), u = est && ultimo(est.observada);
   // Sin lectura real reciente (el SHN dejó de publicar las medidas en su API vieja el 30/11/2026): predicción astronómica, avisada
+  if (u && est.grupo && est.grupo !== 'shn') return { t: u[0], h: u[1], estimada: false, vieja: ahora - new Date(u[0]) > 90 * 60e3 }; // de referencia: la lectura tal cual, con su hora
   if (!u || ahora - new Date(u[0]) > VIEJA_MS) return prediccionAhora(est);
   if (ahora - new Date(u[0]) < 90 * 60e3) return { t: u[0], h: u[1], estimada: false };
   const e = estimacion(est), pts = [u, ...(e ? e.futuro : [])];
@@ -1652,13 +1654,13 @@ function tarjeta(s) {
   const pb = s.id === 'SI' ? 'San Fernando' : s.id === 'BSAS' ? 'Buenos Aires' : null;
   const p = s.id === 'SI' ? pref['San Fernando'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
-  const det = (pa ? (pa.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : 'SOLO PREDICCIÓN · sin medición actual') : u ? 'medido ' + hora(u[0]) : 'sin lectura') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
+  const det = (pa ? (pa.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : 'SOLO PREDICCIÓN · sin medición actual') : u ? 'medido ' + horaFecha(u[0]) : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
   return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
 }
 // En la hoja de mareas solo la zona elegida (por defecto el mareógrafo de San Fernando)
 function pintarEstacion() {
   if (!sit) return;
-  const z = zonaSel.value === 'SFER' ? 'SI' : zonaSel.value, s = SITUACIONES.find(x => x.id === z) || SITUACIONES[0];
+  const z = zonaSel.value === 'SFER' ? 'SI' : zonaSel.value, s = SITUACIONES.find(x => x.id === z) || (EST_INA[z] ? { id: z, titulo: EST_INA[z].n } : SITUACIONES[0]);
   $('#estaciones').innerHTML = tarjeta(s);
 }
 function pintarSituacion() {
@@ -1698,17 +1700,34 @@ function alturasEnVivo(codigos = zonasVivo()) {
     })));
 }
 function sinViejas(m) { // una medición de más de 6 h no es "el río ahora": se saca y la app usa la predicción del SHN, avisando
-  for (const est of Object.values(m || {})) { const u = !est.notaUY && ultimo(est.observada); if (u && Date.now() - new Date(u[0]) > VIEJA_MS) est.observada = []; }
+  for (const est of Object.values(m || {})) { const u = !est.notaUY && est.grupo !== 'pna' && est.grupo !== 'delta' && ultimo(est.observada); if (u && Date.now() - new Date(u[0]) > VIEJA_MS) est.observada = []; }
 }
 /* Alturas medidas vía INA (v1.35.0): el SHN cerró su API el 30/11/2026, pero el INA (Sistema de Alerta, alerta.ina.gob.ar/a5,
    API pública con CORS abierto) republica las mismas lecturas de San Fernando y Buenos Aires (= Palermo) con el mismo cero
    (verificado: 29-30/11 idénticas al SHN; 09/12 20:15 BA 1,45 = Palermo SHN). INA las sube cada ~1 h. */
-const SERIES_INA = { SFER: 52, BSAS: 85 };
+/* v1.36.0 (Marto: "poner todas las fuentes disponibles dentro de Delta y Río de la Plata"). Todas vía INA (API pública).
+   g: 'shn' = cero de la carta (Plano de Reducción SHN; verificado contra la página del SHN el 09/12 20:15) → entran en el cálculo;
+      'delta' = escala local de la estación (INA Delta / INTA / Vías Navegables / municipios), cada ~1 h → solo de referencia;
+      'pna' = escala de Prefectura, 1–2 datos por día → solo de referencia.
+   Solo SFER y BSAS alimentan el Costanero, el rayado y el agua bajo la quilla. */
+const EST_INA = {
+  SFER: { id: 52, n: 'San Fernando', g: 'shn' }, BSAS: { id: 85, n: 'Puerto de Buenos Aires', g: 'shn' },
+  PNOR: { id: 3345, n: 'Pilote Norden', g: 'shn' }, LPLA: { id: 3314, n: 'La Plata', g: 'shn' },
+  OYAR: { id: 3312, n: 'Torre Oyarvide', g: 'shn' }, ATAL: { id: 3344, n: 'Atalaya', g: 'shn' },
+  CARA: { id: 26206, n: 'Carabelas', g: 'delta' }, INTA: { id: 31866, n: 'INTA Delta (Paraná de las Palmas)', g: 'delta' },
+  SEOA: { id: 149, n: 'Canal Seoane', g: 'delta' }, CARAP: { id: 3279, n: 'Arroyo Carapachay', g: 'delta' },
+  BLAR: { id: 9442, n: 'Brazo Largo (Paraná Guazú)', g: 'delta' }, ZARA: { id: 29437, n: 'Zárate (Paraná de las Palmas)', g: 'delta' },
+  NPAL: { id: 3280, n: 'Nueva Palmira', g: 'delta' }, QUIL: { id: 44198, n: 'Quilmes', g: 'delta' },
+  P_TIG: { id: 49, n: 'Tigre', g: 'pna' }, P_SIS: { id: 53, n: 'San Isidro', g: 'pna' }, P_OLI: { id: 54, n: 'Olivos', g: 'pna' },
+  P_ESC: { id: 42, n: 'Escobar', g: 'pna' }, P_CAM: { id: 41, n: 'Campana', g: 'pna' }, P_CHA: { id: 51, n: 'Chaná Miní', g: 'pna' },
+  P_GUA: { id: 48, n: 'Guazucito', g: 'pna' }, P_MAG: { id: 47, n: 'Martín García', g: 'pna' }, P_DIQ: { id: 50, n: 'Dique Luján', g: 'pna' },
+};
+const NOTA_INA = { shn: 'Medición SHN publicada por el INA', delta: 'Escala local de la estación (no es el cero de la carta) · vía INA', pna: 'Escala de Prefectura (no es el cero de la carta), 1–2 datos por día · vía INA' };
 const vivoINA = {};
 const isoAR = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 19); // hora argentina sin zona, como las series del SHN
-function alturasINA() {
-  const t0 = new Date(Date.now() - 26 * 3600e3).toISOString(), t1 = new Date(Date.now() + 3600e3).toISOString();
-  return Promise.allSettled(Object.entries(SERIES_INA).map(([cod, id]) =>
+function alturasINA(codigos = [...new Set(['SFER', 'BSAS', leer('zonaMarea', 'SFER')])].filter(c => EST_INA[c])) {
+  const t0 = new Date(Date.now() - 50 * 3600e3).toISOString(), t1 = new Date(Date.now() + 3600e3).toISOString();
+  return Promise.allSettled(codigos.map(cod => [cod, EST_INA[cod].id]).map(([cod, id]) =>
     fetch(`https://alerta.ina.gob.ar/a5/obs/puntual/series/${id}/observaciones?timestart=${t0}&timeend=${t1}&format=json`, { cache: 'no-store' })
       .then(r => { if (!r.ok) throw new Error('INA ' + r.status); return r.json(); })
       .then(l => {
@@ -1729,9 +1748,9 @@ function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devu
     est.observada = v.observada; if (v.astronomica.length) est.astronomica = v.astronomica; est.nota = v.nota;
   }
   for (const [cod, obs] of Object.entries(vivoINA)) { // INA: si es más nuevo que lo que hay
-    const est = m[cod] = m[cod] || { nombre: EST_SHN[cod], observada: [], astronomica: [] }, u = ultimo(est.observada), li = ultimo(obs);
+    const est = m[cod] = m[cod] || { nombre: EST_SHN[cod] || EST_INA[cod].n, observada: [], astronomica: [] }, u = ultimo(est.observada), li = ultimo(obs);
     if (u && li[0] <= u[0]) continue;
-    est.observada = obs; est.nota = 'Medición SHN publicada por el INA'; cambio = true;
+    const g = EST_INA[cod].g; est.observada = obs; est.nota = NOTA_INA[g]; est.grupo = g; est.nombre = est.nombre || EST_INA[cod].n; cambio = true;
   }
   sinViejas(m);
   return cambio;
@@ -2205,7 +2224,8 @@ const MAREA_MIN = -0.5, MAREA_MAX = 3.0, MAREA_ALTA = 1.5;
 const zonaSel = $('#zonaMarea'); zonaSel.value = leer('zonaMarea', 'SFER'); if (!zonaSel.value) zonaSel.value = 'SFER';
 const PB_ZONA = { SFER: 'San Fernando', BSAS: 'Buenos Aires' };
 zonaSel.onchange = () => { guardar('zonaMarea', zonaSel.value); pintarEstacion(); pintarBarraMarea(); pintarCurva();
-  if (EST_SHN[zonaSel.value] && !vivo[zonaSel.value]) alturasEnVivo([zonaSel.value]).then(() => { if (aplicarVivo()) repintar(); }); };
+  if (EST_SHN[zonaSel.value] && !vivo[zonaSel.value]) alturasEnVivo([zonaSel.value]).then(() => { if (aplicarVivo()) repintar(); });
+  if (EST_INA[zonaSel.value] && !vivoINA[zonaSel.value]) alturasINA([zonaSel.value]).then(() => { if (aplicarVivo()) repintar(); else { pintarEstacion(); pintarBarraMarea(); pintarCurva(); } }); };
 function pintarCurva() {
   const z = zonaSel.value, est = sit && sit.mareografos && sit.mareografos[z]; if (!est) return;
   $('#tituloCurva').textContent = 'Altura · ' + zonaSel.selectedOptions[0].textContent;
