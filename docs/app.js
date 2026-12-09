@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.36.0';
+const VERSION = '1.36.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1655,7 +1655,7 @@ function tarjeta(s) {
   const p = s.id === 'SI' ? pref['San Fernando'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
   const det = (pa ? (pa.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : 'SOLO PREDICCIÓN · sin medición actual') : u ? 'medido ' + horaFecha(u[0]) : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
-  return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
+  return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa || (EST_INA[cod] && EST_INA[cod].corr != null) ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}<div class="det">${det}</div></div>`;
 }
 // En la hoja de mareas solo la zona elegida (por defecto el mareógrafo de San Fernando)
 function pintarEstacion() {
@@ -1717,12 +1717,15 @@ const EST_INA = {
   CARA: { id: 26206, n: 'Carabelas', g: 'delta' }, INTA: { id: 31866, n: 'INTA Delta (Paraná de las Palmas)', g: 'delta' },
   SEOA: { id: 149, n: 'Canal Seoane', g: 'delta' }, CARAP: { id: 3279, n: 'Arroyo Carapachay', g: 'delta' },
   BLAR: { id: 9442, n: 'Brazo Largo (Paraná Guazú)', g: 'delta' }, ZARA: { id: 29437, n: 'Zárate (Paraná de las Palmas)', g: 'delta' },
-  NPAL: { id: 3280, n: 'Nueva Palmira', g: 'delta' }, QUIL: { id: 44198, n: 'Quilmes', g: 'delta' },
-  P_TIG: { id: 49, n: 'Tigre', g: 'pna' }, P_SIS: { id: 53, n: 'San Isidro', g: 'pna' }, P_OLI: { id: 54, n: 'Olivos', g: 'pna' },
+  NPAL: { id: 3280, n: 'Nueva Palmira', g: 'delta' }, QUIL: { id: 44198, n: 'Quilmes', g: 'delta', corr: 0.06, ref: 'Buenos Aires', err: 0.15 },
+  P_TIG: { id: 49, n: 'Tigre', g: 'pna', corr: 0.06, ref: 'San Fernando', err: 0.12 }, P_SIS: { id: 53, n: 'San Isidro', g: 'pna', corr: -0.01, ref: 'San Fernando', err: 0.11 }, P_OLI: { id: 54, n: 'Olivos', g: 'pna' },
   P_ESC: { id: 42, n: 'Escobar', g: 'pna' }, P_CAM: { id: 41, n: 'Campana', g: 'pna' }, P_CHA: { id: 51, n: 'Chaná Miní', g: 'pna' },
   P_GUA: { id: 48, n: 'Guazucito', g: 'pna' }, P_MAG: { id: 47, n: 'Martín García', g: 'pna' }, P_DIQ: { id: 50, n: 'Dique Luján', g: 'pna' },
 };
 const NOTA_INA = { shn: 'Medición SHN publicada por el INA', delta: 'Escala local de la estación (no es el cero de la carta) · vía INA', pna: 'Escala de Prefectura (no es el cero de la carta), 1–2 datos por día · vía INA' };
+/* corr (v1.36.1, Marto: "¿no podemos reconvertir el cero?"): diferencia media medida contra San Fernando/Buenos Aires en 30 días
+   (9/11–9/12/2026, _scripts: comparación INA) → se suma para llevar la lectura al cero de la carta (≈, ± err). En el Delta la
+   diferencia varía ±0,3–0,45 m (retardo de la marea y pendiente del río): NO se convierte, queda en la escala local. */
 const vivoINA = {};
 const isoAR = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 19); // hora argentina sin zona, como las series del SHN
 function alturasINA(codigos = [...new Set(['SFER', 'BSAS', leer('zonaMarea', 'SFER')])].filter(c => EST_INA[c])) {
@@ -1734,7 +1737,8 @@ function alturasINA(codigos = [...new Set(['SFER', 'BSAS', leer('zonaMarea', 'SF
         const obs = l.filter(x => x.valor != null && isFinite(x.valor)).map(x => [+new Date(x.timestart), +(+x.valor).toFixed(2)]).sort((a, b) => a[0] - b[0]);
         // cada 15 min alcanza (INA trae casi una por minuto) + la última
         const fil = obs.filter((x, i) => new Date(x[0]).getUTCMinutes() % 15 === 0 || i === obs.length - 1).map(x => [isoAR(x[0]), x[1]]);
-        if (fil.length) vivoINA[cod] = fil;
+        const c = EST_INA[cod].corr || 0;
+        if (fil.length) vivoINA[cod] = c ? fil.map(x => [x[0], +(x[1] + c).toFixed(2)]) : fil;
       }).catch(e => registrarError('ina ' + cod, e))));
 }
 function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devuelve si cambió algo
@@ -1750,7 +1754,8 @@ function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devu
   for (const [cod, obs] of Object.entries(vivoINA)) { // INA: si es más nuevo que lo que hay
     const est = m[cod] = m[cod] || { nombre: EST_SHN[cod] || EST_INA[cod].n, observada: [], astronomica: [] }, u = ultimo(est.observada), li = ultimo(obs);
     if (u && li[0] <= u[0]) continue;
-    const g = EST_INA[cod].g; est.observada = obs; est.nota = NOTA_INA[g]; est.grupo = g; est.nombre = est.nombre || EST_INA[cod].n; cambio = true;
+    const g = EST_INA[cod].g, ei = EST_INA[cod]; est.observada = obs;
+    est.nota = ei.corr != null ? `Llevada al cero de la carta (±${num(ei.err)} m, comparada 30 días con ${ei.ref})${g === 'pna' ? ' · Prefectura, 1–2 datos por día' : ''} · vía INA` : NOTA_INA[g]; est.grupo = g; est.nombre = est.nombre || EST_INA[cod].n; cambio = true;
   }
   sinViejas(m);
   return cambio;
