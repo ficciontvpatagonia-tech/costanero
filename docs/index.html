@@ -17,10 +17,62 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=122">
+<link rel="stylesheet" href="estilo.css?v=123">
 </head>
 <body>
-<div class="bloqueo" id="bloqueo" role="dialog" aria-modal="true" aria-labelledby="bloqueoT"><div class="bloqueo-caja"><div class="bloqueo-logo">⚓</div><h2 id="bloqueoT">Validando acceso…</h2><p></p><small>Costanero · app náutica en prueba · hola@globalpatagonia.org</small></div></div>
+<div class="bloqueo" id="bloqueo" role="dialog" aria-modal="true" aria-labelledby="bloqueoT"><div class="bloqueo-caja"><div class="bloqueo-logo">⚓</div><h2 id="bloqueoT">Abriendo…</h2><p></p><small>Costanero · app náutica en prueba · hola@globalpatagonia.org</small></div></div>
+
+<!-- Registro (etapa 2, 09/12/2026): presentación + capturas + alta; el mail es el ID (Marto) -->
+<div class="reg" id="reg" role="dialog" aria-modal="true" aria-labelledby="regT" hidden>
+  <section class="reg-pag" id="regInicio">
+    <div class="reg-cab"><span class="reg-ancla">⚓</span><h1 id="regT">MS_Costanero</h1><span class="reg-beta">BETA</span></div>
+    <p class="reg-lema">La carta del Río de la Plata interior, el Delta y Colonia, en tu teléfono.</p>
+    <div class="reg-capturas" aria-label="Capturas de la app">
+      <figure><img src="capturas/navegando.webp" alt="Navegando por el Canal Costanero con rumbo arriba" width="300" height="649" loading="lazy"><figcaption>Navegando el Costanero</figcaption></figure>
+      <figure><img src="capturas/mareas.webp" alt="Mareas: semáforo del Costanero y altura del río" width="300" height="649" loading="lazy"><figcaption>¿Pasa por el Costanero?</figcaption></figure>
+      <figure><img src="capturas/noche.webp" alt="Modo noche en rojo" width="300" height="649" loading="lazy"><figcaption>Modo noche</figcaption></figure>
+    </div>
+    <ul class="reg-que">
+      <li><b>¿Pasa por el Costanero?</b> Altura del río en vivo (SHN) y tu calado.</li>
+      <li><b>Agua bajo la quilla</b> donde estás, y rayado donde no pasás.</li>
+      <li><b>Boyas y canales UNEN</b> sobre la carta SHN, GPS con rumbo arriba e «Ir hasta aquí».</li>
+      <li><b>Mareas, viento a 3 días</b>, alertas y avisos.</li>
+      <li><b>Recorridos y waypoints.</b> Anda sin señal.</li>
+    </ul>
+    <div class="reg-aviso"><b>Versión beta, en prueba.</b> Las profundidades no están validadas. No reemplaza la carta náutica oficial, los avisos a los navegantes ni el instrumental de a bordo. La responsabilidad de la navegación es del patrón.</div>
+    <button class="reg-btn" id="regIrAlta">Registrarme gratis</button>
+    <button class="reg-btn sec" id="regIrLogin">Ya tengo cuenta</button>
+    <p class="reg-pie">Creado por Martín Subirá · <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
+  </section>
+
+  <form class="reg-pag" id="regAlta" hidden novalidate>
+    <button type="button" class="reg-volver" data-volver>‹ Volver</button>
+    <h2>Registro</h2>
+    <label>Nombre y apellido<input name="nombre" autocomplete="name" required maxlength="80"></label>
+    <label>Mail<input name="mail" type="email" autocomplete="email" required maxlength="120"></label>
+    <label>Contraseña <small>(mínimo 6)</small><input name="clave" type="password" autocomplete="new-password" required minlength="6"></label>
+    <div class="reg-fila">
+      <label>Barco <small>(opcional)</small><input name="barco" maxlength="60" placeholder="Nombre"></label>
+      <label class="reg-cal">Calado<span><input name="calado" type="number" inputmode="decimal" min="0.3" max="4" step="0.05" value="1.50" required> m</span></label>
+    </div>
+    <label class="reg-check"><input type="checkbox" name="beta" required><span>Entiendo que es una <b>versión beta en prueba</b>: las profundidades no están validadas, no reemplaza la carta oficial y la responsabilidad de la navegación es del patrón.</span></label>
+    <label class="reg-check reg-comp"><input type="checkbox" name="comparte"><span><b>Compartir mis datos de navegación para mejorar la app</b><small>Recorridos, waypoints y calado. Sirven para mejorar las profundidades; nunca se publican con tu nombre. Lo podés cambiar en Ajustes.</small></span></label>
+    <p class="reg-err" id="regAltaErr" role="alert"></p>
+    <button class="reg-btn" type="submit">Crear cuenta y entrar</button>
+    <p class="reg-pie"><a href="privacidad.html" target="_blank" rel="noopener">Privacidad y datos</a></p>
+  </form>
+
+  <form class="reg-pag" id="regLogin" hidden novalidate>
+    <button type="button" class="reg-volver" data-volver>‹ Volver</button>
+    <h2>Entrar</h2>
+    <label>Mail<input name="mail" type="email" autocomplete="email" required></label>
+    <label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
+    <p class="reg-err" id="regLoginErr" role="alert"></p>
+    <button class="reg-btn" type="submit">Entrar</button>
+    <p class="reg-pie">¿Olvidaste la contraseña? Escribinos a <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
+  </form>
+
+</div>
 <div id="mapa" aria-label="Carta del Río de la Plata interior y el Delta"></div>
 
 <!-- Instrumentos sobre el mapa -->
@@ -61,6 +113,10 @@
   <div class="aj-op"><button id="btnCoords" aria-pressed="false">Mostrar coordenadas</button><button id="btnSond" aria-pressed="false">Mostrar profundidades</button></div>
   <h3 class="aj-tit">Seguir al barco</h3>
   <div class="aj-op"><button id="btnVolver" aria-pressed="false" title="Si moviste el mapa, vuelve al barco tras 1 minuto sin tocar nada">Volver solo al barco (1 min)</button></div>
+  <div class="aj-cuenta" hidden>
+  <h3 class="aj-tit">Mejorar la app (beta)</h3>
+  <div class="aj-op"><button id="btnCompartir" aria-pressed="false" title="Recorridos, waypoints y calado, para mejorar las profundidades">Compartir mis datos de navegación</button></div>
+  </div>
 </aside>
 
 <div class="alertas aviso-inicio" id="avisoInicio" role="alertdialog" aria-labelledby="avisoInicioT">
@@ -184,13 +240,14 @@
       <li><i style="background:#0b2a3c;border-radius:50%"></i>Clubes y amarras</li>
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
-    <p class="firma">Creado por Martín Subirá · versión 1.30.0 Beta</p>
+    <p class="firma mi-cuenta" id="miCuenta" hidden></p>
+    <p class="firma">Creado por Martín Subirá · versión 1.31.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=127"></script>
+<script src="app.js?v=128"></script>
 </body>
 </html>

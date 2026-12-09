@@ -328,3 +328,41 @@ body.pal-minima .alertas{background:#120303;color:#e0322f;border-color:#5a1210}b
 .bloqueo[hidden]{display:none}
 .bloqueo-caja{max-width:340px}.bloqueo-logo{font-size:44px;margin-bottom:8px;opacity:.8}
 .bloqueo h2{font:700 28px/1.15 "Barlow Condensed",sans-serif;margin:0 0 10px}.bloqueo p{margin:0 0 18px;color:#cfe2ee}.bloqueo small{color:#7fa6bd}
+/* Registro (etapa 2) */
+.reg{position:fixed;inset:0;z-index:5001;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0b2a3c;color:#f4f9fc;font-family:Barlow,sans-serif}
+.reg[hidden],.reg-pag[hidden]{display:none}
+.reg-pag{max-width:440px;margin:0 auto;padding:22px 20px calc(28px + env(safe-area-inset-bottom))}
+.reg-cab{display:flex;align-items:center;gap:10px;margin-top:6px}
+.reg-ancla{font-size:30px;opacity:.85}
+.reg h1{font:700 34px/1 "Barlow Condensed",sans-serif;margin:0}
+.reg h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 16px}
+.reg-beta{font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;background:#ffb000;color:#0b2a3c;padding:4px 7px;border-radius:5px}
+.reg-lema{font-size:18px;line-height:1.35;color:#cfe2ee;margin:10px 0 16px}
+.reg-capturas{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 8px;scrollbar-width:none}
+.reg-capturas::-webkit-scrollbar{display:none}
+.reg-capturas figure{flex:0 0 62%;max-width:240px;margin:0;scroll-snap-align:center}
+.reg-capturas img{display:block;width:100%;height:auto;border-radius:14px;border:2px solid #24506a;box-shadow:0 6px 18px #0006}
+.reg-capturas figcaption{font:600 15px/1.2 "Barlow Condensed",sans-serif;color:#9fc3d8;text-align:center;margin-top:6px}
+.reg-que{list-style:none;padding:0;margin:16px 0}
+.reg-que li{position:relative;padding:6px 0 6px 22px;font-size:16px;line-height:1.35;color:#dbe9f2}
+.reg-que li::before{content:"";position:absolute;left:4px;top:13px;width:8px;height:8px;border-radius:50%;background:#4fc2d7}
+.reg-que b{color:#fff}
+.reg-aviso{border-left:4px solid #ffb000;background:#12384f;border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.4;color:#dbe9f2;margin:6px 0 18px}
+.reg-aviso b{color:#ffcf5a}
+.reg-btn{display:block;width:100%;min-height:52px;margin:10px 0 0;border:0;border-radius:12px;background:#c2188f;color:#fff;font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;cursor:pointer}
+.reg-btn.sec{background:transparent;border:2px solid #4c7a94;color:#e8f1f6}
+.reg-btn:disabled{opacity:.6}
+.reg-pie{text-align:center;font-size:14px;color:#7fa6bd;margin:18px 0 0}.reg-pie a{color:#9fd7ea}
+.reg-volver{background:none;border:0;color:#9fd7ea;font-size:17px;padding:6px 0;cursor:pointer}
+.reg label{display:block;font-weight:600;font-size:15px;color:#cfe2ee;margin:0 0 12px}
+.reg label small{font-weight:400;color:#7fa6bd}
+.reg input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid #3a6680;background:#0f3348;color:#fff;font-size:17px}
+.reg input:focus{outline:2px solid #4fc2d7;outline-offset:1px}
+.reg-fila{display:flex;gap:10px}.reg-fila label{flex:1 1 0}.reg-fila .reg-cal{flex:0 0 108px}
+.reg-cal span{display:flex;align-items:center;gap:6px}.reg-cal input{text-align:right}
+.reg-check{display:flex!important;gap:10px;align-items:flex-start;font-weight:400!important;line-height:1.4;background:#12384f;border-radius:10px;padding:10px 12px}
+.reg-check input{flex:0 0 auto;width:22px;height:22px;margin:1px 0 0;accent-color:#c2188f}
+.reg-check small{display:block;color:#9fc3d8;margin-top:3px;font-size:14px}
+.reg-comp{border:1px solid #2f6a86}
+.reg-err{color:#ff9a9a;min-height:1.2em;margin:4px 0;font-size:15px}
+.mi-cuenta a{color:inherit;text-decoration:underline;cursor:pointer}

@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.30.0';
+const VERSION = '1.31.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -78,30 +78,183 @@ addEventListener('error', e => registrarError('global', e.error || { message: `$
 addEventListener('unhandledrejection', e => registrarError('promesa', e.reason));
 const seguro = (donde, f) => { try { return f(); } catch (e) { registrarError(donde, e); } }; // un paso que falla no frena a los demás
 
-/* ---------- Acceso con link personal, provisorio y desactivable (pedido de Marto 30/11) ----------
-   Cada navegante abre una vez su link  …/costanero/?acceso=TOKEN  y queda habilitado en ese teléfono.
-   docs/datos/acceso.json tiene solo la huella SHA-256 de cada token (el repo es público), su vencimiento y si está activo;
-   "activa": false apaga la app para todos. Sin señal en el agua no se bloquea si se validó en los últimos 7 días.
-   Altas y bajas: _scripts/acceso.py. Es un control de buena fe (el código es público), no seguridad bancaria. */
+/* ---------- Cuentas de usuario (etapa 2, pedido de Marto 09/12/2026) ----------
+   Registro abierto: nombre, mail, contraseña, barco, calado → entra directo a la app. El mail es el ID (Marto: sin número de usuario).
+   Backend: Supabase (Auth + tablas perfiles / sesiones / datos; esquema en _scripts/supabase_esquema.sql).
+   Cada apertura con señal deja una sesión (quién, cuándo, versión, aparato). Sin señal la app abre igual.
+   Con «Compartir mis datos» se suben recorridos y waypoints (tabla datos). Sin SUPA.url: modo demo en localhost,
+   y en producción sigue el link personal de antes (acceso.json). */
+const SUPA = { url: 'https://kaehfvumgpfwpljbxawd.supabase.co', key: 'sb_publishable_EprAoQuxuCqxtddlbNXVog_iHRmIt7D' }; // proyecto Supabase 'costanero' (la key publishable es pública por diseño; la seguridad está en RLS)
+const EN_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const MODO_CUENTAS = !!SUPA.url || EN_LOCAL;
+const cuenta = {
+  get: () => leer('cuenta', null),
+  set: c => guardar('cuenta', c),
+  async pedir(ruta, { metodo = 'GET', cuerpo, auth = true, extra = {} } = {}) {
+    if (!SUPA.url) return demo(ruta, metodo, cuerpo);
+    if (auth) await cuenta.refrescar();
+    const h = { apikey: SUPA.key, 'Content-Type': 'application/json', ...extra }, c = cuenta.get();
+    if (auth && c && c.at) h.Authorization = 'Bearer ' + c.at;
+    const r = await fetch(SUPA.url + ruta, { method: metodo, headers: h, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+    if (!r.ok) { const e = new Error((j && (j.msg || j.error_description || j.message || j.error)) || 'HTTP ' + r.status); e.status = r.status; e.code = j && (j.error_code || j.code); throw e; }
+    return j;
+  },
+  tomar(j) { // respuesta de Auth → sesión guardada
+    const c = cuenta.get() || {};
+    Object.assign(c, { id: j.user.id, mail: j.user.email, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
+    cuenta.set(c); return c;
+  },
+  async refrescar() {
+    const c = cuenta.get(); if (!c || !c.rt || Date.now() < c.exp - 60000) return;
+    const j = await cuenta.pedir('/auth/v1/token?grant_type=refresh_token', { metodo: 'POST', cuerpo: { refresh_token: c.rt }, auth: false });
+    cuenta.tomar(j);
+  },
+  async perfil() {
+    const c = cuenta.get(), l = await cuenta.pedir(`/rest/v1/perfiles?select=nombre,barco,calado,comparte,bloqueado&id=eq.${c.id}`);
+    const p = l && l[0]; if (!p) return null;
+    Object.assign(c, { nombre: p.nombre, barco: p.barco, bloqueado: p.bloqueado });
+    if (!c.comparteSucio) c.comparte = p.comparte;
+    cuenta.set(c); return p;
+  },
+  async registrar(d) {
+    const j = await cuenta.pedir('/auth/v1/signup', { metodo: 'POST', auth: false, cuerpo: { email: d.mail, password: d.clave, data: { nombre: d.nombre, barco: d.barco, calado: d.calado, comparte: d.comparte, beta_version: TEXTO_BETA, app_version: VERSION } } });
+    if (!j.access_token) throw Object.assign(new Error('confirmar'), { code: 'confirmar' });
+    cuenta.set({ comparte: d.comparte }); cuenta.tomar(j); return cuenta.perfil();
+  },
+  async entrar(mail, clave) {
+    cuenta.set(null);
+    cuenta.tomar(await cuenta.pedir('/auth/v1/token?grant_type=password', { metodo: 'POST', auth: false, cuerpo: { email: mail, password: clave } }));
+    return cuenta.perfil();
+  },
+  async sesion() { // una por apertura (no más de 1 cada 20 min: recargas)
+    if (Date.now() - leer('ultSesion', 0) < 20 * 60000) return;
+    await cuenta.pedir('/rest/v1/sesiones', { metodo: 'POST', extra: { Prefer: 'return=minimal' }, cuerpo: { version: VERSION, dispositivo: navigator.userAgent.slice(0, 200), instalada: matchMedia('(display-mode: standalone)').matches, calado: leer('calado', null) } });
+    guardar('ultSesion', Date.now());
+  },
+  async sincronizar() { // preferencia de compartir + recorridos y waypoints nuevos
+    const c = cuenta.get(); if (!c) return;
+    if (c.comparteSucio) { await cuenta.pedir(`/rest/v1/perfiles?id=eq.${c.id}`, { metodo: 'PATCH', extra: { Prefer: 'return=minimal' }, cuerpo: { comparte: !!c.comparte } }); delete c.comparteSucio; cuenta.set(c); }
+    if (!c.comparte) return;
+    const sub = new Set(leer('subidos', [])), filas = [];
+    for (const r of leer('recorridos', [])) if (!sub.has('r' + r.id)) filas.push({ tipo: 'recorrido', id_local: 'r' + r.id, contenido: r });
+    for (const w of leer('waypoints', [])) if (!sub.has('w' + w.id + ':' + w.n)) filas.push({ tipo: 'waypoint', id_local: 'w' + w.id + ':' + w.n, contenido: w });
+    for (let i = 0; i < filas.length; i += 20) {
+      const lote = filas.slice(i, i + 20);
+      await cuenta.pedir('/rest/v1/datos?on_conflict=user_id,id_local', { metodo: 'POST', extra: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, cuerpo: lote });
+      lote.forEach(f => sub.add(f.id_local)); guardar('subidos', [...sub]);
+    }
+  },
+  salir() { cuenta.set(null); guardar('ultSesion', 0); location.reload(); }
+};
+const TEXTO_BETA = 'beta-2026-12-09';
+function demo(ruta, metodo, cuerpo) { // solo localhost sin Supabase: simula el servidor para probar la pantalla
+  const db = leer('demoDB', { u: [] });
+  const ok = v => new Promise(r => setTimeout(() => r(v), 400));
+  const err = (m, code) => Promise.reject(Object.assign(new Error(m), { code }));
+  if (ruta.startsWith('/auth/v1/signup')) {
+    if (db.u.some(u => u.mail === cuerpo.email)) return err('User already registered', 'user_already_exists');
+    const u = { id: 'demo' + Date.now(), mail: cuerpo.email, clave: cuerpo.password, ...cuerpo.data, bloqueado: false };
+    db.u.push(u); guardar('demoDB', db);
+    return ok({ access_token: 'x', refresh_token: 'y', expires_in: 3600, user: { id: u.id, email: u.mail } });
+  }
+  if (ruta.includes('grant_type=password')) {
+    const u = db.u.find(u => u.mail === cuerpo.email && u.clave === cuerpo.password);
+    return u ? ok({ access_token: 'x', refresh_token: 'y', expires_in: 3600, user: { id: u.id, email: u.mail } }) : err('Invalid login credentials', 'invalid_credentials');
+  }
+  if (ruta.includes('refresh_token')) return ok({ access_token: 'x', refresh_token: 'y', expires_in: 3600, user: { id: cuenta.get().id, email: cuenta.get().mail } });
+  if (ruta.startsWith('/rest/v1/perfiles') && metodo === 'GET') { const u = db.u.find(u => ruta.includes(u.id)); return ok(u ? [u] : []); }
+  console.log('[demo]', metodo, ruta, cuerpo); return ok(null);
+}
+function errorCuenta(e) {
+  if (e && e.propio) return e.message;
+  const m = String(e && (e.code || '') + ' ' + (e.message || ''));
+  if (/already|exists/i.test(m)) return 'Ese mail ya está registrado. Entrá con «Ya tengo cuenta».';
+  if (/invalid_credentials|Invalid login/i.test(m)) return 'Mail o contraseña incorrectos.';
+  if (/weak|short|at least/i.test(m)) return 'La contraseña es muy corta (mínimo 6).';
+  if (/email.*invalid|invalid.*email|validate email/i.test(m)) return 'Revisá el mail.';
+  if (/confirmar/.test(m)) return 'Te mandamos un mail para confirmar la cuenta. Confirmala y después entrá.';
+  if (/rate|429/i.test(m)) return 'Demasiados intentos. Probá en unos minutos.';
+  if (e instanceof TypeError) return 'Sin conexión. Para registrarte hace falta señal.';
+  return 'No se pudo: ' + (e && e.message || 'error') + '. Escribinos a hola@globalpatagonia.org';
+}
 {
-  const bloq = document.getElementById('bloqueo');
-  const q = new URLSearchParams(location.search), nuevo = q.get('acceso');
-  if (nuevo) { guardar('acceso', nuevo.trim().toUpperCase()); q.delete('acceso'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) {} }
-  const token = leer('acceso', ''), okPrevio = leer('accesoOk', 0), GRACIA = 7 * 864e5;
-  const mostrar = (titulo, txt) => { bloq.querySelector('h2').textContent = titulo; bloq.querySelector('p').textContent = txt; bloq.hidden = false; };
-  const abrir = () => { bloq.hidden = true; };
-  if (!token) mostrar('Acceso restringido', 'Costanero es una app en prueba. Para entrar necesitás el link personal que te compartió su autor.');
-  else if (Date.now() - okPrevio < GRACIA) abrir(); // validado hace poco: entra ya, sin esperar la red
-  else mostrar('Validando acceso…', '');
-  const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  if (token) fetch('datos/acceso.json', { cache: 'no-store' }).then(r => r.json()).then(async x => {
-    if (x.activa === false) return mostrar('App en pausa', x.mensaje || 'El autor pausó Costanero por el momento.');
-    const h = await sha(token), l = (x.links || []).find(k => k.h === h), hoy = new Date().toISOString().slice(0, 10);
-    if (!l) return mostrar('Acceso no válido', 'Este link no es válido. Pedile uno nuevo a quien te compartió la app.');
-    if (!l.activo) return mostrar('Acceso desactivado', 'Tu acceso a Costanero fue desactivado.');
-    if (l.hasta && l.hasta < hoy) return mostrar('Acceso vencido', 'Tu link de acceso venció. Pedí uno nuevo.');
-    guardar('accesoOk', Date.now()); guardar('accesoId', l.id); abrir();
-  }).catch(e => { registrarError('acceso', e); if (Date.now() - okPrevio >= GRACIA) mostrar('Sin conexión', 'Para validar tu acceso, abrí la app una vez con señal.'); });
+  const bloq = document.getElementById('bloqueo'), reg = document.getElementById('reg');
+  const mostrar = (titulo, txt) => { bloq.querySelector('h2').textContent = titulo; bloq.querySelector('p').textContent = txt; bloq.hidden = false; reg.hidden = true; };
+  const abrir = () => { bloq.hidden = true; reg.hidden = true; pintarCuenta(); };
+  const pag = id => { reg.querySelectorAll('.reg-pag').forEach(x => x.hidden = x.id !== id); reg.hidden = false; bloq.hidden = true; reg.scrollTop = 0; };
+  const verificar = () => { // con señal, sin trabar la app: suspendida, sesión, datos compartidos
+    if (!navigator.onLine) return;
+    cuenta.perfil().then(p => {
+      if (p && p.bloqueado) return mostrar('Cuenta suspendida', 'Tu cuenta de Costanero fue suspendida. Escribinos a hola@globalpatagonia.org');
+      pintarCuenta(); return cuenta.sesion().then(() => cuenta.sincronizar());
+    }).catch(e => { registrarError('cuenta', e); if (e.status === 400 && /refresh/i.test(e.message)) { cuenta.set(null); pag('regLogin'); } });
+  };
+  window.addEventListener('online', verificar);
+  if (MODO_CUENTAS) {
+    const c = cuenta.get();
+    if (c && c.id) { abrir(); verificar(); } else pag('regInicio');
+    reg.querySelectorAll('[data-volver]').forEach(b => b.onclick = () => pag('regInicio'));
+    $('#regIrAlta').onclick = () => pag('regAlta');
+    $('#regIrLogin').onclick = () => pag('regLogin');
+    const falta = m => Object.assign(new Error(m), { propio: true });
+    const enviar = (form, errEl, fn) => form.onsubmit = async ev => {
+      ev.preventDefault(); errEl.textContent = '';
+      const b = form.querySelector('[type=submit]'), txt = b.textContent;
+      b.disabled = true; b.textContent = 'Un momento…';
+      try { await fn(new FormData(form)); } catch (e) { if (!e.propio) registrarError('registro', e); errEl.textContent = errorCuenta(e); }
+      b.disabled = false; b.textContent = txt;
+    };
+    enviar($('#regAlta'), $('#regAltaErr'), async f => {
+      const d = { nombre: f.get('nombre').trim(), mail: f.get('mail').trim().toLowerCase(), clave: f.get('clave'), barco: f.get('barco').trim(), calado: parseFloat(String(f.get('calado')).replace(',', '.')), comparte: f.get('comparte') === 'on' };
+      if (d.nombre.length < 3) throw falta('Falta tu nombre y apellido.');
+      if (!/^\S+@\S+\.\S+$/.test(d.mail)) throw falta('Revisá el mail.');
+      if (d.clave.length < 6) throw falta('La contraseña es muy corta (mínimo 6).');
+      if (!(d.calado >= 0.3 && d.calado <= 4)) throw falta('Calado entre 0,3 y 4 m.');
+      if (f.get('beta') !== 'on') throw falta('Para entrar tenés que aceptar que es una versión beta.');
+      await cuenta.registrar(d);
+      guardar('calado', d.calado); const ic = document.getElementById('calado'); if (ic) { ic.value = d.calado; ic.dispatchEvent(new Event('input')); }
+      abrir();
+      cuenta.sesion().then(() => cuenta.sincronizar()).catch(e => registrarError('cuenta', e));
+    });
+    enviar($('#regLogin'), $('#regLoginErr'), async f => {
+      await cuenta.entrar(f.get('mail').trim().toLowerCase(), f.get('clave'));
+      const c = cuenta.get(); if (c.bloqueado) return mostrar('Cuenta suspendida', 'Tu cuenta de Costanero fue suspendida. Escribinos a hola@globalpatagonia.org');
+      abrir(); cuenta.sesion().then(() => cuenta.sincronizar()).catch(e => registrarError('cuenta', e));
+    });
+    // mensajes de validación propios (los del navegador salen en inglés en algunos teléfonos)
+    $('#regAlta').querySelectorAll('input').forEach(i => i.addEventListener('invalid', e => e.preventDefault()));
+  } else {
+    /* Link personal de antes (30/11): …/costanero/?acceso=TOKEN, huellas SHA-256 en datos/acceso.json; _scripts/acceso.py */
+    const q = new URLSearchParams(location.search), nuevo = q.get('acceso');
+    if (nuevo) { guardar('acceso', nuevo.trim().toUpperCase()); q.delete('acceso'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) {} }
+    const token = leer('acceso', ''), okPrevio = leer('accesoOk', 0), GRACIA = 7 * 864e5;
+    if (!token) mostrar('Acceso restringido', 'Costanero es una app en prueba. Para entrar necesitás el link personal que te compartió su autor.');
+    else if (Date.now() - okPrevio < GRACIA) abrir();
+    else mostrar('Validando acceso…', '');
+    const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (token) fetch('datos/acceso.json', { cache: 'no-store' }).then(r => r.json()).then(async x => {
+      if (x.activa === false) return mostrar('App en pausa', x.mensaje || 'El autor pausó Costanero por el momento.');
+      const h = await sha(token), l = (x.links || []).find(k => k.h === h), hoy = new Date().toISOString().slice(0, 10);
+      if (!l) return mostrar('Acceso no válido', 'Este link no es válido. Pedile uno nuevo a quien te compartió la app.');
+      if (!l.activo) return mostrar('Acceso desactivado', 'Tu acceso a Costanero fue desactivado.');
+      if (l.hasta && l.hasta < hoy) return mostrar('Acceso vencido', 'Tu link de acceso venció. Pedí uno nuevo.');
+      guardar('accesoOk', Date.now()); guardar('accesoId', l.id); abrir();
+    }).catch(e => { registrarError('acceso', e); if (Date.now() - okPrevio >= GRACIA) mostrar('Sin conexión', 'Para validar tu acceso, abrí la app una vez con señal.'); });
+  }
+  // pausa general para todos (acceso.json "activa": false) también con cuentas
+  if (MODO_CUENTAS) fetch('datos/acceso.json', { cache: 'no-store' }).then(r => r.json()).then(x => { if (x.activa === false) mostrar('App en pausa', x.mensaje || 'El autor pausó Costanero por el momento.'); }).catch(() => {});
+}
+function pintarCuenta() { // Info → nombre y mail; Ajustes → compartir datos
+  const c = cuenta.get(), mi = document.getElementById('miCuenta'), aj = document.querySelector('.aj-cuenta'), b = document.getElementById('btnCompartir');
+  if (!mi || !aj) return;
+  if (!c || !c.id) { mi.hidden = true; aj.hidden = true; return; }
+  mi.hidden = false; aj.hidden = false;
+  mi.innerHTML = '';
+  mi.append(`${c.nombre ? c.nombre + ' · ' : ''}${c.mail || ''} · `);
+  const salir = document.createElement('a'); salir.textContent = 'Cerrar sesión'; salir.onclick = () => cuenta.salir(); mi.append(salir);
+  b.setAttribute('aria-pressed', String(!!c.comparte));
+  b.onclick = () => { const x = cuenta.get(); x.comparte = !x.comparte; x.comparteSucio = true; cuenta.set(x); pintarCuenta(); avisar(x.comparte ? 'Gracias: tus recorridos y waypoints ayudan a mejorar la app.' : 'Listo: no se comparten tus datos.', 4000); cuenta.sincronizar().catch(e => registrarError('cuenta', e)); };
 }
 
 /* ---------- Formatos náuticos ---------- */
@@ -1727,7 +1880,7 @@ function preguntarRec(rec) {
   borrar.textContent = 'Eliminar'; borrar.dataset.seguro = '';
   dlg.hidden = false;
   const cerrar = () => { dlg.hidden = true; guardar('recPendiente', null); listarRecorridos(); };
-  $('#dlgRecGuardar').onclick = () => { if (nom.value.trim()) rec.n = nom.value.trim(); const l = leer('recorridos', []); l.unshift(rec); guardar('recorridos', l); cerrar(); };
+  $('#dlgRecGuardar').onclick = () => { if (nom.value.trim()) rec.n = nom.value.trim(); const l = leer('recorridos', []); l.unshift(rec); guardar('recorridos', l); cerrar(); cuenta.sincronizar().catch(e => registrarError('cuenta', e)); };
   borrar.onclick = () => { if (borrar.dataset.seguro !== '1') { borrar.dataset.seguro = '1'; borrar.textContent = 'Tocá de nuevo para eliminar'; return; } cerrar(); };
 }
 btnRec.onclick = async () => {
