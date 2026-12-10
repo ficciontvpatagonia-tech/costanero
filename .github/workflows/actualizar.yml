@@ -1,7 +1,13 @@
 name: Actualizar situación del río
+# GitHub corre los "schedule" cuando puede: con cron cada 30 min llegaban ~2 corridas por día (dic-2026) y los avisos
+# del SMN quedaban 10-15 h viejos. Pedido de Marto (10/12): preciso de 7 a 19 (hora AR), de noche puede espaciarse.
+# - De día: cada corrida se queda actualizando cada 20 min (no apurar al SHN) hasta ~5 h 40 o hasta las 19:30.
+#   El cron horario solo engancha la siguiente: concurrency deja UNA en espera, que arranca apenas termina la anterior.
+# - De noche (19:30–6:30): una sola pasada por corrida (cron a las 22, 1 y 4 AR).
 on:
   schedule:
-    - cron: "7,37 * * * *"   # cada 30 min, fuera de la hora en punto (en punto GitHub saltea muchas corridas)
+    - cron: "17 9-22 * * *"     # 6:17 a 19:17 AR, cada hora (engancha el bucle de día)
+    - cron: "17 1,4,7 * * *"    # 22:17, 1:17 y 4:17 AR (pasada nocturna)
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,26 +17,30 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Alturas SHN + Prefectura + radioavisos
-        run: python3 _scripts/actualizar_situacion.py
-      - name: Boyas UNEN (la posición de UNEN manda)
-        run: |
-          python3 _scripts/chequear_unen.py || echo "UNEN no respondió; se conserva lo anterior"
-          cp datos/boyas_unen.json docs/datos/boyas.json
-      - name: Mantener despierta la base de cuentas (Supabase gratis se pausa tras 7 días sin uso)
-        run: |
-          curl -s -o /dev/null -w "Supabase %{http_code}\n" --max-time 20 \
-            "https://kaehfvumgpfwpljbxawd.supabase.co/rest/v1/perfiles?select=id&limit=1" \
-            -H "apikey: sb_publishable_EprAoQuxuCqxtddlbNXVog_iHRmIt7D" || echo "Supabase no respondió"
-      - name: Guardar cambios
+      - name: Actualizar (de día cada 20 min; de noche una pasada)
         run: |
           git config user.name "costanero-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A docs/datos datos
-          git diff --cached --quiet || { git commit -m "Datos del río $(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')"; git push; }
+          fin=$(( $(date +%s) + 340*60 ))
+          while :; do
+            git pull -q --rebase origin main || git rebase --abort || true
+            python3 _scripts/actualizar_situacion.py || echo "actualizar_situacion falló; sigo"
+            python3 _scripts/chequear_unen.py || echo "UNEN no respondió; se conserva lo anterior"
+            cp datos/boyas_unen.json docs/datos/boyas.json
+            # Mantener despierta la base de cuentas (Supabase gratis se pausa tras 7 días sin uso)
+            curl -s -o /dev/null -w "Supabase %{http_code}\n" --max-time 20 \
+              "https://kaehfvumgpfwpljbxawd.supabase.co/rest/v1/perfiles?select=id&limit=1" \
+              -H "apikey: sb_publishable_EprAoQuxuCqxtddlbNXVog_iHRmIt7D" || echo "Supabase no respondió"
+            git add -A docs/datos datos
+            git diff --cached --quiet || { git commit -q -m "Datos del río $(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')"; git push -q || { git pull -q --rebase origin main && git push -q; } || echo "push falló; reintento en la próxima vuelta"; }
+            hm=$(TZ=America/Argentina/Buenos_Aires date +%H%M)
+            [ "$hm" -lt 0630 ] || [ "$hm" -ge 1930 ] && break          # de noche: una sola pasada
+            [ $(( $(date +%s) + 20*60 )) -ge $fin ] && break
+            sleep 1200
+          done
