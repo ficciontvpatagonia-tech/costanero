@@ -467,3 +467,9 @@ body.pal-minima .ult-med{background:#060000;border-left-color:#8a1a1a;color:#e03
 .olas-tabla .ola-alta b{color:var(--ambar)}.olas-tabla tr.olas-cost th{font-weight:800}
 .olas-tabla{table-layout:fixed}.olas-tabla th:first-child{width:44%;max-width:none;white-space:normal;overflow-wrap:anywhere;padding-right:8px}
 .olas-tabla td,.olas-tabla th{white-space:normal}
+/* Tiempo en la hoja de viento (v1.39.0) */
+.wx-tormenta{background:#5b2a86;color:#fff}.wx-lluvia{background:light-dark(#cfe6fb,#123b5c)}.wx-mucha{background:light-dark(#7fb8ef,#1f5f96)}
+.smn-ok{margin:6px 0 8px;font-size:13px;opacity:.8}
+.smn-aviso{margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:#b3261e;color:#fff;font-size:13px}
+body.pal-minima .wx-tormenta,body.pal-minima .wx-lluvia,body.pal-minima .wx-mucha{background:#2a0505;color:#e0322f}body.pal-minima .smn-aviso{background:#3a0808;color:#ff6a5a}
+body.pal-minima .wx-ic{filter:grayscale(1) brightness(.6) sepia(1) hue-rotate(-50deg) saturate(6)}

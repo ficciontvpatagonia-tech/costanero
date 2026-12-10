@@ -133,14 +133,21 @@ ZONAS_SMN = ("CAPITAL FEDERAL", "CIUDAD AUTONOMA", "CIUDAD AUTÓNOMA", "CABA", "
 
 def smn_avisos():
     """Avisos meteorológicos a muy corto plazo del SMN (CAP/RSS, CC BY 4.0). Solo los que nombran nuestra zona."""
+    # avisos a muy corto plazo + feed general de avisos/alertas del SMN (CAP/AR.php: tormentas, lluvias, viento, etc.)
     t = bajar("https://ssl.smn.gob.ar/feeds/CAP/avisocortoplazo/rss_acpCAP.xml")
-    out = []
+    try:
+        t += bajar("https://ssl.smn.gob.ar/CAP/AR.php")
+    except Exception as e:
+        print("SMN AR.php", e)
+    out, vistos = [], set()
     for item in re.findall(r"<item>(.*?)</item>", t, re.S):
         g = lambda tag: html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", (re.search(rf"<{tag}>(.*?)</{tag}>", item, re.S) or [None, ""])[1])).strip()
         titulo, desc = g("title"), re.sub(r"<[^>]+>", " ", g("description"))
         if "NO SE HAN EMITIDO" in desc.upper():
             continue
         texto = (titulo + " " + desc).upper()
+        if (titulo, desc) in vistos: continue
+        vistos.add((titulo, desc))
         out.append({"titulo": titulo, "texto": re.sub(r"\s+", " ", desc).strip()[:400], "fecha": g("pubDate"),
                     "link": g("link"), "zona": any(z in texto for z in ZONAS_SMN)})
     return out
