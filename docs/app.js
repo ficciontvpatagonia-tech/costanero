@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.39.1';
+const VERSION = '1.40.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1884,19 +1884,24 @@ const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String
 function alertasDelDia() {
   const A = [], ahora = new Date(), hoy = hoyISO();
   const [yy, mm, dd] = hoy.split('-');
-  // 1-2) viento y tormentas (Open-Meteo, horas que quedan de hoy; el modelo que dé más)
+  // 1-2) viento, tormentas y lluvia fuerte (Open-Meteo, PRÓXIMAS 12 h aunque pase la medianoche; el modelo que dé más).
+  // v1.40.0: antes solo miraba 'lo que queda de hoy' y solo tormenta eléctrica → de noche y con lluvia intensa no avisaba (Marto 09/12).
+  const desde = ahora - 3600e3, hasta = +ahora + 12 * 3600e3, cuando = t => (t.slice(0, 10) === hoy ? '' : 'mañana ') + hora(t);
   for (const k of ['si', 'bsas', 'pnor']) {
     const h = cacheViento[k]?.d?.hourly; if (!h) continue;
-    let max = 0, hMax = null, torm = null;
+    let max = 0, hMax = null, torm = null, lluv = null, mmMax = 0;
     h.time.forEach((t, i) => {
-      if (!t.startsWith(hoy) || new Date(t) < new Date(ahora - 3600e3)) return;
+      const f = +new Date(t); if (f < desde || f > hasta) return;
       const r = Math.max(h.wind_gusts_10m_ecmwf_ifs025?.[i] ?? 0, h.wind_gusts_10m_gfs_seamless?.[i] ?? 0);
       if (r > max) { max = r; hMax = t; }
       const wc = [h.weather_code_ecmwf_ifs025?.[i], h.weather_code_gfs_seamless?.[i]];
       if (!torm && wc.some(c => c >= 95)) torm = t;
+      const mm = Math.max(h.precipitation_ecmwf_ifs025?.[i] ?? 0, h.precipitation_gfs_seamless?.[i] ?? 0);
+      if (mm >= 4 || wc.some(c => c === 65 || c === 82)) { if (!lluv) lluv = t; mmMax = Math.max(mmMax, mm); }
     });
-    if (max >= UMBRAL_RAFAGA) A.push({ n: 'rojo', t: `Ráfagas ${Math.round(max)} kn · ${PUNTOS[k].n} ~${hora(hMax)}` });
-    if (torm) A.push({ n: 'rojo', t: `Tormentas desde ${hora(torm)} · ${PUNTOS[k].n}` });
+    if (max >= UMBRAL_RAFAGA) A.push({ n: 'rojo', t: `Ráfagas ${Math.round(max)} kn · ${PUNTOS[k].n} ~${cuando(hMax)}` });
+    if (torm) A.push({ n: 'rojo', t: `Tormentas desde ${cuando(torm)} · ${PUNTOS[k].n}` });
+    else if (lluv) A.push({ n: 'ambar', t: `Lluvia fuerte desde ${cuando(lluv)}${mmMax ? ` (hasta ${num(mmMax, 0)} mm/h)` : ''} · ${PUNTOS[k].n}` });
   }
   // 3) avisos a muy corto plazo del SMN que nombran la zona
   for (const a of (sit?.smn || [])) if (a.zona) A.push({ n: 'rojo', t: `SMN: ${a.titulo}. ${a.texto}` });
