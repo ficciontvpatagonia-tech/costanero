@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write      # vigilante: abre un issue (llega por mail) si una fuente deja de andar
 concurrency:
   group: actualizar
   cancel-in-progress: false
@@ -24,6 +25,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Actualizar (de día cada 20 min; de noche una pasada)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "costanero-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -37,6 +40,7 @@ jobs:
             curl -s -o /dev/null -w "Supabase %{http_code}\n" --max-time 20 \
               "https://kaehfvumgpfwpljbxawd.supabase.co/rest/v1/perfiles?select=id&limit=1" \
               -H "apikey: sb_publishable_EprAoQuxuCqxtddlbNXVog_iHRmIt7D" || echo "Supabase no respondió"
+            python3 _scripts/diagnostico.py --vigilar || echo "vigilante falló"
             git add -A docs/datos datos
             git diff --cached --quiet || { git commit -q -m "Datos del río $(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')"; git push -q || { git pull -q --rebase origin main && git push -q; } || echo "push falló; reintento en la próxima vuelta"; }
             hm=$(TZ=America/Argentina/Buenos_Aires date +%H%M)
