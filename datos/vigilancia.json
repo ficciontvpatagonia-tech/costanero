@@ -1,4 +1,10 @@
 {
- "revisado": "2026-12-10T00:07-03:00",
- "claves": []
+ "revisado": "2026-12-10T16:42-03:00",
+ "claves": [
+  "⚠️ Alertas · SMN avisos (2, de la zona: 0)",
+  "⚠️ Marea · Medida BSAS Buenos Aires: 1.3 m",
+  "⚠️ Marea · Medida SFER San Fernando: 1.35 m",
+  "⚠️ Marea · SHN radioavisos (pronóstico)",
+  "⚠️ Programa automático · situacion.json (GitHub Action)"
+ ]
 }
