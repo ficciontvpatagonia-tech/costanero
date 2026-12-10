@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.38.0';
+const VERSION = '1.39.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1804,9 +1804,9 @@ sel.onchange = () => { guardar('puntoViento', sel.value); cargarViento(true); };
 const flecha = d => `<span class="flecha" style="transform:rotate(${(d + 180) % 360}deg)" aria-hidden="true">↑</span>`;
 const cardinal = d => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(d / 22.5) % 16];
 const colorViento = kn => kn < 5 ? '#e8f4fb' : kn < 10 ? '#a8e0c4' : kn < 15 ? '#5fd07a' : kn < 20 ? '#f4e04d' : kn < 25 ? '#f6a33a' : kn < 30 ? '#ef5a3a' : '#c2188f';
-const urlViento = p => `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&wind_speed_unit=kn&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=3&models=ecmwf_ifs025,gfs_seamless`;
-const cacheViento = {}; // v2: incluye weather_code
-Object.keys(PUNTOS).forEach(k => { const v = leer('viento_' + k, null); if (v && !v.d?.hourly?.weather_code_ecmwf_ifs025 && !v.d?.hourly?.weather_code_gfs_seamless) guardar('viento_' + k, null); });
+const urlViento = p => `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,temperature_2m,precipitation,precipitation_probability&wind_speed_unit=kn&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=3&models=ecmwf_ifs025,gfs_seamless`;
+const cacheViento = {}; // v3: incluye temperatura y lluvia (v1.39.0)
+Object.keys(PUNTOS).forEach(k => { const v = leer('viento_' + k, null); if (v && !v.d?.hourly?.temperature_2m_ecmwf_ifs025 && !v.d?.hourly?.temperature_2m_gfs_seamless) guardar('viento_' + k, null); });
 async function datosViento(k) {
   if (cacheViento[k] && Date.now() - cacheViento[k].t < 30 * 60 * 1000) return cacheViento[k].d;
   const d = await fetch(urlViento(PUNTOS[k])).then(r => r.json());
@@ -1829,6 +1829,13 @@ async function cargarViento(forzar) {
     else caja.innerHTML = '<p class="aviso">No se pudo cargar el pronóstico de viento.</p>';
   }
 }
+const textoCielo = c => c == null ? '' : c === 0 ? 'despejado' : c <= 2 ? 'parcialmente nublado' : c === 3 ? 'nublado' : c <= 48 ? 'niebla' : c <= 57 ? 'llovizna' : c <= 67 ? 'lluvia' : c <= 77 ? 'nieve' : c <= 82 ? 'chaparrones' : c <= 86 ? 'nieve' : c === 95 ? 'tormenta eléctrica' : 'tormenta con granizo';
+const iconoCielo = (c, hh) => { const noche = hh < 7 || hh >= 20; return c == null ? '—' : c === 0 ? (noche ? '🌙' : '☀️') : c <= 2 ? (noche ? '☁️' : '⛅') : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️'; };
+function avisosSMNHtml() { // avisos y alertas del SMN que nombran nuestra zona (CAP, CC BY 4.0; los baja el Action)
+  const av = (sit?.smn || []).filter(a => a.zona);
+  if (!av.length) return '<p class="smn-ok">✓ Sin avisos ni alertas del SMN para el Río de la Plata interior.</p>';
+  return av.map(a => `<div class="smn-aviso"><b>⚠ SMN: ${esc(a.titulo)}</b><br>${esc(a.texto)}</div>`).join('');
+}
 function pintarTablaViento(d) {
   const h = d.hourly, idx = [];
   const now = new Date();
@@ -1841,7 +1848,15 @@ function pintarTablaViento(d) {
   let cab1 = '<tr><th class="r"></th>', ultimoDia = '';
   dias.forEach(f => { const dl = f.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }); cab1 += `<th class="${dl !== ultimoDia ? 'dia' : ''}">${dl !== ultimoDia ? esc(dl) : ''}</th>`; ultimoDia = dl; });
   const cab2 = '<tr><th class="r">hora</th>' + dias.map(f => `<th>${f.getHours()}</th>`).join('') + '</tr>';
-  $('#tablaViento').innerHTML = `<table class="vt">${cab1}</tr>${cab2}<tr><th class="r" colspan="1"><strong>ECMWF</strong></th></tr>${fila('viento', 'ecmwf_ifs025')}<tr><th class="r"><strong>GFS</strong></th></tr>${fila('viento', 'gfs_seamless')}</table>`;
+  // Tiempo (v1.39.0, pedido de Marto): cielo, tormenta eléctrica, lluvia y temperatura. ECMWF; tormenta si CUALQUIER modelo la da.
+  const val = (k, i) => h[`${k}_ecmwf_ifs025`]?.[i] ?? h[`${k}_gfs_seamless`]?.[i];
+  const tormenta = i => [h.weather_code_ecmwf_ifs025?.[i], h.weather_code_gfs_seamless?.[i], h.weather_code_ecmwf_ifs025?.[i + 1], h.weather_code_gfs_seamless?.[i + 1]].some(c => c >= 95);
+  const filaCielo = `<tr><th class="r">cielo</th>${idx.map(i => { const c = val('weather_code', i), t = tormenta(i);
+    return `<td class="${t ? 'wx-tormenta' : ''}" title="${esc(textoCielo(t ? 95 : c))}"><span class="wx-ic">${iconoCielo(t ? 95 : c, new Date(h.time[i]).getHours())}</span></td>`; }).join('')}</tr>`;
+  const filaLluvia = `<tr><th class="r">lluvia<br><small>mm · prob.</small></th>${idx.map(i => { const mm = (val('precipitation', i) || 0) + (val('precipitation', i + 1) || 0), pr = Math.max(val('precipitation_probability', i) ?? 0, val('precipitation_probability', i + 1) ?? 0);
+    return `<td class="${mm >= 5 ? 'wx-mucha' : mm >= 0.5 ? 'wx-lluvia' : ''}">${mm >= 0.1 ? `<b>${num(mm, mm < 10 ? 1 : 0)}</b>` : '·'}<br><small>${pr}%</small></td>`; }).join('')}</tr>`;
+  const filaTemp = `<tr><th class="r">temp. °C</th>${idx.map(i => { const t = val('temperature_2m', i); return `<td>${t == null ? '—' : Math.round(t) + '°'}</td>`; }).join('')}</tr>`;
+  $('#tablaViento').innerHTML = avisosSMNHtml() + `<table class="vt">${cab1}</tr>${cab2}<tr><th class="r"><strong>TIEMPO</strong></th></tr>${filaCielo}${filaLluvia}${filaTemp}<tr><th class="r" colspan="1"><strong>ECMWF</strong></th></tr>${fila('viento', 'ecmwf_ifs025')}<tr><th class="r"><strong>GFS</strong></th></tr>${fila('viento', 'gfs_seamless')}</table>`;
 }
 // Viento actual para las tarjetas de situación
 Promise.allSettled(['si', 'bsas', 'pnor'].map(k => datosViento(k).then(d => vientoActual(k, d)))).then(() => { sit && pintarSituacion(); pintarAlertas(); });
