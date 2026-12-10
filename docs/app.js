@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.40.1';
+const VERSION = '1.41.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -254,12 +254,57 @@ function pintarCuenta() { // Info → 'Sesión iniciada · Cerrar sesión'; Ajus
   if (!mi || !aj) return;
   if (!c || !c.id) { mi.hidden = true; aj.hidden = true; return; }
   mi.hidden = false; aj.hidden = false;
-  mi.innerHTML = '';
-  mi.append('Sesión iniciada · '); // sin nombre ni mail a la vista (Marto 10/12)
-  const salir = document.createElement('a'); salir.textContent = 'Cerrar sesión'; salir.onclick = () => cuenta.salir(); mi.append(salir);
+  mi.innerHTML = ''; // sin nombre ni mail a la vista (Marto 10/12): todo eso va en «Administrar cuenta»
+  const adm = document.createElement('button'); adm.className = 'btn-cuenta'; adm.textContent = '⚓ Administrar cuenta'; adm.onclick = abrirCuenta; mi.append(adm);
   b.setAttribute('aria-pressed', String(!!c.comparte));
   b.onclick = () => { const x = cuenta.get(); x.comparte = !x.comparte; x.comparteSucio = true; cuenta.set(x); pintarCuenta(); avisar(x.comparte ? 'Gracias: tus recorridos y waypoints ayudan a mejorar la app.' : 'Listo: no se comparten tus datos.', 4000); cuenta.sincronizar().catch(e => registrarError('cuenta', e)); };
 }
+
+// Colecta periódica (Marto 10/12: «cada cierto tiempo se colectan»): cada 30 min y al volver a la app, sube lo nuevo
+// si la persona comparte; sin señal falla callado y reintenta en la próxima vuelta.
+const colectar = () => { const c = cuenta.get(); if (c && c.id && c.comparte && navigator.onLine) cuenta.sincronizar().catch(e => registrarError('cuenta', e)); };
+setInterval(colectar, 30 * 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (window.__ultColecta || 0) > 10 * 60e3) { window.__ultColecta = Date.now(); colectar(); } });
+/* Administrar cuenta (v1.41.0, Marto 10/12): datos, foto del barco, cerrar sesión.
+   La foto queda SOLO en este teléfono (achicada a 640 px); barco y calado se guardan también en la cuenta (Supabase). */
+function pintarFotoBarco() {
+  const f = leer('fotoBarco', null), img = $('#fotoBarco');
+  img.hidden = !f; if (f) img.src = f; $('#fotoBarcoTxt').textContent = f ? 'Cambiar foto' : '📷 Agregar foto del barco';
+}
+function abrirCuenta() {
+  const c = cuenta.get(); if (!c) return;
+  $('#ctaNombre').textContent = c.nombre || '—'; $('#ctaMail').textContent = c.mail || '—';
+  $('#ctaBarco').value = c.barco || ''; $('#ctaCalado').value = calado.value;
+  pintarFotoBarco(); $('#dlgCuenta').hidden = false;
+  const salir = $('#ctaSalir'); salir.textContent = 'Cerrar sesión'; salir.dataset.seguro = '';
+}
+$('#dlgCuentaX').onclick = () => { $('#dlgCuenta').hidden = true; };
+$('#fotoBarcoIn').onchange = e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 640 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    guardar('fotoBarco', cv.toDataURL('image/jpeg', 0.8)); pintarFotoBarco();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); avisar('No se pudo abrir esa imagen.', 3000); };
+  img.src = url; e.target.value = '';
+};
+$('#ctaGuardar').onclick = async () => {
+  const c = cuenta.get(); if (!c) return;
+  const barco = $('#ctaBarco').value.trim(), cal = parseFloat(String($('#ctaCalado').value).replace(',', '.'));
+  if (cal >= 0.3 && cal <= 4) { calado.value = cal; calado.dispatchEvent(new Event('input')); }
+  c.barco = barco; cuenta.set(c); $('#dlgCuenta').hidden = true;
+  try {
+    await cuenta.pedir(`/rest/v1/perfiles?id=eq.${c.id}`, { metodo: 'PATCH', extra: { Prefer: 'return=minimal' }, cuerpo: { barco: barco || null, ...(cal >= 0.3 && cal <= 4 ? { calado: cal } : {}) } });
+    avisar('Cuenta guardada.', 2500);
+  } catch (e) { registrarError('cuenta', e); avisar('Guardado en el teléfono. Se sube a tu cuenta cuando haya señal.', 3500); }
+};
+$('#ctaSalir').onclick = () => {
+  const b = $('#ctaSalir'); if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Tocá de nuevo para salir'; return; }
+  $('#dlgCuenta').hidden = true; cuenta.salir();
+};
 
 /* ---------- Formatos náuticos ---------- */
 const gm = v => { const a = Math.abs(v); let g = Math.floor(a), m = +((a - g) * 60).toFixed(3); if (m >= 60) { g++; m = 0; } return [g, m]; }; // sin "59,9999…" → "60'"
@@ -2042,7 +2087,9 @@ function terminarGrabacion() {
   const pts = trackActual; trackActual = []; guardar('trackActual', []); pintarRec();
   if (pts.length < 2) { listarRecorridos(); return; }
   const L0 = pts[0][2], L1 = pts[pts.length - 1][2];
-  const rec = { id: L0, inicio: L0, fin: L1, puntos: pts, dist: distTrack(pts), vmax: Math.max(...pts.map(p => p[3] || 0)), calado: parseFloat(calado.value) || null };
+  const rec = { id: L0, inicio: L0, fin: L1, puntos: pts, dist: distTrack(pts), vmax: Math.max(...pts.map(p => p[3] || 0)), calado: parseFloat(calado.value) || null,
+    // registro técnico de esa salida: viaja con el recorrido si la persona comparte sus datos (sin botones de enviar, Marto 10/12)
+    v: VERSION, registro: leer('errores', []).filter(x => +new Date(x.tf || x.t) >= L0 - 10 * 60e3) };
   guardar('recPendiente', rec); preguntarRec(rec);
 }
 function preguntarRec(rec) {
@@ -2190,7 +2237,7 @@ idbListo.then(cambio => {
   listarRecorridos(); pintarWp();
 }).catch(e => registrarError('idb', e));
 
-/* ---------- Enviar mis datos: todos los waypoints + recorridos (+ registro técnico) en un GPX ---------- */
+/* ---------- GPX de todo (sin botón desde v1.41.0: con «Compartir mis datos» se sube solo; queda por si se vuelve a usar) ---------- */
 function gpxTodo() {
   const wps = leer('waypoints', []), recs = leer('recorridos', []), errs = leer('errores', []);
   const t = ms => new Date(ms).toISOString();
@@ -2213,7 +2260,6 @@ async function enviarDatos() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/gpx+xml' }));
   a.download = nombre + '.gpx'; document.body.appendChild(a); a.click(); a.remove();
 }
-document.querySelectorAll('[data-enviar]').forEach(b => b.onclick = () => enviarDatos());
 function pintarErrores() {
   const l = leer('errores', []);
   $('#nErrores').textContent = l.length ? `(${l.length})` : '(sin errores)';

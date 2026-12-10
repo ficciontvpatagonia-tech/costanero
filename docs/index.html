@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=132">
+<link rel="stylesheet" href="estilo.css?v=133">
 </head>
 <body>
 <div class="bloqueo" id="bloqueo" role="dialog" aria-modal="true" aria-labelledby="bloqueoT"><div class="bloqueo-caja"><div class="bloqueo-logo">⚓</div><h2 id="bloqueoT">Abriendo…</h2><p></p><small>Costanero · app náutica en prueba · hola@globalpatagonia.org</small></div></div>
@@ -164,6 +164,15 @@
 </div>
 <div class="alertas" id="alertas" role="alert" hidden></div>
 
+<div class="dialogo dlg-cuenta" id="dlgCuenta" role="dialog" aria-modal="true" aria-labelledby="dlgCuentaT" hidden>
+  <button class="cerrar" id="dlgCuentaX" aria-label="Cerrar">×</button>
+  <h2 id="dlgCuentaT">Mi cuenta</h2>
+  <label class="foto-barco" id="fotoBarcoCaja"><img id="fotoBarco" alt="Foto del barco" hidden><span id="fotoBarcoTxt">📷 Agregar foto del barco</span><input id="fotoBarcoIn" type="file" accept="image/*" hidden></label>
+  <dl class="cuenta-datos"><dt>Nombre</dt><dd id="ctaNombre"></dd><dt>Mail</dt><dd id="ctaMail"></dd></dl>
+  <label class="cta-campo">Barco<input id="ctaBarco" type="text" maxlength="40"></label>
+  <label class="cta-campo">Calado (m)<input id="ctaCalado" type="number" inputmode="decimal" min="0.3" max="4" step="0.05"></label>
+  <div class="btns"><button class="ok" id="ctaGuardar">Guardar</button><button class="peligro" id="ctaSalir">Cerrar sesión</button></div>
+</div>
 <div class="dialogo" id="dlgRec" role="dialog" aria-modal="true" aria-labelledby="dlgRecT" hidden>
   <h2 id="dlgRecT">¿Guardar el recorrido?</h2>
   <p id="dlgRecDet"></p>
@@ -248,12 +257,10 @@
 
   <section class="vista" id="v-recorridos">
     <div id="listaRecorridos"></div>
-    <div class="reco enviar"><p class="nota">Waypoints y recorridos en un archivo GPX, para compartir o abrir en otro plotter.</p><div class="btns"><button data-enviar>⇪ Enviar mis datos</button></div></div>
   </section>
 
   <section class="vista" id="v-waypoints">
     <div id="listaWp"></div>
-    <div class="reco enviar"><p class="nota">Waypoints y recorridos en un archivo GPX, para compartir o abrir en otro plotter.</p><div class="btns"><button data-enviar>⇪ Enviar mis datos</button></div></div>
   </section>
 
   <section class="vista" id="v-info">
@@ -278,15 +285,15 @@
       <li><i style="background:repeating-linear-gradient(90deg,#7a8a94 0 3px,transparent 3px 9px);height:3px;margin:5px 0"></i>Tramo sin datos de GPS</li>
       <li><i style="background:#0b2a3c;border-radius:50%"></i>Clubes y amarras</li>
     </ul>
-    <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><div class="btns"><button data-enviar>⇪ Enviar con mis datos</button><button id="borrarErrores">Borrar registro</button></div></details>
+    <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><p class="nota">Si compartís tus datos, el registro de cada salida viaja con el recorrido.</p><div class="btns"><button id="borrarErrores">Borrar registro</button></div></details>
     <p class="firma mi-cuenta" id="miCuenta" hidden></p>
-    <p class="firma">Creado por Martín Subirá · versión 1.40.1 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.41.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=146"></script>
+<script src="app.js?v=147"></script>
 </body>
 </html>
