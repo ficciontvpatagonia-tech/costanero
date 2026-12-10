@@ -460,3 +460,10 @@ body.pal-minima .ult-med{background:#060000;border-left-color:#8a1a1a;color:#e03
 /* Corriente SHN (v1.37.0) */
 .corr-ahora{font:600 18px/1.3 "Barlow Condensed",sans-serif;margin:4px 0 8px}.corr-ahora b{font-size:24px}
 .corr-tabla td{padding:3px 8px 3px 0;font-variant-numeric:tabular-nums;text-align:left}
+/* Olas RdlP (v1.38.0) */
+.olas-dia{font:700 16px "Barlow Condensed",sans-serif;margin:10px 0 4px}
+.olas-tabla{width:100%;border-collapse:collapse;font-size:13px}.olas-tabla th,.olas-tabla td{text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+.olas-tabla th:first-child{font-weight:500;max-width:9em}.olas-tabla td b{font-size:16px}.olas-tabla small{display:block;opacity:.75}
+.olas-tabla .ola-alta b{color:var(--ambar)}.olas-tabla tr.olas-cost th{font-weight:800}
+.olas-tabla{table-layout:fixed}.olas-tabla th:first-child{width:44%;max-width:none;white-space:normal;overflow-wrap:anywhere;padding-right:8px}
+.olas-tabla td,.olas-tabla th{white-space:normal}

@@ -89,14 +89,23 @@ def radioavisos():
     p = re.search(r"PERSPECTIVAS V[AÁ]LIDAS PARA EL ([\d/]+)\s*RIO DE LA PLATA INTERIOR:\s*(.*?)RIO DE LA PLATA EXTERIOR", t, re.S | re.I)
     if p:
         res["perspectiva"] = {"fecha": p.group(1), "texto": re.sub(r"\s+", " ", p.group(2)).strip(" .-")}
-    # Olas Canal Costanero Km 17 (hoy y mañana)
-    olas = []
-    for fecha, bloque in re.findall(r"PRONOSTICO DE OLAS PARA EL RDP VALIDO PARA EL ([\d-]+)(.*?)(?=PRONOSTICO DE OLAS|ALTURA SIG)", t, re.S):
-        o = re.search(r"CANAL COSTANERO\s*KM\. ?17\s+([\d.]+)\s+(\d+)\.?\s+([A-Z]+)\s+([\d.]+)\s+(\d+)\.?\s+([A-Z]+)", bloque)
-        if o:
-            olas.append({"fecha": fecha, "manana": {"alt": float(o.group(1)), "per": int(o.group(2)), "dir": o.group(3)},
-                         "tarde": {"alt": float(o.group(4)), "per": int(o.group(5)), "dir": o.group(6)}})
+    # Pronóstico de olas del RdlP, todas las zonas (hoy y mañana). El SHN cambió a minúsculas/zonas en 2 renglones (dic-2026):
+    # el parseo viejo (solo "CANAL COSTANERO KM.17" en mayúsculas) quedó vacío sin avisar → se parsea por bloques entre asteriscos.
+    olas, olas_rdp = [], []
+    for fecha, bloque in re.findall(r"PRONOSTICO DE OLAS PARA EL RDP VALIDO PARA EL ([\d-]+)(.*?)(?=PRONOSTICO DE OLAS|ALTURA SIG|$)", t, re.S | re.I):
+        zonas = []
+        for seg in re.split(r"\*{5,}", bloque):
+            seg = " ".join(seg.split())
+            m = re.match(r"(.+?)\s+([\d.]+)\s+(\d+)\.?\s+([A-Z]{1,3})\s+([\d.]+)\s+(\d+)\.?\s+([A-Z]{1,3})$", seg)
+            if not m or "Alt.sig" in seg: continue
+            z = {"zona": m.group(1).strip(), "manana": {"alt": float(m.group(2)), "per": int(m.group(3)), "dir": m.group(4)},
+                 "tarde": {"alt": float(m.group(5)), "per": int(m.group(6)), "dir": m.group(7)}}
+            zonas.append(z)
+            if re.search(r"costanero", z["zona"], re.I):
+                olas.append({"fecha": fecha, "manana": z["manana"], "tarde": z["tarde"]})
+        if zonas: olas_rdp.append({"fecha": fecha, "zonas": zonas})
     res["olas_costanero_km17"] = olas
+    res["olas_rdp"] = olas_rdp
     # Novedades de balizamiento del Canal Costanero (UNEN)
     b = re.search(r"\*\*BALIZAMIENTO UNEN - CANAL COSTANERO[^\n]*\n(.*?)\*\*", t, re.S)
     if b:
