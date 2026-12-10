@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.39.0';
+const VERSION = '1.39.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2074,29 +2074,24 @@ function colorVel(kn) {
   for (let i = 1; i < c.length; i++) if (kn <= c[i][0]) { const t = (kn - c[i - 1][0]) / (c[i][0] - c[i - 1][0]); return c[i - 1][1].map((v, k) => Math.round(v + (c[i][1][k] - v) * t)); }
 }
 const HUECO_MS = 180000;
+/* Recorrido guardado (v1.39.1): UN solo color, violeta oscuro con borde blanco = "recorrido viejo". Marto 09/12: con los
+   colores por velocidad (v1.22.0) gran parte no se veía (amarillo sobre el agua celeste, verde sobre la costa).
+   Se distingue del barco y la línea de rumbo (magenta). Huecos de GPS: gris punteado, como antes. */
+const COL_RECORRIDO = '#4b2e83';
 function lineasRecorrido(pts) {
-  // velocidad de cada tramo: la del GPS si vino, si no por distancia/tiempo; suavizada (media de 5) para que no titile
-  const v = pts.map((p, i) => {
-    if (p[3] != null) return p[3];
-    let a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)];
-    if (p[2] - a[2] > HUECO_MS) a = p; if (b[2] - p[2] > HUECO_MS) b = p; // no medir a través de un hueco
-    const dt = (b[2] - a[2]) / 1000;
-    return dt > 0 ? distM(L.latLng(a[0], a[1]), L.latLng(b[0], b[1])) / dt * 1.94384 : null;
-  });
-  const vs = v.map((_, i) => { let s = 0, n = 0; for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < v.length && v[k] != null && Math.abs(pts[k][2] - pts[i][2]) < HUECO_MS) { s += v[k]; n++; } return n ? s / n : 0; });
-  const g = L.featureGroup(), PASOS = 24; let tramo = null, claveAnt = null;
-  for (let i = 1; i < pts.length; i++) {
-    if (pts[i][2] - pts[i - 1][2] > HUECO_MS) { // hueco: línea gris punteada fina = "pasaste por acá, pero sin datos de GPS" (Marto 30/11: parecía que se borraba)
+  const g = L.featureGroup(); let tramo = [];
+  const cerrar = () => { if (tramo.length > 1) {
+    L.polyline(tramo, { pane: 'ruta', color: '#fff', weight: 7, opacity: 0.75, lineCap: 'round', lineJoin: 'round', interactive: false, className: 'rec-halo' }).addTo(g);
+    L.polyline(tramo, { pane: 'ruta', color: COL_RECORRIDO, weight: 3.5, opacity: 1, lineCap: 'round', lineJoin: 'round', className: 'rec-linea' }).addTo(g); } tramo = []; };
+  for (let i = 0; i < pts.length; i++) {
+    if (i > 0 && pts[i][2] - pts[i - 1][2] > HUECO_MS) { // hueco: línea gris punteada fina = "pasaste por acá, pero sin datos de GPS" (Marto 30/11)
+      cerrar();
       L.polyline([[pts[i - 1][0], pts[i - 1][1]], [pts[i][0], pts[i][1]]], { pane: 'ruta', color: '#7a8a94', weight: 2, opacity: 0.8, dashArray: '3 6', interactive: false }).addTo(g);
       g.cortes = (g.cortes || 0) + 1; g.sinDatos = (g.sinDatos || 0) + (pts[i][2] - pts[i - 1][2]);
-      tramo = null; claveAnt = null; continue; }
-    const kn = (vs[i - 1] + vs[i]) / 2, c = colorVel(kn), clave = Math.round(Math.min(Math.max((kn - 1.5) / 4.5, 0), 1) * PASOS);
-    if (!tramo || clave !== claveAnt) {
-      tramo = L.polyline([[pts[i - 1][0], pts[i - 1][1]]], { pane: 'ruta', color: `rgb(${c})`, weight: 5, opacity: 0.95, lineCap: 'round' }).addTo(g);
-      claveAnt = clave;
     }
-    tramo.addLatLng([pts[i][0], pts[i][1]]);
+    tramo.push([pts[i][0], pts[i][1]]);
   }
+  cerrar();
   return g;
 }
 function verRecorrido(r, ver) {

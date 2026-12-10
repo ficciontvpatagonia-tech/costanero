@@ -473,3 +473,6 @@ body.pal-minima .ult-med{background:#060000;border-left-color:#8a1a1a;color:#e03
 .smn-aviso{margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:#b3261e;color:#fff;font-size:13px}
 body.pal-minima .wx-tormenta,body.pal-minima .wx-lluvia,body.pal-minima .wx-mucha{background:#2a0505;color:#e0322f}body.pal-minima .smn-aviso{background:#3a0808;color:#ff6a5a}
 body.pal-minima .wx-ic{filter:grayscale(1) brightness(.6) sepia(1) hue-rotate(-50deg) saturate(6)}
+/* Recorrido guardado (v1.39.1): un color, se adapta al tema (de día violeta oscuro, de noche violeta claro) */
+.leaflet-pane path.rec-linea{stroke:light-dark(#4b2e83,#c9a7ff)}.leaflet-pane path.rec-halo{stroke:light-dark(#fff,#0b1a26);stroke-opacity:.8}
+body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .leaflet-pane path.rec-halo{stroke:#000}
