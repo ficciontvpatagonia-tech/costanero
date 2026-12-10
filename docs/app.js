@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.40.0';
+const VERSION = '1.40.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -249,13 +249,13 @@ function errorCuenta(e) {
   // pausa general para todos (acceso.json "activa": false) también con cuentas
   if (MODO_CUENTAS) fetch('datos/acceso.json', { cache: 'no-store' }).then(r => r.json()).then(x => { if (x.activa === false) mostrar('App en pausa', x.mensaje || 'El autor pausó Costanero por el momento.'); }).catch(() => {});
 }
-function pintarCuenta() { // Info → nombre y mail; Ajustes → compartir datos
+function pintarCuenta() { // Info → 'Sesión iniciada · Cerrar sesión'; Ajustes → compartir datos
   const c = cuenta.get(), mi = document.getElementById('miCuenta'), aj = document.querySelector('.aj-cuenta'), b = document.getElementById('btnCompartir');
   if (!mi || !aj) return;
   if (!c || !c.id) { mi.hidden = true; aj.hidden = true; return; }
   mi.hidden = false; aj.hidden = false;
   mi.innerHTML = '';
-  mi.append(`${c.nombre ? c.nombre + ' · ' : ''}${c.mail || ''} · `);
+  mi.append('Sesión iniciada · '); // sin nombre ni mail a la vista (Marto 10/12)
   const salir = document.createElement('a'); salir.textContent = 'Cerrar sesión'; salir.onclick = () => cuenta.salir(); mi.append(salir);
   b.setAttribute('aria-pressed', String(!!c.comparte));
   b.onclick = () => { const x = cuenta.get(); x.comparte = !x.comparte; x.comparteSucio = true; cuenta.set(x); pintarCuenta(); avisar(x.comparte ? 'Gracias: tus recorridos y waypoints ayudan a mejorar la app.' : 'Listo: no se comparten tus datos.', 4000); cuenta.sincronizar().catch(e => registrarError('cuenta', e)); };
