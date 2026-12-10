@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.37.0';
+const VERSION = '1.38.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1763,7 +1763,24 @@ function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devu
   sinViejas(m);
   return cambio;
 }
-function repintar() { armarUY(); pintarSituacion(); dibujarNoPasa(); pintarAlertas(); }
+/* Olas del Río de la Plata (v1.38.0): pronóstico SHN de todas las zonas, leído de los radioavisos por el Action
+   (situacion.json → radioavisos.olas_rdp). Solo se muestra si vale para hoy o mañana: desde el 06/12/2026 el SHN lo
+   publica en su página nueva (api.shn.gob.ar, cerrada a otras apps) y los radioavisos pueden quedar viejos. */
+function pintarOlas() {
+  const c = $('#olasRdp'); if (!c) return;
+  const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const iso = f => { const [d, m, a] = f.split('-'); return `20${a}-${m}-${d}`; };
+  const dias = ((sit && sit.radioavisos && sit.radioavisos.olas_rdp) || []).filter(d => iso(d.fecha) >= hoy).slice(0, 2);
+  const link = '<a href="https://www.hidro.gob.ar/Oceanografia/Pronolas.asp" target="_blank" rel="noopener">Ver pronóstico de olas en el SHN ↗</a>';
+  if (!dias.length) { c.innerHTML = `<h2>Olas</h2><p class="nota">El SHN no publicó un pronóstico de olas vigente en sus radioavisos. ${link}</p>`; return; }
+  const ola = o => `<td class="${o.alt >= UMBRAL_OLA ? 'ola-alta' : ''}"><b>${num(o.alt, 1)}</b> m <small>${o.per} s · ${esc(o.dir)}</small></td>`;
+  c.innerHTML = `<h2>Olas <small class="nota">pronóstico SHN · altura significativa</small></h2>` + dias.map(d => {
+    const [dd, mm] = d.fecha.split('-'), dia = iso(d.fecha) === hoy ? 'Hoy' : 'Mañana';
+    return `<h3 class="olas-dia">${dia} ${dd}/${mm}</h3><table class="vt olas-tabla"><tr><th></th><th>Mañana</th><th>Tarde</th></tr>${d.zonas.map(z =>
+      `<tr${/costanero/i.test(z.zona) ? ' class="olas-cost"' : ''}><th>${esc(z.zona)}</th>${ola(z.manana)}${ola(z.tarde)}</tr>`).join('')}</table>`;
+  }).join('') + `<p class="nota">Dirección: desde donde vienen. ${link}</p>`;
+}
+function repintar() { armarUY(); pintarSituacion(); dibujarNoPasa(); pintarAlertas(); pintarOlas(); }
 function cargarSituacion() {
   const pv = Promise.all([alturasEnVivo(), alturasINA()]);
   fetch('datos/situacion.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { sit = d; aplicarVivo(); repintar(); })
