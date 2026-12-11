@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.1</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T20:31:46-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Update</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.2,2026-12-09T18:09:59-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas fuertes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T20:30:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T23:30:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas fuertes</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes.
+
+Podrán estar acompañadas por precipitaciones abundantes en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Cerro Largo(Todo el departamento), Lavalleja : José Pedro Varela.Paysandú : Tambores.Rivera(Todo el departamento), Rocha : Cebollati.Tacuarembó : Ansina, Arerungua, Balneario Iporá, Caraguata, Clara, Curtina, La Hilera, La Pedrera, Las Toscas, Paso Bonilla, Paso del Cerro, Pueblo de Arriba, Pueblo de Barro, Punta de Carretera, Sauce de Batoví, Tacuarembó y Tambores.Treinta y Tres : Arrocera Zapata, Arrozal Treinta y Tres, Ejido de Treinta y Tres, General Enrique Martínez, Isla Patrulla, Mendizábal, Rincón, Santa Clara de Olimar, Treinta y Tres, Vergara y Villa Sara.</cap:areaDesc>
+      <cap:polygon>-31.094964,-55.942605 -31.064972,-55.867246 -31.014965,-55.812486 -31.007314,-55.749486 -30.864785,-55.648206 -30.863606,-55.601857 -31.041443,-55.351918 -31.268261,-55.250295 -31.498048,-54.580129 -31.944277,-54.10497 -31.941946,-53.964894 -32.104951,-53.745168 -32.453267,-53.624318 -32.559816,-53.278249 -32.721712,-53.091481 -33.145868,-53.519948 -33.221039,-53.522496 -33.456218,-54.555902 -32.890684,-55.374384 -32.279728,-56.13244 -31.748748,-56.484003 -31.148913,-56.093988 -31.076595,-56.003541 -31.094964,-55.942605</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

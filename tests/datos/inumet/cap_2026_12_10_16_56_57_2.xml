@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.10.16.56.57.2</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-10T16:56:57-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Cancel</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.10.11.56.46.1,2026-12-10T11:56:46-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Vientos muy fuertes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Severe</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-10T12:00:00-03:00</cap:onset>
+    <cap:expires>2026-12-10T17:56:57-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Vientos muy fuertes</cap:headline>
+    <cap:description>El área será afectada por vientos sostenidos del W y SW con velocidades entre 60-70 km/h y rachas que pueden alcanzar los 80-100 km/h y ocasionalmente superiores.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Maldonado : Balneario Buenos Aires, Canteras de Marelli, Cerro Pelado, El Chorro, El Tesoro, José Ignacio, La Barra, La Capuera, Maldonado, Manantiales, Ocean Park, Parque Medina, Piriápolis, Playa Grande, Punta Ballena, Punta Colorada, Punta Negra, Punta del Este, San Carlos y Sauce de Portezuelo.Rocha : Arachania, Cabo Polonio, La Paloma y La Pedrera.</cap:areaDesc>
+      <cap:polygon>-34.137051,-53.350262 -34.469467,-53.344167 -34.464938,-53.355153 -34.92376,-53.34085 -35.362639,-53.371714 -35.365803,-54.830801 -35.368323,-55.424123 -34.849006,-55.403262 -34.788126,-55.024234 -34.757668,-54.928104 -34.7272,-54.810001 -34.53284,-54.216739 -34.237043,-53.53902 -34.137051,-53.350262</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

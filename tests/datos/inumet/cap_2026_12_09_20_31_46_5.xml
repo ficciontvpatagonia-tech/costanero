@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.5</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T20:31:46-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Cancel</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.3,2026-12-09T18:09:59-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas fuertes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T18:10:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T21:31:46-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas fuertes</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes.
+
+Podrán estar acompañadas por precipitaciones abundantes en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Canelones : Aguas Corrientes, Canelones, Juanicó, Los Cerrillos y Santa Lucía.Durazno : Durazno y Feliciano.Flores : Andresito, Ismael Cortinas y Juan José Castro.Florida : 25 de Agosto, 25 de Mayo, Cardal, Florida, Goñi, Independencia, La Cruz, Mendoza, Mendoza Chico, San Gabriel y Sarandí Grande.Río Negro : Bellaco, El Ombú, Fray Bentos, Los Arrayanes y Nuevo Berlín.San José : Capurro, Ciudad del Plata, Kiyú-Ordeig, Libertad, Puntas de Valdez y Rodríguez.Soriano : Mercedes.</cap:areaDesc>
+      <cap:polygon>-34.866173,-56.495414 -34.790385,-56.705983 -34.749237,-56.776319 -34.302032,-56.584675 -34.300523,-56.584166 -34.298952,-56.583903 -33.661237,-56.528971 -33.659415,-56.528981 -33.657626,-56.529321 -33.655928,-56.52998 -33.654377,-56.530935 -33.653026,-56.532156 -33.651919,-56.533602 -33.651092,-56.535225 -33.238615,-57.56794 -33.238045,-57.569959 -33.237909,-57.572052 -33.270188,-58.373094 -33.132069,-58.342946 -33.098137,-58.231023 -33.078865,-58.175748 -33.049229,-58.128713 -32.970632,-58.112576 -32.893118,-58.1088 -32.809683,-58.112223 -32.679294,-57.808489 -32.744001,-57.34157 -33.909775,-55.781511 -34.452779,-56.094518 -34.866173,-56.495414</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

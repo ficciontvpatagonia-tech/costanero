@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.2</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T18:09:59-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas muy fuertes y severas</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Severe</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T18:10:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T21:00:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas muy fuertes y severas</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes y/o severas.
+
+Podrán estar acompañadas por precipitaciones copiosas en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Cerro Largo : Arachania, Arbolito, Arévalo, Barrio Hipodromo, Barrio La Vinchuca, Barrio López Benítez, Bañado de medina, Cerro de las Cuentas, Esperanza, Fraile Muerto, Isidoro Noblía, La Pedrera, Las Cañas, Melo, Quebracho, Ramón Trigo, Toledo, Tres Islas y Tupambaé.Paysandú : Tambores.Rivera(Todo el departamento), Tacuarembó : Ansina, Arerungua, Balneario Iporá, Caraguata, Clara, Curtina, La Hilera, La Pedrera, Las Toscas, Paso Bonilla, Paso del Cerro, Pueblo de Arriba, Pueblo de Barro, Punta de Carretera, Sauce de Batoví, Tacuarembó y Tambores.Treinta y Tres : Isla Patrulla y Santa Clara de Olimar.</cap:areaDesc>
+      <cap:polygon>-31.076595,-56.003541 -31.094964,-55.942605 -31.064972,-55.867246 -31.014965,-55.812486 -31.007314,-55.749486 -30.864785,-55.648206 -30.863606,-55.601857 -31.041443,-55.351918 -31.268261,-55.250295 -31.498048,-54.580129 -31.944277,-54.10497 -31.941946,-53.964894 -32.104951,-53.745168 -32.453267,-53.624318 -32.474279,-53.556071 -33.088806,-54.522943 -32.890684,-55.374384 -32.279728,-56.13244 -31.748748,-56.484003 -31.148913,-56.093988 -31.076595,-56.003541</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

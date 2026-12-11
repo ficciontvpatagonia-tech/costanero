@@ -1876,10 +1876,16 @@ async function cargarViento(forzar) {
 }
 const textoCielo = c => c == null ? '' : c === 0 ? 'despejado' : c <= 2 ? 'parcialmente nublado' : c === 3 ? 'nublado' : c <= 48 ? 'niebla' : c <= 57 ? 'llovizna' : c <= 67 ? 'lluvia' : c <= 77 ? 'nieve' : c <= 82 ? 'chaparrones' : c <= 86 ? 'nieve' : c === 95 ? 'tormenta eléctrica' : 'tormenta con granizo';
 const iconoCielo = (c, hh) => { const noche = hh < 7 || hh >= 20; return c == null ? '—' : c === 0 ? (noche ? '🌙' : '☀️') : c <= 2 ? (noche ? '☁️' : '⛅') : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️'; };
-function avisosSMNHtml() { // avisos y alertas del SMN que nombran nuestra zona (CAP, CC BY 4.0; los baja el Action)
-  const av = (sit?.smn || []).filter(a => a.zona);
-  if (!av.length) return '<p class="smn-ok">✓ Sin avisos ni alertas del SMN para el Río de la Plata interior.</p>';
-  return av.map(a => `<div class="smn-aviso"><b>⚠ SMN: ${esc(a.titulo)}</b><br>${esc(a.texto)}</div>`).join('');
+// Advertencias de INUMET (Uruguay) para Colonia, San José y Montevideo, todavía vigentes (el JSON puede tener horas)
+const inumetZona = () => (sit?.inumet || []).filter(a => a.zona && (!a.hasta || new Date(a.hasta) > new Date()));
+const hhmm = iso => { const f = new Date(iso), h = f.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return f.toDateString() === new Date().toDateString() ? h : `${f.getDate()}/${f.getMonth() + 1} ${h}`; };
+const textoInumet = a => `INUMET (Uruguay): ${a.titulo} · ${a.deptos.join(', ')}${a.hasta ? ` · hasta ${hhmm(a.hasta)}` : ''}`;
+function avisosSMNHtml() { // avisos del SMN que nombran nuestra zona + advertencias INUMET (CAP; los baja el Action)
+  const av = (sit?.smn || []).filter(a => a.zona), uy = inumetZona();
+  if (!av.length && !uy.length) return '<p class="smn-ok">✓ Sin avisos del SMN ni advertencias de INUMET para el Río de la Plata interior y Colonia.</p>';
+  return av.map(a => `<div class="smn-aviso"><b>⚠ SMN: ${esc(a.titulo)}</b><br>${esc(a.texto)}</div>`).join('')
+    + uy.map(a => `<div class="smn-aviso"><b>⚠ ${esc(textoInumet(a))}</b><br>${esc(a.texto)}</div>`).join('');
 }
 function pintarTablaViento(d) {
   const h = d.hourly, idx = [];
@@ -1950,6 +1956,7 @@ function alertasDelDia() {
   }
   // 3) avisos a muy corto plazo del SMN que nombran la zona
   for (const a of (sit?.smn || [])) if (a.zona) A.push({ n: 'rojo', t: `SMN: ${a.titulo}. ${a.texto}` });
+  for (const a of inumetZona()) A.push({ n: 'rojo', t: `${textoInumet(a)}. ${a.texto}` });
   // 4) olas Canal Costanero Km 17 (pronóstico SHN de hoy)
   const ol = (sit?.radioavisos?.olas_costanero_km17 || []).find(o => o.fecha === `${dd}-${mm}-${yy.slice(2)}`);
   if (ol) { const m = Math.max(ol.manana.alt, ol.tarde.alt); if (m >= UMBRAL_OLA) A.push({ n: 'ambar', t: `Olas ${num(m, 1)} m · Costanero` }); }

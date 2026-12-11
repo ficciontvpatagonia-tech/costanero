@@ -52,6 +52,8 @@ try:
          "errores: " + (", ".join(s.get("errores") or []) or "ninguno"))
     fila("Alertas", f"SMN avisos ({len(s.get('smn') or [])}, de la zona: {sum(1 for a in s.get('smn') or [] if a.get('zona'))})",
          iso(s["smn_ok"]) if s.get("smn_ok") else None, MAX_SIT)
+    fila("Alertas", f"INUMET advertencias ({len(s.get('inumet') or [])}, de la zona: {sum(1 for a in s.get('inumet') or [] if a.get('zona'))})",
+         iso(s["inumet_ok"]) if s.get("inumet_ok") else None, MAX_SIT)
     for nom, p in (s.get("prefectura") or {}).items():
         try:
             dt = dia_ar(p["fecha"].title(), "%d/%b/%y - %H%M")
