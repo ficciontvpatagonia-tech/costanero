@@ -6,6 +6,7 @@ Fuentes oficiales:
   - SHN radioavisos Río de la Plata: pronóstico mareológico (pleamar/bajamar corregidas), olas Canal Costanero,
     novedades de balizamiento Canal Costanero
   - Prefectura Naval: alturas en Tigre, San Fernando, San Isidro, Buenos Aires (crece/baja, alerta, evacuación)
+  - SMN (Argentina) e INUMET (Uruguay: Colonia, San José, Montevideo): avisos y advertencias meteorológicas (CAP)
 
 Si una fuente falla, se conserva lo último que se tenía de esa fuente (con su fecha) y se sigue con las demás.
 """
@@ -153,6 +154,76 @@ def smn_avisos():
     return out
 
 
+INUMET_RSS = "https://www.inumet.gub.uy/reportes/riesgo/rss.xml"   # advertencias CAP (OMM) de INUMET, dominio público
+INUMET_CACHE = R / "datos" / "inumet_caps.json"   # los CAP no cambian una vez publicados: se bajan una sola vez
+ZONA_INUMET = {"colonia", "san jose", "montevideo"}
+
+
+def _sin_tildes(s):
+    import unicodedata
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower().strip()
+
+
+def departamentos_inumet(area):
+    """'Colonia(Todo el departamento), Flores : Ismael Cortinas.Rocha : Chuy.' → ['Colonia', 'Flores', 'Rocha']
+    (departamento entero con '(Todo el departamento)', o parcial con ' : localidades.')."""
+    deps = re.findall(r"([A-ZÁÉÍÓÚÑ][^.,:()]*?)\s*\(Todo el departamento\)", area)
+    deps += re.findall(r"([A-ZÁÉÍÓÚÑ][^.,:()]*?)\s*:", area)
+    out = []
+    for d in deps:
+        d = d.strip()
+        if d and d not in out: out.append(d)
+    return out
+
+
+def leer_cap_inumet(xml):
+    g = lambda t: html.unescape((re.search(rf"<cap:{t}>(.*?)</cap:{t}>", xml, re.S) or [None, ""])[1]).strip()
+    deps = []
+    for a in re.findall(r"<cap:areaDesc>(.*?)</cap:areaDesc>", xml, re.S):
+        deps += [d for d in departamentos_inumet(html.unescape(a)) if d not in deps]
+    refs = [r.split(",")[1] for r in g("references").split() if r.count(",") >= 2]   # "sender,identificador,fecha" …
+    return {"id": g("identifier"), "tipo": g("msgType"), "refs": refs, "evento": g("event") or g("headline"),
+            "texto": re.sub(r"\s+", " ", g("description")), "severidad": g("severity"), "enviado": g("sent"),
+            "desde": g("onset") or g("effective"), "hasta": g("expires"), "deptos": deps}
+
+
+def inumet_vigentes(caps, ahora):
+    """De todos los CAP del feed, los que siguen en pie: no cancelados, no reemplazados por un Update/Cancel
+    posterior (que los nombra en <references>) y sin vencer. Marca zona si toca Colonia, San José o Montevideo."""
+    caps = [c for c in caps if not c["enviado"] or datetime.datetime.fromisoformat(c["enviado"]) <= ahora]
+    reemplazados = {r for c in caps for r in c["refs"]}
+    out = []
+    for c in sorted(caps, key=lambda c: c["enviado"]):
+        if c["tipo"] == "Cancel" or c["id"] in reemplazados:
+            continue
+        try:
+            if datetime.datetime.fromisoformat(c["hasta"]) <= ahora: continue
+        except ValueError:
+            pass
+        zona = [d for d in c["deptos"] if _sin_tildes(d) in ZONA_INUMET]
+        out.append({"titulo": c["evento"], "texto": c["texto"][:400], "fecha": c["enviado"], "desde": c["desde"],
+                    "hasta": c["hasta"], "severidad": c["severidad"], "deptos": zona or c["deptos"],
+                    "zona": bool(zona), "fuente": "INUMET", "link": c["link"]})
+    return out
+
+
+def inumet_avisos():
+    """Advertencias de INUMET (Uruguay). Cada CAP se baja una vez y se guarda; el RSS dice cuáles siguen publicados."""
+    rss = bajar(INUMET_RSS)
+    links = re.findall(r"<link>(https://www\.inumet\.gub\.uy/reportes/riesgo/cap_[^<]+\.xml)</link>", rss)
+    cache = json.loads(INUMET_CACHE.read_text(encoding="utf-8")) if INUMET_CACHE.exists() else {}
+    cache = {u: c for u, c in cache.items() if u in links}   # olvidar los que salieron del feed
+    for u in links:
+        if u not in cache:
+            try:
+                cache[u] = {**leer_cap_inumet(bajar(u)), "link": u}
+            except Exception as e:
+                print("INUMET", u, e)
+    INUMET_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    INUMET_CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return inumet_vigentes(list(cache.values()), datetime.datetime.now(AR))
+
+
 PREDICCION = R / "docs" / "datos" / "prediccion.json"
 
 
@@ -251,7 +322,8 @@ def main():
         print("predicción: no se pudo,", e)
     previo = json.loads(SALIDA.read_text(encoding="utf-8")) if SALIDA.exists() else {}
     sit = {"generado": datetime.datetime.now(AR).isoformat(timespec="minutes"), "errores": []}
-    for clave, fn in (("mareografos", mareografos), ("radioavisos", radioavisos), ("prefectura", prefectura), ("smn", smn_avisos)):
+    for clave, fn in (("mareografos", mareografos), ("radioavisos", radioavisos), ("prefectura", prefectura), ("smn", smn_avisos),
+                       ("inumet", inumet_avisos)):
         try:
             sit[clave] = fn()
             sit[clave + "_ok"] = sit["generado"]

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.4</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T18:09:59-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas fuertes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T18:10:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T21:00:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas fuertes</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes.
+
+Podrán estar acompañadas por precipitaciones abundantes en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Cerro Largo : Getulio Vargas, Lago Merín, Plácido Rosas, Poblado Uruguay y Río Branco.Durazno : Aguas Buenas, Blanquillo, Las Palmas, Rossell y Rius y San Jorge.Florida : Cerro Chato y Nico Pérez.Lavalleja : 19 de Junio, Aramendía, Colón, Illescas, José Batlle y Ordoñez, José Pedro Varela, Mariscala, Pirarajá y Zapicán.Maldonado : Los Talas.Rocha : 18 de Julio, Cebollati, La Coronilla, Lascano, San Luis Al Medio y Velazquez.Salto : Fernández y Quintana.Tacuarembó : Achar, Cerro Chato, Cuchilla de Peralta, Piedra Sola y San Gregorio de Polanco.Treinta y Tres : Arrocera Zapata, Arrozal Treinta y Tres, Cerro Chato, Ejido de Treinta y Tres, General Enrique Martínez, Maria Albina, Mendizábal, Rincón, Treinta y Tres, Valentines, Vergara y Villa Sara.</cap:areaDesc>
+      <cap:polygon>-31.054744,-56.00798 -31.066874,-56.007396 -31.141102,-56.100233 -31.142196,-56.101397 -31.143462,-56.102372 -31.743297,-56.492387 -31.745012,-56.493279 -31.746866,-56.493824 -31.74879,-56.494003 -31.750713,-56.493808 -31.752562,-56.493247 -31.754269,-56.492341 -32.285248,-56.140778 -32.286461,-56.139834 -32.287514,-56.138716 -32.89847,-55.380659 -32.899673,-55.378765 -32.900423,-55.37665 -33.098545,-54.52521 -33.098801,-54.523243 -33.098663,-54.521264 -33.098138,-54.519351 -33.097245,-54.517579 -32.478146,-53.543512 -32.559816,-53.278249 -32.721712,-53.091481 -33.145868,-53.519948 -33.632039,-53.536427 -33.65663,-53.504759 -34.121044,-54.11159 -34.207403,-54.402727 -34.148325,-54.814715 -33.050258,-55.858416 -32.319781,-56.446184 -31.676907,-56.704363 -31.029551,-56.188006 -31.054744,-56.00798</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

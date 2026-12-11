@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xml-stylesheet type="text/xsl" href="rss-style.xsl" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <atom:link rel="hub" href="//alert-hub.appspot.com" />
+  <atom:link rel="self" href="https://www.inumet.gub.uy/reportes/riesgo/rss.xml" type="application/rss+xml" />
+  <title>Advertencias INUMET</title>
+  <link>https://www.inumet.gub.uy/alerta</link>
+  <description>Advertencias meteorologicas para el territorio Uruguayo</description>
+  <language>es-ES</language>
+  <copyright>public domain</copyright>
+  <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+  <image>
+    <title>Advertencias INUMET</title>
+    <url>https://www.inumet.gub.uy/themes/custom/inumet/images/logo-inumet.png</url>
+    <link>https://www.inumet.gub.uy</link>
+  </image>
+  <pubDate>Thu, 10 Dec 2026 21:03:26 -0300</pubDate>
+  <item>
+    <title>Vientos fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_18_49_31_1.xml</link>
+    <description>Cancelación de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.18.49.31.1</guid>
+    <pubDate>Thu, 10 Dec 2026 18:49:31 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos muy fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_16_56_57_2.xml</link>
+    <description>Cancelación de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.16.56.57.2</guid>
+    <pubDate>Thu, 10 Dec 2026 16:56:57 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_16_56_57_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.16.56.57.1</guid>
+    <pubDate>Thu, 10 Dec 2026 16:56:57 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_11_56_46_2.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.11.56.46.2</guid>
+    <pubDate>Thu, 10 Dec 2026 11:56:46 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos muy fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_11_56_46_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.11.56.46.1</guid>
+    <pubDate>Thu, 10 Dec 2026 11:56:46 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_08_59_25_2.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.08.59.25.2</guid>
+    <pubDate>Thu, 10 Dec 2026 08:59:25 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos muy fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_08_59_25_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.08.59.25.1</guid>
+    <pubDate>Thu, 10 Dec 2026 08:59:25 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_08_56_51_2.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.08.56.51.2</guid>
+    <pubDate>Thu, 10 Dec 2026 08:56:51 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos muy fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_08_56_51_1.xml</link>
+    <description>Advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.08.56.51.1</guid>
+    <pubDate>Thu, 10 Dec 2026 08:56:51 -0300</pubDate>
+  </item>
+  <item>
+    <title>Lluvias abundantes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_10_02_18_08_1.xml</link>
+    <description>Cancelación de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.10.02.18.08.1</guid>
+    <pubDate>Thu, 10 Dec 2026 02:18:08 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_23_19_40_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.23.19.40.1</guid>
+    <pubDate>Wed, 09 Dec 2026 23:19:40 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_23_18_29_2.xml</link>
+    <description>Cancelación de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.23.18.29.2</guid>
+    <pubDate>Wed, 09 Dec 2026 23:18:29 -0300</pubDate>
+  </item>
+  <item>
+    <title>Lluvias abundantes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_23_18_29_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.23.18.29.1</guid>
+    <pubDate>Wed, 09 Dec 2026 23:18:29 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_20_31_46_5.xml</link>
+    <description>Cancelación de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.5</guid>
+    <pubDate>Wed, 09 Dec 2026 20:31:46 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas muy fuertes y severas</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_20_31_46_4.xml</link>
+    <description>Cancelación de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.4</guid>
+    <pubDate>Wed, 09 Dec 2026 20:31:46 -0300</pubDate>
+  </item>
+  <item>
+    <title>Vientos fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_20_31_46_3.xml</link>
+    <description>Advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.3</guid>
+    <pubDate>Wed, 09 Dec 2026 20:31:46 -0300</pubDate>
+  </item>
+  <item>
+    <title>Lluvias abundantes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_20_31_46_2.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.2</guid>
+    <pubDate>Wed, 09 Dec 2026 20:31:46 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_20_31_46_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.1</guid>
+    <pubDate>Wed, 09 Dec 2026 20:31:46 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_18_09_59_4.xml</link>
+    <description>Advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.4</guid>
+    <pubDate>Wed, 09 Dec 2026 18:09:59 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_18_09_59_3.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.3</guid>
+    <pubDate>Wed, 09 Dec 2026 18:09:59 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas muy fuertes y severas</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_18_09_59_2.xml</link>
+    <description>Advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.2</guid>
+    <pubDate>Wed, 09 Dec 2026 18:09:59 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas muy fuertes y severas</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_18_09_59_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.1</guid>
+    <pubDate>Wed, 09 Dec 2026 18:09:59 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_17_04_43_2.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.17.04.43.2</guid>
+    <pubDate>Wed, 09 Dec 2026 17:04:43 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas muy fuertes y severas</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_17_04_43_1.xml</link>
+    <description>Actualización de advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.17.04.43.1</guid>
+    <pubDate>Wed, 09 Dec 2026 17:04:43 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas fuertes</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_14_54_52_2.xml</link>
+    <description>Advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.14.54.52.2</guid>
+    <pubDate>Wed, 09 Dec 2026 14:54:52 -0300</pubDate>
+  </item>
+  <item>
+    <title>Tormentas muy fuertes y severas</title>
+    <link>https://www.inumet.gub.uy/reportes/riesgo/cap_2026_12_09_14_54_52_1.xml</link>
+    <description>Advertencia meteorológica</description>
+    <author>f.pereyra@inumet.gub.uy (Francisco Pereyra)</author>
+    <category>Met</category>
+    <guid isPermaLink="false">urn:oid:2.49.0.1.858.0.2026.12.09.14.54.52.1</guid>
+    <pubDate>Wed, 09 Dec 2026 14:54:52 -0300</pubDate>
+  </item>
+</channel>
+</rss>

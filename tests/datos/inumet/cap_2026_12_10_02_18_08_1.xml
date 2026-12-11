@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.10.02.18.08.1</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-10T02:18:08-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Cancel</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.23.18.29.1,2026-12-09T23:18:29-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Lluvias abundantes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T23:20:00-03:00</cap:onset>
+    <cap:expires>2026-12-10T03:18:08-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Lluvias abundantes</cap:headline>
+    <cap:description>El área será afectada por precipitaciones abundantes, con valores entre 40 y 60 mm, pudiendo ser superados de manera puntual.
+Podrán estar acompañadas por tormentas aisladas.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Canelones(Todo el departamento), Colonia : Agraciada, Campana, Cerro Carmelo, Colonia Valdense, Colonia del Sacramento, Conchillas, El Semillero, Estanzuela, Florencio Sánchez, Gil, Juan Lacaze, La Paz, Los Pinos, Miguelete, Nueva Helvecia, Ombúes de Lavalle, Radial Conchillas, Rosario, Santa Ana y Tarariras.Durazno : Durazno, Ombúes de Oribe y Santa Bernardina.Flores(Todo el departamento), Florida : 25 de Agosto, 25 de Mayo, Alejandro Gallinal, Capilla del Sauce, Cardal, Casupa, Chamizo, Florida, Fray Marcos, Goñi, Independencia, La Cruz, Mendoza, Mendoza Chico, Reboledo, San Gabriel y Sarandí Grande.Lavalleja : Blanes Viale, Estación Solís, Gaetán, La Coronilla, Minas, San Francisco de las Sierras, Solís de Mataojo y Villa del Rosario.Maldonado : Bella Vista, Cerros Azules, Gerona, Gregorio Aznárez, Las Flores, Nueva Carrara, Pan de Azúcar, Piriápolis, Playa Grande, Playa Hermosa, Playa Verde, Pueblo Solís, Punta Colorada y Punta Negra.Montevideo(Todo el departamento), Río Negro : Los Arrayanes.San José(Todo el departamento), Soriano : Agraciada, Cardona, Chacras de Dolores, Dolores, Egaña, José Enrique Rodó, Mercedes, Palmitas, Risso, Santa Catalina y Villa Soriano.</cap:areaDesc>
+      <cap:polygon>-33.808816,-58.381203 -33.474109,-58.392016 -33.213719,-58.33518 -33.251693,-56.809342 -33.34291,-55.651742 -34.199745,-55.052416 -35.115181,-55.248255 -35.133379,-56.667731 -34.801315,-57.299862 -34.801297,-57.299897 -34.80126,-57.299968 -34.801241,-57.300004 -34.285966,-58.28858 -34.172901,-58.249055 -34.17095,-58.248461 -34.167006,-58.247434 -34.162991,-58.246732 -34.158933,-58.24636 -34.156896,-58.246257 -34.01814,-58.244883 -34.015824,-58.244968 -34.01121,-58.245351 -34.006651,-58.24616 -34.002186,-58.247387 -33.997855,-58.249023 -33.993693,-58.251053 -33.989737,-58.253459 -33.986021,-58.256221 -33.984228,-58.257689 -33.877055,-58.353986 -33.860927,-58.354507 -33.85686,-58.354974 -33.852924,-58.356098 -33.849224,-58.357849 -33.808816,-58.381203</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

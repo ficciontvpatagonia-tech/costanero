@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.17.04.43.1</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T17:04:43-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Update</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.14.54.52.1,2026-12-09T14:54:52-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas muy fuertes y severas</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Severe</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T17:00:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T20:00:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas muy fuertes y severas</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes y/o severas.
+
+Podrán estar acompañadas por precipitaciones copiosas en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Artigas : Bernabé Rivera, Diego Lamas, Javier de Viana, Paso Campamento, Sequeira y Topador.Cerro Largo : Arévalo y Esperanza.Durazno(Todo el departamento), Flores(Todo el departamento), Florida : Alejandro Gallinal, Capilla del Sauce, Cerro Chato, Goñi, La Cruz, Nico Pérez y Sarandí Grande.Lavalleja : Illescas y José Batlle y Ordoñez.Paysandú : Beisso, Guayabos, Guichón, Merinos y Tambores.Río Negro : El Ombú, General Borges, Grecco, Paso de los mellizos, Sarandí de Navarro y Villa María.Rivera(Todo el departamento), Salto : Cayetano, Cerro de Vera, Fernández, Migliaro, Quintana y Sarandí de Arapey.Soriano : Egaña, José Enrique Rodó, Risso y Santa Catalina.Tacuarembó(Todo el departamento), Treinta y Tres : Cerro Chato, Santa Clara de Olimar y Valentines.</cap:areaDesc>
+      <cap:polygon>-30.247635,-57.164191 -30.093137,-57.078145 -30.093137,-56.829579 -30.167816,-56.769927 -30.218708,-56.655343 -30.36308,-56.541531 -30.627552,-56.206792 -30.825876,-56.018994 -31.075559,-56.006978 -31.094964,-55.942605 -31.064972,-55.867246 -31.014965,-55.812486 -31.007314,-55.749486 -30.864785,-55.648206 -30.863606,-55.601857 -31.041443,-55.351918 -31.268261,-55.250295 -31.498048,-54.580129 -31.578736,-54.494209 -32.916011,-54.824103 -33.637019,-55.079535 -33.947448,-55.598639 -34.029432,-56.093024 -34.054467,-56.623114 -33.916684,-57.085913 -33.808351,-57.485541 -33.496272,-57.827491 -32.97133,-57.94422 -32.6537,-57.449836 -31.170966,-57.010382 -30.340155,-57.164191 -30.247635,-57.164191</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

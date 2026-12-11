@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.2</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T20:31:46-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Update</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.4,2026-12-09T18:09:59-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Lluvias abundantes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T20:30:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T23:30:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Lluvias abundantes</cap:headline>
+    <cap:description>El área será afectada por precipitaciones abundantes, con valores entre 40 y 60 mm, pudiendo ser superados de manera puntual.
+Podrán estar acompañadas por tormentas aisladas.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Canelones(Todo el departamento), Colonia(Todo el departamento), Durazno : Durazno, Santa Bernardina y Sarandí del Yí.Flores : Cerro Colorado, Juan José Castro, La Casilla y Trinidad.Florida : 25 de Agosto, 25 de Mayo, Alejandro Gallinal, Capilla del Sauce, Cardal, Casupa, Chamizo, Florida, Fray Marcos, Goñi, Independencia, La Cruz, Mendoza, Mendoza Chico, Reboledo, San Gabriel y Sarandí Grande.Lavalleja : Blanes Viale, Estación Solís, Gaetán, La Coronilla, Minas, San Francisco de las Sierras, Solís de Mataojo y Villa del Rosario.Maldonado : Bella Vista, Cerros Azules, Gerona, Gregorio Aznárez, Las Flores, Nueva Carrara, Pan de Azúcar, Piriápolis, Playa Grande, Playa Hermosa, Playa Verde, Pueblo Solís, Punta Colorada y Punta Negra.Montevideo(Todo el departamento), San José(Todo el departamento), Soriano : Cardona, José Enrique Rodó y Santa Catalina.</cap:areaDesc>
+      <cap:polygon>-35.158459,-56.673747 -34.823447,-57.311488 -34.82341,-57.311559 -34.299038,-58.317589 -34.296204,-58.318642 -34.164651,-58.272655 -34.160707,-58.271628 -34.156648,-58.271255 -34.017893,-58.269882 -34.013278,-58.270265 -34.008814,-58.271493 -34.004652,-58.273522 -34.000936,-58.276285 -33.886979,-58.378678 -33.861734,-58.379494 -33.33693,-56.489444 -33.318914,-55.638018 -34.194333,-55.025692 -35.139923,-55.227982 -35.158459,-56.673747</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
