@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.10.08.56.51.2</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-10T08:56:51-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Update</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.3,2026-12-09T20:31:46-03:00 contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.23.19.40.1,2026-12-09T23:19:40-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Vientos fuertes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-10T09:00:00-03:00</cap:onset>
+    <cap:expires>2026-12-10T15:00:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Vientos fuertes</cap:headline>
+    <cap:description>El área será afectada por vientos sostenidos del W y SW con velocidades entre 40-60 km/h y rachas que pueden alcanzar los 60-80 km/h y ocasionalmente superiores.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Canelones : Aguas Corrientes, Barra de Carrasco, Barros Blancos, Camino del Andaluz y Ruta 84, Canelones, Colonia Nicolich, Joaquín Suárez, Juanicó, La Paz, Las Piedras, Los Cerrillos, Paso Carrasco, Progreso, Ruta 74, San Antonio, San Bautista, San Jacinto, San Ramón, Santa Lucía, Santa Rosa, Sauce, Tala, Toledo, Villa Aeroparque, Villa Crespo y San Andrés, Villa Felicidad y Villa San José.Cerro Largo : Arachania, Arbolito, Arévalo, Barrio Hipodromo, Barrio La Vinchuca, Barrio López Benítez, Bañado de medina, Cerro de las Cuentas, Esperanza, Fraile Muerto, Getulio Vargas, La Pedrera, Lago Merín, Las Cañas, Melo, Plácido Rosas, Poblado Uruguay, Quebracho, Ramón Trigo, Río Branco, Toledo, Tres Islas y Tupambaé.Durazno : Carmen, Durazno, Las Palmas, Ombúes de Oribe, Rossell y Rius, Santa Bernardina y Sarandí del Yí.Florida(Todo el departamento), Lavalleja : 19 de Junio, Aramendía, Gaetán, Illescas, José Batlle y Ordoñez, José Pedro Varela, Pirarajá, Polanco Norte, Polanco Sur y Zapicán.Montevideo(Todo el departamento), Rocha : Cebollati.San José : Capurro, Ciudad del Plata, Juan Soler, Kiyú-Ordeig, Libertad, Mal Abrigo, Puntas de Valdez, Rafael Perazza, Rodríguez, San José de Mayo y Villa María.Treinta y Tres(Todo el departamento), </cap:areaDesc>
+      <cap:polygon>-32.008078,-53.875749 -32.104951,-53.745168 -32.453267,-53.624318 -32.559816,-53.278249 -32.721712,-53.091481 -33.145868,-53.519948 -33.365373,-53.527388 -34.01752,-55.089476 -34.018642,-55.09148 -34.653606,-55.970386 -34.654833,-55.971787 -34.656297,-55.972937 -34.657949,-55.973795 -34.659732,-55.974332 -34.661583,-55.974529 -35.368525,-55.977941 -35.242516,-56.489003 -34.862534,-57.175649 -34.55253,-57.112562 -33.349553,-56.652122 -33.036969,-56.05886 -32.667798,-55.355735 -32.008078,-53.875749</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

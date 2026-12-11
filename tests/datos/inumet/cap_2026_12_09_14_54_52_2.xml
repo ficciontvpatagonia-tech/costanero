@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.14.54.52.2</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T14:54:52-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas fuertes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T15:00:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T18:00:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas fuertes</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes.
+
+Podrán estar acompañadas por precipitaciones abundantes en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Durazno : Baygorria, Carlos Reyles, Centenario y Feliciano.Flores : Andresito.Río Negro : El Ombú, Fray Bentos, Grecco, Los Arrayanes y Nuevo Berlín.Rivera : Arroyo Blanco, Paso Hospital y Vichadero.Soriano : Mercedes.Tacuarembó : Achar, Cerro Chato, Clara, Las Toscas, Paso de los Toros, Pueblo de Barro, Punta de Carretera, Rincón del Bonete y San Gregorio de Polanco.</cap:areaDesc>
+      <cap:polygon>-31.474906,-54.647622 -31.498048,-54.580129 -31.658686,-54.409076 -32.2539,-55.089144 -33.146037,-56.385531 -33.385231,-58.398205 -33.132069,-58.342946 -33.098137,-58.231023 -33.078865,-58.175748 -33.049229,-58.128713 -32.970632,-58.112576 -32.893118,-58.1088 -32.774623,-58.113662 -32.841083,-57.362827 -32.841113,-57.361525 -32.831881,-57.141799 -32.831606,-57.139852 -32.830956,-57.137998 -32.242765,-55.87457 -32.242176,-55.873485 -31.474906,-54.647622</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
