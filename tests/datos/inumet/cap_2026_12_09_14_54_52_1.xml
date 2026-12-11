@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.14.54.52.1</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T14:54:52-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas muy fuertes y severas</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Severe</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T15:00:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T18:00:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas muy fuertes y severas</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes y/o severas.
+
+Podrán estar acompañadas por precipitaciones copiosas en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Artigas(Todo el departamento), Paysandú(Todo el departamento), Río Negro : Algorta, Bellaco, Gartental, General Borges, Menafra, Paso de los mellizos, Sarandí de Navarro, Tres Quintas, Villa María y Young.Rivera : Amarillo, Cerrillada, Cerro Pelado , Cerros de la Calera, La Puente , Lagos del Norte, Las Flores, Masoller, Minas de Corrales, Moirones, Paso Ataques y Tranqueras.Salto(Todo el departamento), Tacuarembó : Ansina, Arerungua, Balneario Iporá, Cuchilla de Peralta, Curtina, La Hilera, La Pedrera, Paso Bonilla, Paso del Cerro, Piedra Sola, Pueblo de Arriba, Sauce de Batoví, Tacuarembó y Tambores.</cap:areaDesc>
+      <cap:polygon>-30.172714,-57.634328 -30.210698,-57.562917 -30.265274,-57.562917 -30.296108,-57.518971 -30.294033,-57.281049 -30.299814,-57.205003 -30.253412,-57.167409 -30.093137,-57.078145 -30.093137,-56.829579 -30.167816,-56.769927 -30.218708,-56.655343 -30.36308,-56.541531 -30.627552,-56.206792 -30.825876,-56.018994 -31.075559,-56.006978 -31.094964,-55.942605 -31.064972,-55.867246 -31.014965,-55.812486 -31.007314,-55.749486 -30.864785,-55.648206 -30.863606,-55.601857 -31.041443,-55.351918 -31.268261,-55.250295 -31.47073,-54.659799 -32.2337,-55.878791 -32.82189,-57.142218 -32.831122,-57.361945 -32.764548,-58.114075 -32.742506,-58.11498 -32.430088,-58.178151 -32.328027,-58.09026 -31.877829,-58.157552 -31.829421,-58.066571 -31.793827,-58.051122 -31.685211,-57.991383 -31.585242,-57.965291 -31.554236,-57.98589 -31.46057,-58.075154 -31.386741,-57.972157 -31.345114,-57.978337 -31.303468,-57.955678 -31.230691,-57.903493 -31.085997,-57.867787 -31.041222,-57.855428 -30.999957,-57.862294 -30.945499,-57.90212 -30.925769,-57.808392 -30.907065,-57.799981 -30.884822,-57.79157 -30.693115,-57.796719 -30.508718,-57.87534 -30.334045,-57.628835 -30.262309,-57.604802 -30.195862,-57.643598 -30.172714,-57.634328</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

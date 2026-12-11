@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.17.04.43.2</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T17:04:43-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Update</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.14.54.52.2,2026-12-09T14:54:52-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas fuertes</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T17:00:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T20:00:00-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas fuertes</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes.
+
+Podrán estar acompañadas por precipitaciones abundantes en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Artigas : Baltasar Brum, Bella Unión, Cainsa, Colonia Palma, Coronado, Franquia, Mones Quintela, Portones de Hierro y Campodónico, Santa Rosa del Cuareim y Tomás Gomensoro.Canelones : San Ramón.Cerro Largo : Arachania, Arbolito, Barrio Hipodromo, Barrio La Vinchuca, Barrio López Benítez, Bañado de medina, Cerro de las Cuentas, Fraile Muerto, Isidoro Noblía, La Pedrera, Las Cañas, Melo, Plácido Rosas, Poblado Uruguay, Quebracho, Ramón Trigo, Toledo, Tres Islas y Tupambaé.Colonia : Florencio Sánchez.Florida : 25 de Mayo, Cardal, Casupa, Chamizo, Florida, Fray Marcos, Independencia, Mendoza, Mendoza Chico, Reboledo y San Gabriel.Lavalleja : 19 de Junio, Aramendía, Colón, Gaetán, José Pedro Varela, Mariscala, Pirarajá, Polanco Norte, Polanco Sur y Zapicán.Paysandú : Casa Blanca, Cerro Chato, Chacras de Paysandú, Chapicuy, Colonia Nuevo Paysandú, Constancia, Esperanza, Gallinal, Lorenzo Geyres, Orgoroso, Paysandú, Piedras Coloradas, Porvenir, Quebracho y Termas de Guaviyú.Río Negro : Bellaco, Fray Bentos, Gartental, Los Arrayanes, Menafra, Nuevo Berlín, Tres Quintas y Young.Rocha : Lascano.Salto : Albisu, Arapey, Belén, Biassini, Campo de Todos, Colonia 18 de Julio, Colonia Itapebí, Constitución, Garibaldi, Itapebí, Lluveras, Puntas de Valentín, Rincón de Valentín, Salto, San Antonio, Saucedo, Termas del Arapey y Termas del Daymán.San José : Mal Abrigo.Soriano : Cardona, Mercedes y Palmitas.Treinta y Tres : Ejido de Treinta y Tres, Isla Patrulla, Maria Albina, Mendizábal, Rincón, Treinta y Tres, Vergara y Villa Sara.</cap:areaDesc>
+      <cap:polygon>-30.172714,-57.634328 -30.210698,-57.562917 -30.265274,-57.562917 -30.296108,-57.518971 -30.294033,-57.281049 -30.299814,-57.205003 -30.261784,-57.174191 -30.340155,-57.174191 -30.341976,-57.174024 -31.170426,-57.020652 -32.647296,-57.458367 -32.962917,-57.949626 -32.964164,-57.951195 -32.964173,-57.951203 -32.96418,-57.951211 -32.964687,-57.951635 -32.9657,-57.952485 -32.96572,-57.952496 -32.965737,-57.95251 -32.966428,-57.95288 -32.967462,-57.953442 -32.967494,-57.953452 -32.967524,-57.953468 -32.96832,-57.953704 -32.969379,-57.954028 -32.969424,-57.954033 -32.969467,-57.954045 -32.970316,-57.954118 -32.971375,-57.95422 -32.971431,-57.954214 -32.971487,-57.954219 -32.972342,-57.954118 -32.973369,-57.95401 -32.973434,-57.95399 -32.9735,-57.953982 -33.498442,-57.837252 -33.500376,-57.83661 -33.502139,-57.835589 -33.503658,-57.834232 -33.815737,-57.492282 -33.817116,-57.490355 -33.818002,-57.488158 -33.926303,-57.088649 -34.064051,-56.625968 -34.064394,-56.624322 -34.064456,-56.622643 -34.039421,-56.092552 -34.039297,-56.091388 -33.957314,-55.597003 -33.956836,-55.595195 -33.956031,-55.593507 -33.645601,-55.074403 -33.644591,-55.073003 -33.643355,-55.071798 -33.64193,-55.070824 -33.640358,-55.070109 -32.91935,-54.814677 -32.918406,-54.814394 -31.58659,-54.485846 -31.944277,-54.10497 -31.941946,-53.964894 -32.104951,-53.745168 -32.453267,-53.624318 -32.494989,-53.488806 -33.519261,-54.016608 -34.071619,-54.681281 -34.255701,-55.524482 -34.356662,-55.858191 -34.339655,-56.312751 -34.248891,-56.793402 -34.130751,-57.285041 -33.912212,-57.817878 -33.281889,-58.375648 -33.132069,-58.342946 -33.098137,-58.231023 -33.078865,-58.175748 -33.049229,-58.128713 -32.970632,-58.112576 -32.893118,-58.1088 -32.742506,-58.11498 -32.430088,-58.178151 -32.328027,-58.09026 -31.877829,-58.157552 -31.829421,-58.066571 -31.793827,-58.051122 -31.685211,-57.991383 -31.585242,-57.965291 -31.554236,-57.98589 -31.46057,-58.075154 -31.386741,-57.972157 -31.345114,-57.978337 -31.303468,-57.955678 -31.230691,-57.903493 -31.085997,-57.867787 -31.041222,-57.855428 -30.999957,-57.862294 -30.945499,-57.90212 -30.925769,-57.808392 -30.907065,-57.799981 -30.884822,-57.79157 -30.693115,-57.796719 -30.508718,-57.87534 -30.334045,-57.628835 -30.262309,-57.604802 -30.195862,-57.643598 -30.172714,-57.634328</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>

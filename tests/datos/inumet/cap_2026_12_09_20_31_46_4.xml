@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="cap-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.858.0.2026.12.09.20.31.46.4</cap:identifier>
+  <cap:sender>contacto@inumet.gub.uy</cap:sender>
+  <cap:sent>2026-12-09T20:31:46-03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Cancel</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>contacto@inumet.gub.uy,urn:oid:2.49.0.1.858.0.2026.12.09.18.09.59.1,2026-12-09T18:09:59-03:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Tormentas muy fuertes y severas</cap:event>
+    <cap:responseType>None</cap:responseType>
+    <cap:urgency>Future</cap:urgency>
+    <cap:severity>Severe</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:onset>2026-12-09T18:10:00-03:00</cap:onset>
+    <cap:expires>2026-12-09T21:31:46-03:00</cap:expires>
+    <cap:senderName>Instituto Uruguayo de Meteorología</cap:senderName>
+    <cap:headline>Tormentas muy fuertes y severas</cap:headline>
+    <cap:description>El área será afectada por tormentas puntualmente fuertes y/o severas.
+
+Podrán estar acompañadas por precipitaciones copiosas en cortos períodos, granizo, rachas de vientos muy fuertes e intensa actividad eléctrica.</cap:description>
+    <cap:web>https://www.inumet.gub.uy</cap:web>
+    <cap:area>
+      <cap:areaDesc>Colonia(Todo el departamento), Flores : Cerro Colorado, La Casilla y Trinidad.San José : Ecilda Paullier, Juan Soler, Mal Abrigo, Rafael Perazza, San José de Mayo y Villa María.Soriano : Agraciada, Cardona, Chacras de Dolores, Dolores, Egaña, José Enrique Rodó, Palmitas, Risso, Santa Catalina y Villa Soriano.</cap:areaDesc>
+      <cap:polygon>-34.744149,-56.785018 -34.501162,-57.200368 -34.532845,-57.859548 -34.156401,-58.296254 -34.017645,-58.294881 -33.896903,-58.403371 -33.471812,-58.417104 -33.280285,-58.375298 -33.247901,-57.571649 -33.660378,-56.538935 -34.298093,-56.593866 -34.744149,-56.785018</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
