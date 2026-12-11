@@ -1,9 +1,11 @@
 name: Actualizar situación del río
 # GitHub corre los "schedule" cuando puede: con cron cada 30 min llegaban ~2 corridas por día (dic-2026) y los avisos
 # del SMN quedaban 10-15 h viejos. Pedido de Marto (10/12): preciso de 7 a 19 (hora AR), de noche puede espaciarse.
-# - De día: cada corrida se queda actualizando cada 20 min (no apurar al SHN) hasta ~5 h 40 o hasta las 19:30.
-#   El cron horario solo engancha la siguiente: concurrency deja UNA en espera, que arranca apenas termina la anterior.
-# - De noche (19:30–6:30): una sola pasada por corrida (cron a las 22, 1 y 4 AR).
+# 11/12: ni el cron horario llegaba (0 corridas entre 23:42 y 11 h) → CADENA: cada corrida dura ~5 h 40 y al terminar
+#   lanza ella misma la siguiente (workflow_dispatch con GITHUB_TOKEN sí está permitido). El cron queda de respaldo
+#   por si la cadena se corta; concurrency deja UNA en espera, así nunca hay dos actualizando a la vez.
+# - De día (6:30–19:30 AR): una vuelta cada 20 min (no apurar al SHN). De noche: cada 90 min.
+# - Para frenar la cadena: cancelar la corrida en GitHub (cancelada no lanza la siguiente).
 on:
   schedule:
     - cron: "17 9-22 * * *"     # 6:17 a 19:17 AR, cada hora (engancha el bucle de día)
@@ -11,6 +13,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write     # para que cada corrida lance la siguiente (cadena)
   issues: write      # vigilante: abre un issue (llega por mail) si una fuente deja de andar
 concurrency:
   group: actualizar
@@ -24,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Actualizar (de día cada 20 min; de noche una pasada)
+      - name: Actualizar (de día cada 20 min; de noche cada 90 min)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -44,7 +47,12 @@ jobs:
             git add -A docs/datos datos
             git diff --cached --quiet || { git commit -q -m "Datos del río $(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')"; git push -q || { git pull -q --rebase origin main && git push -q; } || echo "push falló; reintento en la próxima vuelta"; }
             hm=$(TZ=America/Argentina/Buenos_Aires date +%H%M)
-            [ "$hm" -lt 0630 ] || [ "$hm" -ge 1930 ] && break          # de noche: una sola pasada
-            [ $(( $(date +%s) + 20*60 )) -ge $fin ] && break
-            sleep 1200
+            if [ "$hm" -lt 0630 ] || [ "$hm" -ge 1930 ]; then espera=5400; else espera=1200; fi
+            [ $(( $(date +%s) + espera )) -ge $fin ] && break
+            sleep $espera
           done
+      - name: Lanzar la corrida siguiente (cadena)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run actualizar.yml --ref main -R "$GITHUB_REPOSITORY" || echo "no se pudo encadenar; queda el cron de respaldo"
