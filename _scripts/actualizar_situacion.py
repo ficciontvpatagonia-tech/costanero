@@ -126,9 +126,46 @@ def prefectura():
     return out
 
 
-ZONAS_SMN = ("CAPITAL FEDERAL", "CIUDAD AUTONOMA", "CIUDAD AUTÓNOMA", "CABA", "SAN ISIDRO", "TIGRE", "SAN FERNANDO",
-             "VICENTE LOPEZ", "VICENTE LÓPEZ", "ESCOBAR", "CAMPANA", "ZARATE", "ZÁRATE", "DELTA", "ISLAS", "RIO DE LA PLATA",
-             "RÍO DE LA PLATA", "AVELLANEDA", "QUILMES", "AMBA", "CONURBANO", "GRAN BUENOS AIRES")
+import unicodedata
+
+
+def _norm(s):
+    """minúsculas, sin tildes ni puntos, espacios simples: 'Vicente López' → 'vicente lopez'."""
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"\s+", " ", re.sub(r"[.]", " ", s)).strip()
+
+
+# Zona del cartel "Hoy": el aviso tiene que nombrar el PAR provincia + partido (no nombres sueltos: Santiago del Estero
+# tiene "Avellaneda", Catamarca y Chaco tienen "San Fernando"). None = la provincia entera.
+CABA = {"ciudad autonoma de buenos aires", "ciudad de buenos aires", "capital federal", "caba", "c a b a"}
+ZONA_SMN = {
+    **{p: None for p in CABA},
+    "buenos aires": {"tigre", "san fernando", "san isidro", "vicente lopez", "vte lopez", "v lopez", "escobar",
+                     "belen de escobar", "campana", "zarate", "avellaneda", "quilmes"},
+    "entre rios": {"islas del ibicuy", "islas de ibicuy", "ibicuy"},
+}
+
+
+def lugares_smn(texto):
+    """'SANTIAGO DEL ESTERO: Avellaneda - Banda.FORMOSA: Patino.' → [('santiago del estero', ['avellaneda', 'banda']), ...]
+    La provincia va en MAYÚSCULAS seguida de ':'; los partidos separados por ' - '."""
+    partes = re.split(r"([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ .]{2,}[A-ZÁÉÍÓÚÑÜ.]):", texto)
+    out = []
+    for prov, lista in zip(partes[1::2], partes[2::2]):
+        partidos = [_norm(x).rstrip() for x in lista.strip().rstrip(".").split(" - ")]
+        out.append((_norm(prov), [x for x in partidos if x]))
+    return out
+
+
+def en_zona_smn(texto):
+    """True si el aviso nombra (provincia, partido) de nuestra zona; la CABA cuenta entera aunque no liste barrios."""
+    for prov, partidos in lugares_smn(texto):
+        if prov not in ZONA_SMN:
+            continue
+        validos = ZONA_SMN[prov]
+        if validos is None or any(p in validos for p in partidos):
+            return True
+    return False
 
 
 def smn_avisos():
@@ -145,11 +182,12 @@ def smn_avisos():
         titulo, desc = g("title"), re.sub(r"<[^>]+>", " ", g("description"))
         if "NO SE HAN EMITIDO" in desc.upper():
             continue
-        texto = (titulo + " " + desc).upper()
         if (titulo, desc) in vistos: continue
         vistos.add((titulo, desc))
         out.append({"titulo": titulo, "texto": re.sub(r"\s+", " ", desc).strip()[:400], "fecha": g("pubDate"),
-                    "link": g("link"), "zona": any(z in texto for z in ZONAS_SMN)})
+                    "link": g("link"), "zona": en_zona_smn(desc)})
+        if not lugares_smn(desc):
+            print("SMN: aviso sin lista PROVINCIA: partidos, no se puede ubicar →", titulo[:80])
     return out
 
 
