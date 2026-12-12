@@ -1,15 +1,11 @@
 {
- "revisado": "2026-12-12T07:59-03:00",
+ "revisado": "2026-12-12T08:20-03:00",
  "claves": [
-  "⚠️ Alertas · INUMET advertencias (0, de la zona: 0)",
-  "⚠️ Alertas · SMN avisos (0, de la zona: 0)",
-  "⚠️ Marea · Medida BSAS Buenos Aires: 0.87 m",
-  "⚠️ Marea · Medida SFER San Fernando: 0.93 m",
+  "⚠️ Marea · INA (en vivo) Buenos Aires: 1.006 m",
+  "⚠️ Marea · Medida BSAS Buenos Aires: 1.01 m",
   "⚠️ Marea · Prefectura Buenos Aires: 0.35 m",
   "⚠️ Marea · Prefectura San Fernando: 0.4 m",
   "⚠️ Marea · Prefectura San Isidro: 0.6 m",
-  "⚠️ Marea · Prefectura Tigre: 0.6 m",
-  "⚠️ Marea · SHN radioavisos (pronóstico)",
-  "⚠️ Programa automático · situacion.json (GitHub Action)"
+  "⚠️ Marea · Prefectura Tigre: 0.6 m"
  ]
 }
