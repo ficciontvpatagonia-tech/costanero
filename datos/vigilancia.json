@@ -1,13 +1,11 @@
 {
- "revisado": "2026-12-12T21:10-03:00",
+ "revisado": "2026-12-12T22:42-03:00",
  "claves": [
-  "⚠️ Marea · INA (en vivo) Buenos Aires: 1.407 m",
-  "⚠️ Marea · Medida BSAS Buenos Aires: 1.15 m",
-  "⚠️ Marea · Medida SFER San Fernando: 1.04 m",
+  "⚠️ Marea · Medida BSAS Buenos Aires: 1.41 m",
+  "⚠️ Marea · Medida SFER San Fernando: 1.42 m",
   "⚠️ Marea · Prefectura Buenos Aires: 0.35 m",
   "⚠️ Marea · Prefectura San Fernando: 0.4 m",
   "⚠️ Marea · Prefectura San Isidro: 0.6 m",
-  "⚠️ Marea · Prefectura Tigre: 0.6 m",
-  "❌ Viento/tiempo · Open-Meteo"
+  "⚠️ Marea · Prefectura Tigre: 0.6 m"
  ]
 }
