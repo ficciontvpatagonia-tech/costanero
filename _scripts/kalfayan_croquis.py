@@ -60,7 +60,7 @@ for _ in range(10):
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1): m = np.minimum(m, np.roll(np.roll(G, dy, 0), dx, 1))
     cuenta = sum((np.roll(np.roll(~h, dy, 0), dx, 1)).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
-    g = np.where(h & hueco & (cuenta >= 3) & (m < 999), m, g)
+    g = np.where(h & ((hueco & (cuenta >= 3)) | (cuenta >= 7)) & (m < 999), m, g)  # íconos, o agujeros sueltos dentro del agua
 # conservador: mínimo de cada celda con sus vecinas (el dibujo tiene ±40 m)
 G = np.where(g == -128, 999, g); m = G.copy()
 for dy in (-1, 0, 1):

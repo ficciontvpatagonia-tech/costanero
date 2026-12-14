@@ -50,6 +50,15 @@ for r in range(1, rows - 1):
         vec = [val(qq[(r + dr) * cols + c + dc]) for dr in (-1, 0, 1) for dc in (-1, 0, 1) if (dr or dc)]
         vec = [v for v in vec if v != -128]
         if len(vec) >= 5: q[r * cols + c] = min(vec) & 0xff
+# motas de 1 celda (puntos/rótulos del PDF leídos como otra banda): si TODAS las vecinas están por encima, toma la menor de ellas
+for _ in range(2):
+    qq = bytes(q)
+    for r in range(1, rows - 1):
+        for c in range(1, cols - 1):
+            v0 = val(qq[r * cols + c])
+            vec = [val(qq[(r + dr) * cols + c + dc]) for dr in (-1, 0, 1) for dc in (-1, 0, 1) if (dr or dc)]
+            vec = [v for v in vec if v != -128]
+            if len(vec) >= 6 and (v0 == -128 or all(v > v0 for v in vec)): q[r * cols + c] = min(vec) & 0xff
 out = {'ref': 'kalfayan', 'anio': '2025', 'w': (x0 - 0.5) * DLON, 'e': (x1 + 0.5) * DLON, 's': (y0 - 0.5) * DLAT, 'n': (y1 + 0.5) * DLAT, 'cols': cols, 'rows': rows,
        'unidad': 'decimetros al cero hidro San Isidro (≈ cero nuevo UNEN), -128 sin dato',
        'fuente': 'Relevamiento batimétrico aguaje Rivademar · Cap. Alejandro Kalfayan · 12/9/2025 · publicado con autorización',
