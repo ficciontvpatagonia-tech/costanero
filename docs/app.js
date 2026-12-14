@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.46.2';
+const VERSION = '1.46.3';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -870,8 +870,8 @@ const CapaSond = L.GridLayer.extend({
   },
 });
 nuevoPanel('sondajes', 250);
-const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 13, updateWhenZooming: false, keepBuffer: 1 });
-let verSond = leer('verSond2', true); // clave nueva 14/12: los números vuelven a verse aunque antes se hubieran ocultado if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
+const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 15 /* 14/12: solo de cerca, para no cargar el sistema (Marto) */, updateWhenZooming: false, keepBuffer: 1 });
+let verSond = leer('verSond2', true); /* clave nueva 14/12: los números vuelven a verse aunque antes se hubieran ocultado */ if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
 traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
 // Profundidades del relevamiento de Kalfayan (mínimo de cada bloque de ~40 m, al cero de la carta), en color propio
 function sondasKalfayan(p) {
@@ -898,6 +898,7 @@ function pintarSondajes(g, c, N, x0, y0) {
     if (darsenas.length && enDarsena(la, lo)) continue;
     if (canales.length && enCanal(lo, la)) continue; // sondaje viejo dentro de un canal balizado
     if (!k && profs.some(p => p.ref === 'kalfayan' && profEn(p, la, lo) !== null)) continue; // ahí manda el relevamiento de Kalfayan
+    if (k && c.z < 16) continue; // los de Kalfayan, todavía más de cerca
     if (k) { if (puestos.some(([a, b]) => Math.abs(a - px) < SEP && Math.abs(b - py) < SEP * 0.7)) continue; puestos.push([px, py]); }
     g.fillStyle = k ? (dia ? '#9a3b00' : '#ffb070') : (dia ? '#123247' : '#dcedf8');
     const ent = String(Math.floor(z + 1e-6)), dec = String(Math.round((z - Math.floor(z + 1e-6)) * 10) % 10);
