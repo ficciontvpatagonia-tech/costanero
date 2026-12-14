@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.45.2';
+const VERSION = '1.46.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -256,7 +256,7 @@ function errorCuenta(e) {
 /* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
    en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
    Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
-const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json']);
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json', 'kalfayan_rivademar.json']);
 async function traer(url, opc) {
   const n = String(url).replace(/^datos\//, '');
   if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
@@ -385,9 +385,9 @@ const PALETAS = {
   // src/chart/s52-colours.ts: DAY y DUSK). Agua en bandas por profundidad de carta + isobatas cada 1 m (pedido de Marto 30/11).
   carta: {
     dia:   { agua: '#82CAFF', profunda: '#C9EDFE', seca: '#58AF9C', tierra: '#BFBE8F', borde: '#4C5B63', grilla: '#c2188f', grad: [[97, 183, 255], [201, 237, 254]],
-             bandas: { vs: [97, 183, 255], ms: [130, 202, 255], md: [167, 217, 251], dw: [201, 237, 254], cn: [118, 140, 151], sc: [76, 91, 99] } },
+             bandas: { vs: [72, 160, 238], ms: [122, 196, 250], md: [178, 223, 250], dw: [226, 245, 255], cn: [58, 82, 98], sc: [30, 40, 48] } }, // 14/12: más contraste entre bandas e isobatas más oscuras (Marto)
     noche: { agua: '#1D3246', profunda: '#0F1B21', seca: '#234C44', tierra: '#40402E', borde: '#6B7F89', grilla: '#e05bb7', grad: [[30, 65, 101], [15, 27, 33]],
-             bandas: { vs: [30, 65, 101], ms: [29, 50, 70], md: [15, 27, 33], dw: [4, 8, 10], cn: [76, 91, 99], sc: [140, 165, 178] } } },
+             bandas: { vs: [36, 78, 120], ms: [28, 54, 78], md: [15, 30, 40], dw: [4, 8, 10], cn: [110, 130, 142], sc: [170, 195, 208] } } },
   clasica: {
     dia:   { agua: '#7cc6ec', profunda: '#eef7fc', seca: '#a8d08d', tierra: '#f2df6b', borde: '#00000040', grilla: '#c2188f', grad: [[86, 172, 226], [246, 251, 255]] },
     noche: { agua: '#1d4f6e', profunda: '#2f6b8d', seca: '#3f5a33', tierra: '#4d4726', borde: '#ffffff30', grilla: '#e05bb7', grad: [[18, 58, 92], [52, 110, 140]] } },
@@ -673,8 +673,11 @@ function profCarta(lat, lon) { for (const p of profs) { const z = profEn(p, lat,
 function aguaEn(lat, lon) {
   if (enDarsena(lat, lon)) return null;
   let z = null, h = 0, fuente = 'carta';
-  for (const p of profs) { const v = profEn(p, lat, lon); if (v !== null) { z = v; h = alturaDe(p, lat); break; } }
+  let kal = null;
+  for (const p of profs) { const v = profEn(p, lat, lon); if (v !== null) { z = v; h = alturaDe(p, lat); if (p.ref === 'kalfayan') kal = p; break; } }
   if (z === null) return null;
+  const abajo0 = v => Math.floor(v * 10 + 1e-9) / 10;
+  if (kal) return { carta: abajo0(z), rio: Math.round(h * 10) / 10, agua: abajo0(z + h), quilla: abajo0(z + h - (parseFloat(calado.value) || 0)), fuente: 'Kalfayan ' + (kal.anio || '') };
   const c = enCanal(lon, lat); if (c && z < c.min + DIF_PRS) { z = c.min + DIF_PRS; fuente = 'UNEN'; }
   if (corredor && lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && z < DETERMINANTE + DIF_PRS && enCorredor(lon, lat)) { z = DETERMINANTE + DIF_PRS; fuente = 'UNEN'; }
   const abajo = v => Math.floor(v * 10 + 1e-9) / 10;
@@ -796,7 +799,7 @@ function pintarTile(cv, c) {
   for (let jj = 0; jj < T2; jj++) {
     for (let ii = 0; ii < T2; ii++) {
       const i = ii - 1, j = jj - 1, adentro = i >= 0 && j >= 0 && i < TILE && j < TILE;
-      let z = null, zs = null, hh = 0, wTop = 1, solo = true;
+      let z = null, zs = null, hh = 0, wTop = 1, solo = true, kal = false;
       for (const { p, fx, fy, h, bx, by } of pre) { // bilineal con pesos renormalizados (igual que profEn); la de más prioridad manda
         const X = fx[ii], Y = fy[jj], xi = Math.floor(X), yi = Math.floor(Y);
         if (xi < 0 || yi < 0 || xi + 1 >= p.cols || yi + 1 >= p.rows) continue;
@@ -807,14 +810,14 @@ function pintarTile(cv, c) {
         if (peso < 0.5) continue;
         const zi = suma / peso / 10, zsi = pesS > 0.5 ? sumS / pesS / 10 : zi;
         if (z === null) { // la de más prioridad; cerca de su borde se funde con la siguiente (FUNDIDO grados): sin cajas a la vista
-          z = zi; zs = zsi; hh = h[jj]; wTop = Math.min(Math.max(Math.min(bx[ii], by[jj]) / FUNDIDO, 0), 1);
+          z = zi; zs = zsi; hh = h[jj]; kal = p.ref === 'kalfayan'; wTop = kal ? 1 : Math.min(Math.max(Math.min(bx[ii], by[jj]) / FUNDIDO, 0), 1);
           if (wTop >= 1 || !p.fundir) break;
         } else { z = wTop * z + (1 - wTop) * zi; zs = wTop * zs + (1 - wTop) * zsi; hh = wTop * hh + (1 - wTop) * h[jj]; solo = false; break; }
       }
       if (z === null || (adentro && masc && masc[(j * TILE + i) * 4 + 3] > 127)) continue;
-      if (canT.length) { const lon = lonDe(x0 + i + 0.5), lat = latDe(y0 + j + 0.5);
+      if (canT.length && !kal) { const lon = lonDe(x0 + i + 0.5), lat = latDe(y0 + j + 0.5);
         for (const c of canT) if (z < c.min + DIF_PRS && lon >= c.w && lon <= c.e && lat >= c.s && lat <= c.n && dentroAnillo(lon, lat, c.r)) zs = z = c.min + DIF_PRS; }
-      if (tocaCorredor && z < DETERMINANTE + DIF_PRS) { // UNEN ya está al cero nuevo; la grilla (H-118) al viejo
+      if (tocaCorredor && !kal && z < DETERMINANTE + DIF_PRS) { // UNEN ya está al cero nuevo; la grilla (H-118) al viejo
         const lat = latDe(y0 + j + 0.5), lon = lonDe(x0 + i + 0.5);
         if (lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && enCorredor(lon, lat)) zs = z = DETERMINANTE + DIF_PRS;
       }
@@ -823,7 +826,7 @@ function pintarTile(cv, c) {
   }
   const carta = paleta === 'carta', BD = carta ? PALETA[modo()].bandas : null;
   const banda = z => z < BANDAS[0] ? 0 : z < BANDAS[1] ? 1 : z < BANDAS[2] ? 2 : 3;
-  const iso = z => Math.floor(z); // isobatas cada 1 m (al cero de la carta)
+  const iso = z => z < 2 ? Math.floor(z * 2) / 2 : Math.floor(z); // isobatas cada 0,5 m hasta 2 m y cada 1 m más abajo (al cero de la carta)
   for (let j = 0; j < TILE; j++) {
     for (let i = 0; i < TILE; i++) {
       const c0 = (j + 1) * T2 + (i + 1), z = Z[c0], zo = ZO[c0];
@@ -833,7 +836,7 @@ function pintarTile(cv, c) {
       if (carta && zo > -0.05) { // estilo S-52: bandas planas por profundidad de carta (grilla suavizada)
         const cB = [BD.vs, BD.ms, BD.md, BD.dw][banda(z)]; r = cB[0]; gg = cB[1]; bb = cB[2]; al = wTop < 1 ? 255 * wTop : 255;
         // isobata: el píxel de al lado (derecha o abajo) cae en otro metro
-        if (z >= 0.5) for (const v of [Z[c0 + 1], Z[c0 + T2], Z[c0 - 1], Z[c0 - T2]]) if (v === v && v > -0.05 && iso(v) !== iso(z) && iso(z) >= iso(v)) { r = BD.cn[0]; gg = BD.cn[1]; bb = BD.cn[2]; break; }
+        if (z >= 0.5) for (const v of [Z[c0 + 1], Z[c0 + T2], Z[c0 - 1], Z[c0 - T2]]) if (v === v && v > -0.05 && iso(v) !== iso(z)) { r = BD.cn[0]; gg = BD.cn[1]; bb = BD.cn[2]; break; } // ambos lados: línea de 2 px
       } else if (zo > -0.05 && !min) { // degradé tipo plotter: azul donde hay poca agua → blanco donde sobra
         const t = Math.min(Math.max((dA - umbral) / 3, 0), 1);
         r = A[0][0] + (A[1][0] - A[0][0]) * t; gg = A[0][1] + (A[1][1] - A[0][1]) * t; bb = A[0][2] + (A[1][2] - A[0][2]) * t;
@@ -868,19 +871,32 @@ const CapaSond = L.GridLayer.extend({
 });
 nuevoPanel('sondajes', 250);
 const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 13, updateWhenZooming: false, keepBuffer: 1 });
-let verSond = leer('verSond', false); if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto ocultas
-traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma]; capaSond.redraw(); }).catch(() => {});
+let verSond = leer('verSond', true); if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
+traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
+// Profundidades del relevamiento de Kalfayan (mínimo de cada bloque de ~40 m, al cero de la carta), en color propio
+function sondasKalfayan(p) {
+  const B = 8, out = [];
+  for (let r0 = 0; r0 < p.rows; r0 += B) for (let c0 = 0; c0 < p.cols; c0 += B) {
+    let m = 999, mr = 0, mc = 0;
+    for (let r = r0; r < Math.min(r0 + B, p.rows); r++) for (let c = c0; c < Math.min(c0 + B, p.cols); c++) { const v = p.q[r * p.cols + c]; if (v !== -128 && v < m) { m = v; mr = r; mc = c; } }
+    if (m === 999 || m < 0) continue;
+    out.push([p.n - (mr + 0.5) * (p.n - p.s) / p.rows, p.w + (mc + 0.5) * (p.e - p.w) / p.cols, m / 10, 'k']);
+  }
+  sondajes = [...sondajes.filter(x => !x[3]), ...out]; capaSond.redraw();
+}
 function pintarSondajes(g, c, N, x0, y0) {
   if (!sondajes.length) return;
   const dia = modo() === 'dia', T1 = c.z >= 15 ? 14 : 12.5, T2 = Math.round(T1 * 0.72), M = 26;
   g.save(); g.lineJoin = 'round'; g.lineWidth = 3;
   g.strokeStyle = dia ? 'rgba(255,255,255,.8)' : 'rgba(8,32,48,.85)'; g.fillStyle = dia ? '#123247' : '#dcedf8';
-  for (const [la, lo, z] of sondajes) {
+  for (const [la, lo, z, k] of sondajes) {
     const px = (lo + 180) / 360 * N - x0; if (px < -M || px > TILE + M) continue;
     const py = (1 - Math.log(Math.tan(Math.PI / 4 + rad(la) / 2)) / Math.PI) / 2 * N - y0; if (py < -M || py > TILE + M) continue;
     if (corredor && la > -34.475 && la < -34.445 && lo > -58.505 && lo < -58.465 && enCorredor(lo, la)) continue;
     if (darsenas.length && enDarsena(la, lo)) continue;
     if (canales.length && enCanal(lo, la)) continue; // sondaje viejo dentro de un canal balizado
+    if (!k && profs.some(p => p.ref === 'kalfayan' && profEn(p, la, lo) !== null)) continue; // ahí manda el relevamiento de Kalfayan
+    g.fillStyle = k ? (dia ? '#9a3b00' : '#ffb070') : (dia ? '#123247' : '#dcedf8');
     const ent = String(Math.floor(z + 1e-6)), dec = String(Math.round((z - Math.floor(z + 1e-6)) * 10) % 10);
     g.font = `italic 600 ${T1}px Barlow, sans-serif`;
     g.textAlign = 'right'; g.strokeText(ent, px + 1, py + T1 * 0.35); g.fillText(ent, px + 1, py + T1 * 0.35);
@@ -920,10 +936,15 @@ function suavizarGrilla(q, C, R) {
 function cargarGrilla(url, prio = 2, fundir = false) {
   return traer(url).then(r => r.json()).then(d => {
     const bin = atob(d.b64), q = new Int8Array(bin.length); for (let i = 0; i < bin.length; i++) q[i] = (bin.charCodeAt(i) << 24) >> 24;
-    const p = { ref: 'shn', prio, fundir, ...d, q, qs: suavizarGrilla(q, d.cols, d.rows) }; profs.push(p); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
+    if (d.ref === 'kalfayan') for (let i = 0; i < q.length; i++) if (q[i] !== -128) q[i] += Math.floor(DIF_PRS * 10); // su cero ≈ cero nuevo → al de la carta
+    const p = { ref: 'shn', prio, fundir, ...d, q, qs: d.ref === 'kalfayan' ? null : suavizarGrilla(q, d.cols, d.rows) }; profs.push(p);
+    if (d.ref === 'kalfayan' && typeof sondasKalfayan === 'function') setTimeout(() => sondasKalfayan(p), 0); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
   }).catch(() => {});
 }
 cargarGrilla('datos/profundidad.json', 2, true);
+/* Relevamientos del Cap. Alejandro Kalfayan (autorizados 14/12/2026): máxima prioridad y SIN mezclar con nada
+   (ni corredor/canales UNEN, ni sondajes viejos, ni sondas de navegantes). Datos protegidos: solo con sesión. */
+cargarGrilla('datos/kalfayan_rivademar.json', 10, false);
 /* Zonas extra: se bajan recién cuando el mapa se acerca a ellas (la app no se pone pesada) */
 const ZONAS = [{ id: 'colonia', caja: [[-34.539, -57.962], [-34.411, -57.720]], carta: 'datos/carta_colonia.geojson', grilla: 'datos/profundidad_colonia.json', prio: 3, fundir: true },
   { id: 'costa_uy', caja: [[-34.60, -58.20], [-34.05, -57.66]], carta: 'datos/costa_uy.geojson' },
