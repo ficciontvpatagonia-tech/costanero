@@ -2,7 +2,8 @@
 """Corrige la grilla de la carta H-118 con las sondas de ecosonda de Marto (batimetria/ecosonda.json).
 
 Entrada: datos/profundidad_carta.json (la carta sola, de crear_grilla.py) + batimetria/ecosonda.json (sondas_ecosonda.py)
-Salida:  docs/datos/profundidad.json (la que usa la app: colores, rayado "no pasás", agua)
+⚠ Marto 14/12: las sondas de usuarios son SOLO CONTROL; NO modifican la batimetría. Si hay discrepancias fuertes se evalúan a mano.
+Salida:  _privado/control_sondas_grilla.json (grilla de prueba, solo para comparar; NUNCA va a la app)
 
 Reglas (Marto 14/12/2026: "el error de olas y escora es mínimo; 50 cm o más es algo a corregir"):
   · sondas a menos de JUNTAR m entre sí = un solo lugar → manda la MÁS BAJA (no se promedia: el promedio esconde el bajo)
@@ -93,7 +94,7 @@ nq = np.where(np.isnan(nueva), -128, np.clip(np.round(nueva * 10), -127, 127)).a
 out = {k: v for k, v in base.items() if k != 'b64'}
 out['fuente'] = base['fuente'] + f' + {len(lugares)} sondas de ecosonda (M. Subirá, al {hoy:%d/%m/%Y})'
 out['b64'] = base64.b64encode(nq.tobytes()).decode()
-(R / 'docs/datos/profundidad.json').write_text(json.dumps(out), encoding='utf-8')
+(R / '_privado/control_sondas_grilla.json').write_text(json.dumps(out), encoding='utf-8')  # solo control, no se publica
 cambio = np.abs(nq.astype(int) - np.where(np.isnan(z), -128, np.round(z * 10)).astype(int))
 print(f'{len(sondas)} sondas → {len(lugares)} lugares · celdas cambiadas {int((cambio > 0).sum())} · máx {cambio.max() / 10:.1f} m')
 for s, c, a in informe:
