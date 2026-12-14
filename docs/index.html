@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=141">
+<link rel="stylesheet" href="estilo.css?v=142">
 </head>
 <body>
 <div class="bloqueo" id="bloqueo" role="dialog" aria-modal="true" aria-labelledby="bloqueoT"><div class="bloqueo-caja"><div class="bloqueo-logo">⚓</div><h2 id="bloqueoT">Abriendo…</h2><p></p><small>Costanero · app náutica en prueba · hola@globalpatagonia.org</small></div></div>
@@ -106,7 +106,26 @@
     <label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
     <p class="reg-err" id="regLoginErr" role="alert"></p>
     <button class="reg-btn" type="submit">Entrar</button>
-    <p class="reg-pie">¿Olvidaste la contraseña? Escribinos a <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
+    <button type="button" class="reg-olvide" id="regIrOlvido">¿Olvidaste la contraseña?</button>
+  </form>
+
+  <form class="reg-pag" id="regOlvido" hidden novalidate>
+    <button type="button" class="reg-volver" data-volver>‹ Volver</button>
+    <h2>Recuperar contraseña</h2>
+    <p class="reg-pie">Escribí el mail con el que te registraste. Te mandamos un mail con tu usuario y un botón para elegir una contraseña nueva.</p>
+    <label>Mail<input name="mail" type="email" autocomplete="email" required></label>
+    <p class="reg-err" id="regOlvidoErr" role="alert"></p>
+    <p class="reg-ok" id="regOlvidoOk" hidden>Listo. Revisá tu mail (también la carpeta de spam) y tocá el botón «Elegir contraseña nueva».</p>
+    <button class="reg-btn" type="submit">Enviarme el mail</button>
+  </form>
+
+  <form class="reg-pag" id="regNueva" hidden novalidate>
+    <h2>Contraseña nueva</h2>
+    <p class="reg-pie" id="regNuevaUsr"></p>
+    <label>Contraseña nueva<input name="clave" type="password" autocomplete="new-password" required></label>
+    <label>Repetila<input name="clave2" type="password" autocomplete="new-password" required></label>
+    <p class="reg-err" id="regNuevaErr" role="alert"></p>
+    <button class="reg-btn" type="submit">Guardar y entrar</button>
   </form>
 
 </div>
@@ -301,13 +320,13 @@
     <p class="firma fuentes"><b>Relevamientos batimétricos y croquis:</b> Batimetría y balizamiento Canal Costanero (junio 2024) y relevamiento batimétrico aguaje Rivademar (septiembre 2025), Cap. Alejandro Kalfayan, <a href="https://www.alejandrokalfayan.com" target="_blank" rel="noopener">Servicios Náuticos</a> — publicados con su autorización. Agradecemos enormemente su labor y su gentileza.</p>
     <p class="firma fuentes"><b>Sondas de navegantes:</b> las profundidades que anotan los usuarios se usan solo como control; no modifican la carta ni los relevamientos. No reemplaza la carta oficial.</p>
     <p class="firma mi-cuenta" id="miCuenta" hidden></p>
-    <p class="firma">Creado por Martín Subirá · versión 1.48.1 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.49.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=167"></script>
+<script src="app.js?v=168"></script>
 </body>
 </html>

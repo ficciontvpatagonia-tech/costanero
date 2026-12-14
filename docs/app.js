@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.48.1';
+const VERSION = '1.49.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -193,12 +193,20 @@ function errorCuenta(e) {
   window.addEventListener('online', verificar);
   if (MODO_CUENTAS) {
     const c = cuenta.get();
-    if (c && c.id) { abrir(); verificar(); } else pag('regInicio');
+    const hr = new URLSearchParams(location.hash.slice(1)), recupera = hr.get('type') === 'recovery' && hr.get('access_token');
+    if (recupera) { // link del mail «Recuperar contraseña»: sesión temporal → elegir clave nueva
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      cuenta.set(null); cuenta.tomar({ user: { id: '', email: '' }, access_token: hr.get('access_token'), refresh_token: hr.get('refresh_token'), expires_in: +hr.get('expires_in') || 3600 });
+      pag('regNueva');
+      cuenta.pedir('/auth/v1/user').then(u => { const c2 = cuenta.get(); Object.assign(c2, { id: u.id, mail: u.email }); cuenta.set(c2); $('#regNuevaUsr').textContent = 'Tu usuario es: ' + u.email; }).catch(e => { $('#regNuevaErr').textContent = 'El link venció o ya se usó. Pedí otro mail.'; });
+    } else if (hr.get('error_code')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} pag('regOlvido'); $('#regOlvidoErr').textContent = 'El link venció o ya se usó. Pedí otro mail.'; }
+    else if (c && c.id) { abrir(); verificar(); } else pag('regInicio');
     reg.querySelectorAll('[data-volver]').forEach(b => b.onclick = () => pag('regInicio'));
     // Android/Chrome: el mismo toque en «Crear mi cuenta gratis» ofrece instalar la app (Marto 14/12); la sesión se comparte con Chrome
     const ofrecerInstalar = () => { try { if (pedidoInstalar && !instalada()) { const p = pedidoInstalar; pedidoInstalar = null; p.prompt(); p.userChoice.finally(pintarInstalar); } } catch (e) {} };
     reg.querySelectorAll('[data-alta]').forEach(b => b.onclick = () => { ofrecerInstalar(); pag('regAlta'); });
     reg.querySelectorAll('#regIrLogin, [data-login]').forEach(b => b.onclick = e => { e.preventDefault(); pag('regLogin'); });
+    $('#regIrOlvido').onclick = () => { const m = $('#regLogin').querySelector('[name=mail]').value; if (m) $('#regOlvido').querySelector('[name=mail]').value = m; pag('regOlvido'); };
     { // botón fijo abajo en el celular cuando ya no se ve el del principio
       const peg = $('#rlPegajoso'), cta = $('#regIrAlta');
       if (peg && 'IntersectionObserver' in window) new IntersectionObserver(([x]) => peg.classList.toggle('ver', !x.isIntersecting && x.boundingClientRect.top < 0)).observe(cta);
@@ -229,6 +237,21 @@ function errorCuenta(e) {
       const c = cuenta.get(); if (c.bloqueado) return mostrar('Cuenta suspendida', 'Tu cuenta de Costanero fue suspendida. Escribinos a hola@globalpatagonia.org');
       abrir(); cuenta.sesion().then(() => cuenta.sincronizar()).catch(e => registrarError('cuenta', e));
       setTimeout(() => location.reload(), 300); // recién ahora hay sesión: cargar carta y profundidades protegidas
+    });
+    enviar($('#regOlvido'), $('#regOlvidoErr'), async f => {
+      const mail = f.get('mail').trim().toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(mail)) throw falta('Revisá el mail.');
+      await cuenta.pedir('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { metodo: 'POST', auth: false, cuerpo: { email: mail } });
+      $('#regOlvidoOk').hidden = false;
+    });
+    enviar($('#regNueva'), $('#regNuevaErr'), async f => {
+      const clave = f.get('clave');
+      if (clave.length < 6) throw falta('La contraseña es muy corta (mínimo 6).');
+      if (clave !== f.get('clave2')) throw falta('Las dos contraseñas no coinciden.');
+      await cuenta.pedir('/auth/v1/user', { metodo: 'PUT', cuerpo: { password: clave } });
+      await cuenta.perfil().catch(() => {});
+      abrir(); cuenta.sesion().then(() => cuenta.sincronizar()).catch(e => registrarError('cuenta', e));
+      setTimeout(() => location.reload(), 300);
     });
     // mensajes de validación propios (los del navegador salen en inglés en algunos teléfonos)
     $('#regAlta').querySelectorAll('input').forEach(i => i.addEventListener('invalid', e => e.preventDefault()));
