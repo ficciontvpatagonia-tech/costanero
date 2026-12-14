@@ -7,7 +7,7 @@ R = pathlib.Path(__file__).resolve().parent.parent
 K = (R / '_privado/supabase_secret.txt').read_text().strip()
 U = 'https://kaehfvumgpfwpljbxawd.supabase.co'
 PROT = ['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson',
-        'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json', 'kalfayan_rivademar.json']
+        'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json']
 H = {'apikey': K, 'Authorization': 'Bearer ' + K}
 def pedir(ruta, metodo='GET', cuerpo=None, extra={}):
     r = urllib.request.Request(U + ruta, data=cuerpo, method=metodo, headers={**H, **extra})

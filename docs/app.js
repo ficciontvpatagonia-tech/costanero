@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.46.5';
+const VERSION = '1.47.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -256,7 +256,7 @@ function errorCuenta(e) {
 /* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
    en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
    Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
-const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json', 'kalfayan_rivademar.json']);
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json']);
 async function traer(url, opc) {
   const n = String(url).replace(/^datos\//, '');
   if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
@@ -880,9 +880,11 @@ function sondasKalfayan(p) {
     let m = 999, mr = 0, mc = 0;
     for (let r = r0; r < Math.min(r0 + B, p.rows); r++) for (let c = c0; c < Math.min(c0 + B, p.cols); c++) { const v = p.q[r * p.cols + c]; if (v !== -128 && v < m) { m = v; mr = r; mc = c; } }
     if (m === 999 || m < 0) continue;
+    const la = p.n - (mr + 0.5) * (p.n - p.s) / p.rows, lo = p.w + (mc + 0.5) * (p.e - p.w) / p.cols;
+    if (profs.some(g => g !== p && g.ref === 'kalfayan' && g.prio > p.prio && profEn(g, la, lo) !== null)) continue; // ahí manda el más nuevo
     out.push([p.n - (mr + 0.5) * (p.n - p.s) / p.rows, p.w + (mc + 0.5) * (p.e - p.w) / p.cols, m / 10, 'k']);
   }
-  sondajes = [...sondajes.filter(x => !x[3]), ...out]; capaSond.redraw();
+  p.sond = out; sondajes = [...sondajes.filter(x => !x[3]), ...profs.filter(g => g.sond).flatMap(g => g.sond)]; capaSond.redraw();
 }
 function pintarSondajes(g, c, N, x0, y0) {
   if (!sondajes.length) return;
@@ -949,6 +951,7 @@ cargarGrilla('datos/profundidad.json', 2, true);
 /* Relevamientos del Cap. Alejandro Kalfayan (autorizados 14/12/2026): máxima prioridad y SIN mezclar con nada
    (ni corredor/canales UNEN, ni sondajes viejos, ni sondas de navegantes). Datos protegidos: solo con sesión. */
 cargarGrilla('datos/kalfayan_rivademar.json', 10, false);
+cargarGrilla('datos/kalfayan_croquis.json', 9, false); // croquis Canal Costanero jun 2024, georreferenciado por boyas (±40 m); debajo de Rivademar 2025
 /* Zonas extra: se bajan recién cuando el mapa se acerca a ellas (la app no se pone pesada) */
 const ZONAS = [{ id: 'colonia', caja: [[-34.539, -57.962], [-34.411, -57.720]], carta: 'datos/carta_colonia.geojson', grilla: 'datos/profundidad_colonia.json', prio: 3, fundir: true },
   { id: 'costa_uy', caja: [[-34.60, -58.20], [-34.05, -57.66]], carta: 'datos/costa_uy.geojson' },
