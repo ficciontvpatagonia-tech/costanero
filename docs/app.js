@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.46.0';
+const VERSION = '1.46.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -871,7 +871,7 @@ const CapaSond = L.GridLayer.extend({
 });
 nuevoPanel('sondajes', 250);
 const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 13, updateWhenZooming: false, keepBuffer: 1 });
-let verSond = leer('verSond', true); if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
+let verSond = leer('verSond2', true); // clave nueva 14/12: los números vuelven a verse aunque antes se hubieran ocultado if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
 traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
 // Profundidades del relevamiento de Kalfayan (mínimo de cada bloque de ~40 m, al cero de la carta), en color propio
 function sondasKalfayan(p) {
@@ -2515,7 +2515,7 @@ function pintarBotonesCapas() {
 }
 $('#btnCoords').onclick = () => { verCoords = !verCoords; guardar('verCoords', verCoords); dibujarGrilla(); pintarBotonesCapas(); };
 $('#btnVolver').onclick = () => { volverSolo = !volverSolo; guardar('volverSolo', volverSolo); pintarBotonesCapas(); };
-$('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
+$('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond2', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
 function pintarBotonesPaleta() { // Pantalla: Día · Noche · Auto ☀ · Mínima en una sola fila; con Mínima no queda marcado ningún modo
