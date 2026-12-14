@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.43.1';
+const VERSION = '1.43.2';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -324,7 +324,7 @@ const num = (v, d = 2) => v == null || isNaN(v) ? '—' : Number(v).toFixed(d).r
 /* ---------- Mapa ---------- */
 const mapa = L.map('mapa', { zoomControl: false, preferCanvas: true, minZoom: 11, maxZoom: 17,
   rotate: true, bearing: 0, touchRotate: false, shiftKeyRotate: false, rotateControl: false,
-  inertia: false, attributionControl: true });
+  inertia: false, attributionControl: false });
 /* Si Android cerró la página (pantalla apagada, poca memoria) o se actualizó la app, al volver se recarga de cero:
    la vista, el destino y el aviso ya aceptado se guardan en sessionStorage (dura lo que la pestaña / la app abierta). */
 const sesion = { leer(k, d) { try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch (e) { return d; } }, guardar(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -341,7 +341,12 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__mapa = mapa; 
 // Con mapa girable: capas de dibujo dentro del panel que gira; etiquetas en el que no gira (texto siempre derecho)
 const panelGira = mapa.getPane('rotatePane'), panelFijo = mapa.getPane('norotatePane');
 const nuevoPanel = (nombre, z, fijo) => { const p = mapa.createPane(nombre, (fijo ? panelFijo : panelGira) || undefined); p.style.zIndex = z; return p; };
-mapa.attributionControl.setPrefix('').addAttribution('Carta: SHN H‑118 · Boyas: UNEN · Ríos: © OpenStreetMap');
+/* Fuentes en Info (Marto 14/12: sacar el cartel de la pantalla). En el mapa queda solo una «©» chica que lleva a Info:
+   OpenStreetMap pide la atribución visible o a un toque, como en las apps de mapas de celular. */
+const CtlFuentes = L.Control.extend({ options: { position: 'bottomright' }, onAdd() {
+  const b = L.DomUtil.create('button', 'btn-fuentes'); b.textContent = '©'; b.title = 'Fuentes: SHN, UNEN, OpenStreetMap…'; b.setAttribute('aria-label', 'Fuentes de los datos');
+  L.DomEvent.disableClickPropagation(b); b.onclick = () => { abrirPanel(true); document.querySelector('.tab[data-t="info"]').click(); document.getElementById('fuentesInfo').scrollIntoView({ block: 'center' }); }; return b; } });
+new CtlFuentes().addTo(mapa);
 const renderer = L.canvas({ padding: 0.3 });
 nuevoPanel('carta', 200);
 nuevoPanel('grilla', 300);

@@ -286,7 +286,7 @@ input.renombrar{width:100%;font:600 17px/1.2 "Barlow Condensed",sans-serif;paddi
 .registro button{min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--linea);background:var(--bg);font-weight:600}
 .registro ol{margin:6px 0;padding-left:18px;font:12px/1.35 ui-monospace,monospace;word-break:break-word}
 /* "Navegando por el …": sobre la rosa y la marea, centrado */
-.navegando{position:fixed;z-index:515;left:50%;transform:translateX(-50%);bottom:calc(var(--abajo) + 122px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);padding:5px 14px;border-radius:999px;background:var(--instr);color:var(--instr-ink);border:2px solid #1f5a7a;box-shadow:0 3px 10px #0005;font:600 17px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.navegando{position:fixed;z-index:515;left:50%;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));max-width:calc(100% - 64px);padding:1px 10px;border-radius:999px;background:var(--instr);color:var(--instr-ink);border:1px solid #1f5a7a;opacity:.85;font:600 14px/1.25 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .navegando[hidden],#toast[hidden]{display:none}
 #toast{position:fixed;z-index:900;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));max-width:calc(100% - 24px);padding:10px 14px;border-radius:10px;background:#0b2a3c;color:#fff;border:2px solid #ffd400;font-weight:600;box-shadow:0 6px 18px #0007}
 .agua-aqui{margin-top:4px;font-size:14px;line-height:1.35}.agua-aqui b{font:600 17px/1.2 "Barlow Condensed",sans-serif;color:#fff}.agua-aqui b.poca{color:#ff6b6b}.agua-aqui small{color:#9fc3d8}
@@ -483,3 +483,6 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .lea
 .foto-barco img{display:block;width:100%;max-height:220px;object-fit:cover}.foto-barco span{display:block;padding:12px;font-weight:600}
 .cuenta-datos{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:6px 0 10px;font-size:15px}.cuenta-datos dt{opacity:.7}.cuenta-datos dd{margin:0;overflow-wrap:anywhere}
 .cta-campo{display:block;font-size:14px;opacity:.9}.cta-campo input{margin:4px 0 10px}
+
+.btn-fuentes{width:22px;height:22px;border-radius:50%;border:0;background:#fffa;color:#0b2a3c;font:700 13px/22px sans-serif;padding:0;margin:0 6px 6px 0!important;opacity:.75;cursor:pointer}body.pal-minima .btn-fuentes{background:#000c;color:#8a1a1a}
+.firma.fuentes{font-size:13px;line-height:1.45}
