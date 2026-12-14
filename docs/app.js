@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.43.0';
+const VERSION = '1.43.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1081,13 +1081,13 @@ const SVG_PEL = {
   naufragio: '<svg width="26" height="16" viewBox="0 0 26 16"><ellipse cx="13" cy="8" rx="12" ry="7" fill="#fff8" stroke="#111" stroke-width="1.3" stroke-dasharray="2 2"/><path d="M3 8h20M8 4v8M13 4v8M18 4v8" stroke="#111" stroke-width="1.6"/></svg>',
   obstruccion: '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="#fff8" stroke="#111" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="9" cy="9" r="1.6" fill="#111"/></svg>',
   pilote: '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#111" stroke="#fff" stroke-width="2"/></svg>' };
-const DET_PEL = { naufragio: 'Naufragio (casco hundido)', obstruccion: 'Obstrucción sumergida', pilote: 'Pilote', especial: 'Marca especial', tuberia: 'Tuberías sumergidas: no fondear', roja: 'Baliza lateral roja', verde: 'Baliza lateral verde', segura: 'Aguas seguras' };
+const DET_PEL = { peligro: 'Peligro aislado', card: 'Cardinal', naufragio: 'Naufragio (casco hundido)', obstruccion: 'Obstrucción sumergida', pilote: 'Pilote', especial: 'Marca especial', tuberia: 'Tuberías sumergidas: no fondear', roja: 'Baliza lateral roja', verde: 'Baliza lateral verde', segura: 'Aguas seguras' };
 fetch('datos/peligros.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   for (const p of d.peligros) {
     const k = p.t === 'tuberia' ? 'especial' : p.t;
-    const icon = SVG_PEL[k] ? L.divIcon({ className: 'toque', html: SVG_PEL[k], iconSize: k === 'naufragio' ? [26, 16] : k === 'pilote' ? [14, 14] : [18, 18] }) : iconoBoya({ k });
-    ficha(L.marker([p.lat, p.lon], { icon, title: p.n }), p.lat, p.lon, p.n, DET_PEL[p.t] + ' · SHN H-155').addTo(capaBoyas);
-    if (p.t === 'naufragio' || p.t === 'pilote' || p.t === 'especial' || p.n.startsWith('Ex-Pilote'))
+    const icon = SVG_PEL[k] ? L.divIcon({ className: 'toque', html: SVG_PEL[k], iconSize: k === 'naufragio' ? [26, 16] : k === 'pilote' ? [14, 14] : [18, 18] }) : iconoBoya({ k, d: p.d });
+    ficha(L.marker([p.lat, p.lon], { icon, title: p.n }), p.lat, p.lon, p.n, DET_PEL[p.t] + (p.luz ? ' · ' + p.luz : '') + ' · ' + (p.f || 'SHN H-155')).addTo(capaBoyas);
+    if (p.t === 'naufragio' || p.t === 'pilote' || p.t === 'especial' || p.t === 'peligro' || p.n.startsWith('Ex-Pilote'))
       etiquetaBoya([p.lat, p.lon], p.n.split(' · ')[0], { dy: -6 });
   }
 }).catch(() => {});
