@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.51.0';
+const VERSION = '1.51.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2562,11 +2562,11 @@ function pintarBotonesCapas() {
   const bc = $('#btnCoords'), bs = $('#btnSond'); $('#btnVolver').setAttribute('aria-pressed', volverSolo);
   bc.textContent = verCoords ? 'Ocultar coordenadas' : 'Mostrar coordenadas'; bc.setAttribute('aria-pressed', verCoords);
   bs.textContent = verSond ? 'Ocultar profundidades' : 'Mostrar profundidades'; bs.setAttribute('aria-pressed', verSond);
-  const br = $('#btnRayado'); br.textContent = verRayado ? 'Ocultar rayado (calado)' : 'Mostrar rayado (calado)'; br.setAttribute('aria-pressed', verRayado);
+  const br = $('#btnRayado'); br.textContent = verRayado ? 'Ocultar zonas bajas' : 'Mostrar zonas bajas'; br.setAttribute('aria-pressed', verRayado);
 }
 $('#btnCoords').onclick = () => { verCoords = !verCoords; guardar('verCoords', verCoords); dibujarGrilla(); pintarBotonesCapas(); };
 $('#btnVolver').onclick = () => { volverSolo = !volverSolo; guardar('volverSolo', volverSolo); pintarBotonesCapas(); };
-$('#btnRayado').onclick = () => { verRayado = !verRayado; guardar('verRayado', verRayado); capaProf.redraw(); pintarBotonesCapas(); if (!verRayado) avisar('Rayado oculto: queda la línea gruesa del límite de tu calado.'); };
+$('#btnRayado').onclick = () => { verRayado = !verRayado; guardar('verRayado', verRayado); capaProf.redraw(); pintarBotonesCapas(); if (!verRayado) avisar('Zonas bajas ocultas: queda la línea gruesa del límite de tu calado.'); };
 $('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond2', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
