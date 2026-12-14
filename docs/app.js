@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.46.3';
+const VERSION = '1.46.4';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -894,9 +894,9 @@ function pintarSondajes(g, c, N, x0, y0) {
   for (const [la, lo, z, k] of sondajes) {
     const px = (lo + 180) / 360 * N - x0; if (px < -M || px > TILE + M) continue;
     const py = (1 - Math.log(Math.tan(Math.PI / 4 + rad(la) / 2)) / Math.PI) / 2 * N - y0; if (py < -M || py > TILE + M) continue;
-    if (corredor && la > -34.475 && la < -34.445 && lo > -58.505 && lo < -58.465 && enCorredor(lo, la)) continue;
-    if (darsenas.length && enDarsena(la, lo)) continue;
-    if (canales.length && enCanal(lo, la)) continue; // sondaje viejo dentro de un canal balizado
+    if (!k && corredor && la > -34.475 && la < -34.445 && lo > -58.505 && lo < -58.465 && enCorredor(lo, la)) continue;
+    if (!k && darsenas.length && enDarsena(la, lo)) continue;
+    if (!k && canales.length && enCanal(lo, la)) continue; // sondaje viejo dentro de un canal balizado
     if (!k && profs.some(p => p.ref === 'kalfayan' && profEn(p, la, lo) !== null)) continue; // ahí manda el relevamiento de Kalfayan
     if (k && c.z < 16) continue; // los de Kalfayan, todavía más de cerca
     if (k) { if (puestos.some(([a, b]) => Math.abs(a - px) < SEP && Math.abs(b - py) < SEP * 0.7)) continue; puestos.push([px, py]); }
