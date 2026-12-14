@@ -19,3 +19,12 @@ docs/datos/sondajes.json
 app_android/node_modules/
 app_android/android/app/build/
 app_android/android/.gradle/
+# Datos crudos de cartas (14/12/2026): solo locales
+datos/carta_antes_puerto.geojson
+datos/carta_antes_sf.geojson
+datos/carta_antes_si.geojson
+datos/carta_colonia_antes_puerto.geojson
+datos/profundidad_carta.json
+datos/sondajes_h118.json
+datos/sondajes_h118_este.json
+datos/sondajes_sohma52.json
