@@ -491,3 +491,4 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .lea
 .gi-caja{background:#0b2a3c;color:#fff;border:2px solid #ffb347;border-radius:16px;padding:16px 18px;margin:0 16px;max-width:360px;font:16px/1.45 Barlow,sans-serif}.gi-tit{font:700 21px "Barlow Condensed",sans-serif}.gi-caja ol{padding-left:20px;margin:8px 0 12px}.gi-caja li{margin-bottom:6px}
 .gi-ok{width:100%;padding:10px;border:0;border-radius:10px;background:#ffb347;color:#0b2a3c;font:700 17px Barlow,sans-serif}.gi-flecha{color:#ffb347;font-size:46px;line-height:1;margin-top:4px;animation:gi 1s ease-in-out infinite}@keyframes gi{50%{transform:translateY(10px)}}
 .instalar.apk{display:block;text-align:center;text-decoration:none;margin-top:6px}.apk-nota{font-size:13px}
+[hidden]{display:none!important} /* 14/12: el botón APK se veía por .instalar.apk{display:block} y llevaba a un 404 */
