@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.46.1';
+const VERSION = '1.46.2';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -875,7 +875,7 @@ let verSond = leer('verSond2', true); // clave nueva 14/12: los números vuelven
 traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
 // Profundidades del relevamiento de Kalfayan (mínimo de cada bloque de ~40 m, al cero de la carta), en color propio
 function sondasKalfayan(p) {
-  const B = 8, out = [];
+  const B = 6, out = []; // bloques de ~30 m; en pantalla se ralean para que no se pisen
   for (let r0 = 0; r0 < p.rows; r0 += B) for (let c0 = 0; c0 < p.cols; c0 += B) {
     let m = 999, mr = 0, mc = 0;
     for (let r = r0; r < Math.min(r0 + B, p.rows); r++) for (let c = c0; c < Math.min(c0 + B, p.cols); c++) { const v = p.q[r * p.cols + c]; if (v !== -128 && v < m) { m = v; mr = r; mc = c; } }
@@ -889,6 +889,8 @@ function pintarSondajes(g, c, N, x0, y0) {
   const dia = modo() === 'dia', T1 = c.z >= 15 ? 14 : 12.5, T2 = Math.round(T1 * 0.72), M = 26;
   g.save(); g.lineJoin = 'round'; g.lineWidth = 3;
   g.strokeStyle = dia ? 'rgba(255,255,255,.8)' : 'rgba(8,32,48,.85)'; g.fillStyle = dia ? '#123247' : '#dcedf8';
+  const puestos = []; // números de Kalfayan ya dibujados en este mosaico: separación mínima según zoom
+  const SEP = c.z >= 17 ? 26 : c.z >= 16 ? 34 : 44;
   for (const [la, lo, z, k] of sondajes) {
     const px = (lo + 180) / 360 * N - x0; if (px < -M || px > TILE + M) continue;
     const py = (1 - Math.log(Math.tan(Math.PI / 4 + rad(la) / 2)) / Math.PI) / 2 * N - y0; if (py < -M || py > TILE + M) continue;
@@ -896,6 +898,7 @@ function pintarSondajes(g, c, N, x0, y0) {
     if (darsenas.length && enDarsena(la, lo)) continue;
     if (canales.length && enCanal(lo, la)) continue; // sondaje viejo dentro de un canal balizado
     if (!k && profs.some(p => p.ref === 'kalfayan' && profEn(p, la, lo) !== null)) continue; // ahí manda el relevamiento de Kalfayan
+    if (k) { if (puestos.some(([a, b]) => Math.abs(a - px) < SEP && Math.abs(b - py) < SEP * 0.7)) continue; puestos.push([px, py]); }
     g.fillStyle = k ? (dia ? '#9a3b00' : '#ffb070') : (dia ? '#123247' : '#dcedf8');
     const ent = String(Math.floor(z + 1e-6)), dec = String(Math.round((z - Math.floor(z + 1e-6)) * 10) % 10);
     g.font = `italic 600 ${T1}px Barlow, sans-serif`;
