@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=138">
+<link rel="stylesheet" href="estilo.css?v=139">
 </head>
 <body>
 <div class="bloqueo" id="bloqueo" role="dialog" aria-modal="true" aria-labelledby="bloqueoT"><div class="bloqueo-caja"><div class="bloqueo-logo">⚓</div><h2 id="bloqueoT">Abriendo…</h2><p></p><small>Costanero · app náutica en prueba · hola@globalpatagonia.org</small></div></div>
@@ -243,6 +243,8 @@
 
   <div class="zona-instalar" id="zonaInstalar" hidden>
     <button class="instalar" id="btnInstalar" hidden>Instalar app en el teléfono</button>
+    <a class="instalar apk" id="btnApk" hidden href="descargas/MS_Costanero.apk">📲 Descargar app para Android</a>
+    <p class="nota apk-nota" id="notaApk" hidden>Al abrir el archivo, Android pide permiso para instalar apps de este origen: tocá «Configuración» → «Permitir». Entrás con la misma cuenta y tus datos se comparten (o no) igual que acá.</p>
     <p class="nota" id="txtInstalar" hidden>Para instalarla: menú ⋮ de Chrome → «Instalar app» (o «Agregar a pantalla de inicio»).</p>
   </div>
   <nav class="tabs" role="tablist">
@@ -295,13 +297,13 @@
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><p class="nota">Si compartís tus datos, el registro de cada salida viaja con el recorrido.</p><div class="btns"><button id="borrarErrores">Borrar registro</button></div></details>
     <p class="firma fuentes" id="fuentesInfo"><b>Fuentes:</b> Carta SHN H‑118, H‑130, H‑155 y SOHMA 52 · Alturas y predicción: SHN, INA, SOHMA · Boyas y canales: UNEN · Costas, ríos y dársenas: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a> · Viento: Open‑Meteo · Alertas: SMN, INUMET · Peligros: SHN, UNEN, A. Kalfayan · Mediciones de ecosonda de navegantes. No reemplaza la carta oficial.</p>
     <p class="firma mi-cuenta" id="miCuenta" hidden></p>
-    <p class="firma">Creado por Martín Subirá · versión 1.43.4 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.45.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=153"></script>
+<script src="app.js?v=155"></script>
 </body>
 </html>

@@ -6,3 +6,16 @@ __pycache__/
 batimetria/
 docs/_prueba_gps.html
 _privado/
+# Datos protegidos (14/12/2026): solo en Supabase Storage con sesión → _scripts/subir_protegido.py
+docs/datos/carta.geojson
+docs/datos/carta_h116.geojson
+docs/datos/carta_colonia.geojson
+docs/datos/carta_este.geojson
+docs/datos/profundidad.json
+docs/datos/profundidad_colonia.json
+docs/datos/profundidad_este.json
+docs/datos/sondajes.json
+# APK: el proyecto Android no lleva secretos, pero node_modules/build no se suben
+app_android/node_modules/
+app_android/android/app/build/
+app_android/android/.gradle/

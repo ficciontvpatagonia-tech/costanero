@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.43.4';
+const VERSION = '1.45.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -129,7 +129,7 @@ const cuenta = {
   },
   async sesion() { // una por apertura (no más de 1 cada 20 min: recargas)
     if (Date.now() - leer('ultSesion', 0) < 20 * 60000) return;
-    await cuenta.pedir('/rest/v1/sesiones', { metodo: 'POST', extra: { Prefer: 'return=minimal' }, cuerpo: { version: VERSION, dispositivo: navigator.userAgent.slice(0, 200), instalada: matchMedia('(display-mode: standalone)').matches, calado: leer('calado', null) } });
+    await cuenta.pedir('/rest/v1/sesiones', { metodo: 'POST', extra: { Prefer: 'return=minimal' }, cuerpo: { version: VERSION, dispositivo: navigator.userAgent.slice(0, 200), instalada: enAPK || matchMedia('(display-mode: standalone)').matches, calado: leer('calado', null) } });
     guardar('ultSesion', Date.now());
   },
   async sincronizar() { // preferencia de compartir + recorridos y waypoints nuevos
@@ -195,7 +195,9 @@ function errorCuenta(e) {
     const c = cuenta.get();
     if (c && c.id) { abrir(); verificar(); } else pag('regInicio');
     reg.querySelectorAll('[data-volver]').forEach(b => b.onclick = () => pag('regInicio'));
-    reg.querySelectorAll('[data-alta]').forEach(b => b.onclick = () => pag('regAlta'));
+    // Android/Chrome: el mismo toque en «Crear mi cuenta gratis» ofrece instalar la app (Marto 14/12); la sesión se comparte con Chrome
+    const ofrecerInstalar = () => { try { if (pedidoInstalar && !instalada()) { const p = pedidoInstalar; pedidoInstalar = null; p.prompt(); p.userChoice.finally(pintarInstalar); } } catch (e) {} };
+    reg.querySelectorAll('[data-alta]').forEach(b => b.onclick = () => { ofrecerInstalar(); pag('regAlta'); });
     reg.querySelectorAll('#regIrLogin, [data-login]').forEach(b => b.onclick = e => { e.preventDefault(); pag('regLogin'); });
     { // botón fijo abajo en el celular cuando ya no se ve el del principio
       const peg = $('#rlPegajoso'), cta = $('#regIrAlta');
@@ -220,11 +222,13 @@ function errorCuenta(e) {
       guardar('calado', d.calado); const ic = document.getElementById('calado'); if (ic) { ic.value = d.calado; ic.dispatchEvent(new Event('input')); }
       abrir();
       cuenta.sesion().then(() => cuenta.sincronizar()).catch(e => registrarError('cuenta', e));
+      setTimeout(() => location.reload(), 300); // recién ahora hay sesión: cargar carta y profundidades protegidas
     });
     enviar($('#regLogin'), $('#regLoginErr'), async f => {
       await cuenta.entrar(f.get('mail').trim().toLowerCase(), f.get('clave'));
       const c = cuenta.get(); if (c.bloqueado) return mostrar('Cuenta suspendida', 'Tu cuenta de Costanero fue suspendida. Escribinos a hola@globalpatagonia.org');
       abrir(); cuenta.sesion().then(() => cuenta.sincronizar()).catch(e => registrarError('cuenta', e));
+      setTimeout(() => location.reload(), 300); // recién ahora hay sesión: cargar carta y profundidades protegidas
     });
     // mensajes de validación propios (los del navegador salen en inglés en algunos teléfonos)
     $('#regAlta').querySelectorAll('input').forEach(i => i.addEventListener('invalid', e => e.preventDefault()));
@@ -249,7 +253,25 @@ function errorCuenta(e) {
   // pausa general para todos (acceso.json "activa": false) también con cuentas
   if (MODO_CUENTAS) fetch('datos/acceso.json', { cache: 'no-store' }).then(r => r.json()).then(x => { if (x.activa === false) mostrar('App en pausa', x.mensaje || 'El autor pausó Costanero por el momento.'); }).catch(() => {});
 }
+/* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
+   en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
+   Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json']);
+async function traer(url, opc) {
+  const n = String(url).replace(/^datos\//, '');
+  if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
+  const caja = 'caches' in window ? await caches.open('costanero-prot') : null, clave = 'prot/' + n;
+  try {
+    await cuenta.refrescar(); const c = cuenta.get();
+    if (!c || !c.at || !SUPA.url) throw new Error('sin sesión');
+    const r = await fetch(`${SUPA.url}/storage/v1/object/authenticated/protegido/${n}`, { headers: { apikey: SUPA.key, Authorization: 'Bearer ' + c.at }, cache: 'no-cache' });
+    if (!r.ok) throw new Error('protegido HTTP ' + r.status);
+    if (caja) await caja.put(clave, r.clone());
+    return r;
+  } catch (e) { const m = caja && await caja.match(clave); if (m) return m; throw e; }
+}
 function pintarCuenta() { // Info → 'Sesión iniciada · Cerrar sesión'; Ajustes → compartir datos
+  if (typeof pintarInstalar === 'function') try { pintarInstalar(); } catch (e) {}
   const c = cuenta.get(), mi = document.getElementById('miCuenta'), aj = document.querySelector('.aj-cuenta'), b = document.getElementById('btnCompartir');
   if (!mi || !aj) return;
   if (!c || !c.id) { mi.hidden = true; aj.hidden = true; return; }
@@ -406,8 +428,8 @@ function agregarCarta(gj) {
   capasCarta.push(L.geoJSON(gj, { pane: 'tierra', renderer: lienzoTierra, interactive: false, style: estiloZona, filter: esTierra }).addTo(mapa));
   cartasCargadas.push(gj); if (paleta === 'minima') rehacerRelleno();
 }
-fetch('datos/carta.geojson').then(r => r.json()).then(agregarCarta).catch(() => {});
-fetch('datos/carta_h116.geojson').then(r => r.json()).then(agregarCarta).catch(() => {}); // tierra fuera de las cartas de detalle (SHN H-116)
+traer('datos/carta.geojson').then(r => r.json()).then(agregarCarta).catch(() => {});
+traer('datos/carta_h116.geojson').then(r => r.json()).then(agregarCarta).catch(() => {}); // tierra fuera de las cartas de detalle (SHN H-116)
 // Ríos y arroyos del Delta (OSM), solo donde las cartas tenían tierra; se cargan al acercarse al Delta
 nuevoPanel('delta', 262);
 const lienzoDelta = L.canvas({ pane: 'delta', padding: 0.5 });
@@ -847,7 +869,7 @@ const CapaSond = L.GridLayer.extend({
 nuevoPanel('sondajes', 250);
 const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 13, updateWhenZooming: false, keepBuffer: 1 });
 let verSond = leer('verSond', false); if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto ocultas
-fetch('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma]; capaSond.redraw(); }).catch(() => {});
+traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma]; capaSond.redraw(); }).catch(() => {});
 function pintarSondajes(g, c, N, x0, y0) {
   if (!sondajes.length) return;
   const dia = modo() === 'dia', T1 = c.z >= 15 ? 14 : 12.5, T2 = Math.round(T1 * 0.72), M = 26;
@@ -896,7 +918,7 @@ function suavizarGrilla(q, C, R) {
   return out;
 }
 function cargarGrilla(url, prio = 2, fundir = false) {
-  return fetch(url).then(r => r.json()).then(d => {
+  return traer(url).then(r => r.json()).then(d => {
     const bin = atob(d.b64), q = new Int8Array(bin.length); for (let i = 0; i < bin.length; i++) q[i] = (bin.charCodeAt(i) << 24) >> 24;
     const p = { ref: 'shn', prio, fundir, ...d, q, qs: suavizarGrilla(q, d.cols, d.rows) }; profs.push(p); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
   }).catch(() => {});
@@ -912,7 +934,7 @@ function cargarZonas() {
   for (const z of ZONAS) {
     if (z.cargada || !v.intersects(L.latLngBounds(z.caja))) continue;
     z.cargada = true;
-    if (z.carta) fetch(z.carta).then(r => r.json()).then(agregarCarta).catch(() => { z.cargada = false; });
+    if (z.carta) traer(z.carta).then(r => r.json()).then(agregarCarta).catch(() => { z.cargada = false; });
     if (z.grilla) cargarGrilla(z.grilla, z.prio, z.fundir);
   }
 }
@@ -2316,15 +2338,23 @@ let pedidoInstalar = null;
 const esMovil = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
 // iPhone/iPad no tiene «Instalar app»: se agrega desde Compartir de Safari (iPad nuevo se presenta como Mac)
 const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// APK de Android (Capacitor, carga esta misma página): su user agent lleva «MSCostaneroApp»
+const enAPK = /MSCostaneroApp/.test(navigator.userAgent);
+const esAndroid = /Android/i.test(navigator.userAgent);
+const APK_LISTO = false; // pasa a true cuando docs/descargas/MS_Costanero.apk esté publicado
+const APK_URL = 'descargas/MS_Costanero.apk';
+const instalada = () => enAPK || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function pintarInstalar() {
   const zona = $('#zonaInstalar'); if (!zona) return;
   const mostrar = esMovil && !instalada();
   zona.hidden = !mostrar;
   // iPhone: Apple no deja instalar desde la página; el botón abre una guía visual que señala el botón Compartir de Safari
+  const conCuenta = !!((cuenta.get() || {}).id);
+  const verApk = APK_LISTO && esAndroid && !enAPK && conCuenta, apk = $('#btnApk'); if (apk) { apk.hidden = !verApk; $('#notaApk').hidden = !verApk; }
+  if (verApk) zona.hidden = false;
   const iosOk = esIOS && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
   $('#btnInstalar').hidden = !(pedidoInstalar || iosOk);
-  $('#txtInstalar').hidden = !!(pedidoInstalar || iosOk);
+  $('#txtInstalar').hidden = !!(pedidoInstalar || iosOk || verApk);
   if (esIOS && !iosOk) $('#txtInstalar').innerHTML = 'Para instalarla en el iPhone, abrí este link en <b>Safari</b>.';
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; pintarInstalar(); });
