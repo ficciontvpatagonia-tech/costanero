@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.43.2';
+const VERSION = '1.43.3';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2314,6 +2314,8 @@ pintarErrores();
 /* ---------- Instalar app: solo en celular, dentro del panel ☰ ---------- */
 let pedidoInstalar = null;
 const esMovil = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+// iPhone/iPad no tiene «Instalar app»: se agrega desde Compartir de Safari (iPad nuevo se presenta como Mac)
+const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function pintarInstalar() {
   const zona = $('#zonaInstalar'); if (!zona) return;
@@ -2321,6 +2323,9 @@ function pintarInstalar() {
   zona.hidden = !mostrar;
   $('#btnInstalar').hidden = !pedidoInstalar;
   $('#txtInstalar').hidden = !!pedidoInstalar;
+  if (esIOS) $('#txtInstalar').innerHTML = /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)
+    ? 'En iPhone se instala desde <b>Safari</b>: abrí este link en Safari, tocá <b>Compartir</b> <span class="ico-comp">⬆︎</span> y elegí <b>«Agregar a pantalla de inicio»</b>.'
+    : 'Para instalarla en el iPhone: tocá <b>Compartir</b> <span class="ico-comp">⬆︎</span> (en iOS 26 está en el botón <b>⋯</b> o <b>≡</b> de la barra de Safari) → <b>«Agregar a pantalla de inicio»</b> → <b>Agregar</b>. Queda como una app, a pantalla completa.';
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; pintarInstalar(); });
 addEventListener('appinstalled', () => { pedidoInstalar = null; pintarInstalar(); });

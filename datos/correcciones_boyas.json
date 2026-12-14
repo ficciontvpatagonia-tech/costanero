@@ -1,0 +1,7 @@
+{
+ "nota": "Correcciones a posiciones de UNEN con fuente oficial. Se aplican SOLO mientras UNEN siga publicando la posición vieja (unen_lat/unen_lon): si UNEN la cambia, manda UNEN. Lo aplica _scripts/armar_boyas.py (Action).",
+ "correcciones": [
+  {"name": "KM 24 (Roja)", "unen_lat": -34.447433, "unen_lon": -58.501583, "lat": -34.44815, "lon": -58.501333,
+   "fuente": "SHN radioaviso (14/12/2026): REUBICADA baliza lateral estribor Km 24 34-26.89S 058-30.08W; coincide con la tabla de UNEN (34º26.889 / 58º30.080)"}
+ ]
+}

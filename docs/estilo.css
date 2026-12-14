@@ -486,3 +486,4 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .lea
 
 .btn-fuentes{width:22px;height:22px;border-radius:50%;border:0;background:#fffa;color:#0b2a3c;font:700 13px/22px sans-serif;padding:0;margin:0 6px 6px 0!important;opacity:.75;cursor:pointer}body.pal-minima .btn-fuentes{background:#000c;color:#8a1a1a}
 .firma.fuentes{font-size:13px;line-height:1.45}
+.ico-comp{display:inline-block;padding:0 5px;border:1.5px solid currentColor;border-radius:4px;font-size:12px;line-height:16px}
