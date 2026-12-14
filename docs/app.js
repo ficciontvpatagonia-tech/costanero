@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.50.0';
+const VERSION = '1.50.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -378,7 +378,13 @@ const mapa = L.map('mapa', { zoomControl: false, preferCanvas: true, minZoom: 11
   inertia: false, attributionControl: false });
 /* Si Android cerró la página (pantalla apagada, poca memoria) o se actualizó la app, al volver se recarga de cero:
    la vista, el destino y el aviso ya aceptado se guardan en sessionStorage (dura lo que la pestaña / la app abierta). */
-const sesion = { leer(k, d) { try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch (e) { return d; } }, guardar(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+/* 14/12: «sesión» = últimas 12 h (localStorage con vencimiento). Antes sessionStorage: Android cierra la app al apagar la pantalla y
+   al volver reaparecían el aviso inicial, la vista y el destino (Marto). */
+const SES_MS = 12 * 3600e3;
+const sesion = {
+  leer(k, d) { try { const x = JSON.parse(localStorage.getItem('ses_' + k)); return x && Date.now() - x.t < SES_MS ? (x.v ?? d) : d; } catch (e) { return d; } },
+  guardar(k, v) { try { localStorage.setItem('ses_' + k, JSON.stringify({ v, t: Date.now() })); } catch (e) {} },
+};
 { const v = sesion.leer('vista', null); mapa.setView(v ? [v.la, v.lo] : [-34.47, -58.47], v ? v.z : 13); if (v && v.b && mapa.setBearing) mapa.setBearing(v.b); }
 mapa.on('moveend zoomend rotate', () => { clearTimeout(mapa._tv); mapa._tv = setTimeout(() => { const c = mapa.getCenter(); sesion.guardar('vista', { la: +c.lat.toFixed(5), lo: +c.lng.toFixed(5), z: mapa.getZoom(), b: mapa.getBearing ? Math.round(mapa.getBearing()) : 0 }); }, 500); });
 // Límite de la carta "a mano": maxBounds de Leaflet con el mapa girado (leaflet-rotate) calcula mal el borde y un
