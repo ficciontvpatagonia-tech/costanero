@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.49.0';
+const VERSION = '1.50.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -252,6 +252,12 @@ function errorCuenta(e) {
       await cuenta.perfil().catch(() => {});
       abrir(); cuenta.sesion().then(() => cuenta.sincronizar()).catch(e => registrarError('cuenta', e));
       setTimeout(() => location.reload(), 300);
+    });
+    reg.querySelectorAll('input[type=password]').forEach(i => { // ojito: ver la contraseña escrita (14/12)
+      const caja = document.createElement('span'); caja.className = 'ver-clave-caja'; i.parentNode.insertBefore(caja, i); caja.appendChild(i);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ver-clave'; b.textContent = '👁'; b.setAttribute('aria-label', 'Mostrar contraseña');
+      b.onclick = () => { const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.textContent = ver ? '🙈' : '👁'; b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); };
+      caja.appendChild(b);
     });
     // mensajes de validación propios (los del navegador salen en inglés en algunos teléfonos)
     $('#regAlta').querySelectorAll('input').forEach(i => i.addEventListener('invalid', e => e.preventDefault()));
@@ -865,17 +871,17 @@ function pintarTile(cv, c) {
         r = A[0][0] + (A[1][0] - A[0][0]) * t; gg = A[0][1] + (A[1][1] - A[0][1]) * t; bb = A[0][2] + (A[1][2] - A[0][2]) * t;
         al = wTop < 1 ? 255 * wTop : 255; // borde de lo que cubren las cartas: el degradé se desvanece (sin línea recta)
       }
-      if (dA < umbral && min) { // Mínima: solo las líneas del rayado, en gris tenue sobre el negro
+      if (dA < umbral && min && verRayado) { // Mínima: solo las líneas del rayado, en gris tenue sobre el negro
         const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER;
         if (m < LIN + 0.5) { r = 150; gg = 24; bb = 24; al = m < LIN - 0.5 ? 120 : 60; } // rojo tenue
-      } else if (dA < umbral) { // rayado negro, continuo entre mosaicos (se mide en píxeles globales)
+      } else if (dA < umbral && verRayado) { // rayado negro, continuo entre mosaicos (se mide en píxeles globales)
         const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER, k = m < LIN - 0.5 ? 0.85 : m < LIN + 0.5 ? 0.55 : 0.28;
         if (al === 255) { r *= 1 - k; gg *= 1 - k; bb *= 1 - k; } else if (al) { const a1 = al / 255, a = a1 + k * (1 - a1); r = r * a1 * (1 - k) / a; gg = gg * a1 * (1 - k) / a; bb = bb * a1 * (1 - k) / a; al = 255 * a; } else al = 255 * k;
       }
-      if (carta && zo > -0.05) { // límite para tu calado AHORA (como el "safety contour" de S-52, pero con la altura del río): línea gruesa
+      if ((carta || !verRayado) && zo > -0.05) { // límite para tu calado AHORA (sin rayado: en todas las paletas) (como el "safety contour" de S-52, pero con la altura del río): línea gruesa
         const pasa = dA >= umbral; let borde = false;
         for (const v of [DA[c0 - 1], DA[c0 + 1], DA[c0 - T2], DA[c0 + T2]]) if (v === v && (v >= umbral) !== pasa) { borde = true; break; }
-        if (borde) { r = BD.sc[0]; gg = BD.sc[1]; bb = BD.sc[2]; al = Math.max(al, 230); }
+        if (borde) { const sc = BD ? BD.sc : min ? [200, 30, 30] : modo() === 'dia' ? [30, 40, 48] : [170, 195, 208]; r = sc[0]; gg = sc[1]; bb = sc[2]; al = Math.max(al, 230); }
       }
       d[o] = r; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = al;
     }
@@ -894,6 +900,7 @@ const CapaSond = L.GridLayer.extend({
 });
 nuevoPanel('sondajes', 250);
 const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 15 /* 14/12: solo de cerca, para no cargar el sistema (Marto) */, updateWhenZooming: false, keepBuffer: 1 });
+let verRayado = leer('verRayado', true); // Ajustes → ocultar rayado (14/12, Marto); la línea del límite queda siempre
 let verSond = leer('verSond2', true); /* clave nueva 14/12: los números vuelven a verse aunque antes se hubieran ocultado */ if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
 traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
 // Profundidades del relevamiento de Kalfayan (mínimo de cada bloque de ~40 m, al cero de la carta), en color propio
@@ -2544,9 +2551,11 @@ function pintarBotonesCapas() {
   const bc = $('#btnCoords'), bs = $('#btnSond'); $('#btnVolver').setAttribute('aria-pressed', volverSolo);
   bc.textContent = verCoords ? 'Ocultar coordenadas' : 'Mostrar coordenadas'; bc.setAttribute('aria-pressed', verCoords);
   bs.textContent = verSond ? 'Ocultar profundidades' : 'Mostrar profundidades'; bs.setAttribute('aria-pressed', verSond);
+  const br = $('#btnRayado'); br.textContent = verRayado ? 'Ocultar rayado (calado)' : 'Mostrar rayado (calado)'; br.setAttribute('aria-pressed', verRayado);
 }
 $('#btnCoords').onclick = () => { verCoords = !verCoords; guardar('verCoords', verCoords); dibujarGrilla(); pintarBotonesCapas(); };
 $('#btnVolver').onclick = () => { volverSolo = !volverSolo; guardar('volverSolo', volverSolo); pintarBotonesCapas(); };
+$('#btnRayado').onclick = () => { verRayado = !verRayado; guardar('verRayado', verRayado); capaProf.redraw(); pintarBotonesCapas(); if (!verRayado) avisar('Rayado oculto: queda la línea gruesa del límite de tu calado.'); };
 $('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond2', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
