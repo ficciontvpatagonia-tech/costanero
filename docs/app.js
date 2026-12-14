@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.50.1';
+const VERSION = '1.50.2';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -856,7 +856,7 @@ function pintarTile(cv, c) {
         const lat = latDe(y0 + j + 0.5), lon = lonDe(x0 + i + 0.5);
         if (lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && enCorredor(lon, lat)) zs = z = DETERMINANTE + DIF_PRS;
       }
-      const o = jj * T2 + ii; Z[o] = zs; DA[o] = z + hh; WT[o] = solo ? wTop : 1; ZO[o] = z;
+      const o = jj * T2 + ii; Z[o] = zs; DA[o] = (kal ? zs : z) + hh; // Kalfayan: límite del calado también curvo (dibujo; ±5–40 m de precisión del plano) WT[o] = solo ? wTop : 1; ZO[o] = z;
     }
   }
   const carta = paleta === 'carta', BD = carta ? PALETA[modo()].bandas : null;
@@ -979,7 +979,10 @@ function cargarGrilla(url, prio = 2, fundir = false) {
   return traer(url).then(r => r.json()).then(d => {
     const bin = atob(d.b64), q = new Int8Array(bin.length); for (let i = 0; i < bin.length; i++) q[i] = (bin.charCodeAt(i) << 24) >> 24;
     if (d.ref === 'kalfayan') for (let i = 0; i < q.length; i++) if (q[i] !== -128) q[i] += Math.floor(DIF_PRS * 10); // su cero ≈ cero nuevo → al de la carta
-    const p = { ref: 'shn', prio, fundir, ...d, q, qs: d.ref === 'kalfayan' ? null : suavizarGrilla(q, d.cols, d.rows) }; profs.push(p);
+    // Kalfayan: varias pasadas (líneas curvas, no escaleras de celdas; Marto 14/12). Solo para el DIBUJO: aguaEn y los números usan el dato original
+    let qs = suavizarGrilla(q, d.cols, d.rows);
+    if (d.ref === 'kalfayan') for (let k = d.anio === '2024' ? 3 : 2; k > 0; k--) { const t = Float32Array.from(qs, v => v === v ? v : -128); qs = suavizarGrilla(t, d.cols, d.rows); }
+    const p = { ref: 'shn', prio, fundir, ...d, q, qs }; profs.push(p);
     if (d.ref === 'kalfayan' && typeof sondasKalfayan === 'function') setTimeout(() => sondasKalfayan(p), 0); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
   }).catch(() => {});
 }
