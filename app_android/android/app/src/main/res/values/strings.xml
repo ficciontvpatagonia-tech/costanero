@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MS_Costanero</string>
+    <string name="title_activity_main">MS_Costanero</string>
+    <string name="package_name">io.github.ficciontvpatagoniatech.costanero</string>
+    <string name="custom_url_scheme">io.github.ficciontvpatagoniatech.costanero</string>
+</resources>

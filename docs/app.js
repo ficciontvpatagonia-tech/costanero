@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.47.1';
+const VERSION = '1.48.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1971,6 +1971,8 @@ Promise.allSettled(['si', 'bsas', 'pnor'].map(k => datosViento(k).then(d => vien
 let wake = null, quiereWake = leer('pantalla', false);
 const btnPant = $('#btnPantalla');
 async function pedirWake() {
+  const KA = window.Capacitor?.Plugins?.KeepAwake; // app Android: plugin nativo (el WebView no siempre trae Wake Lock)
+  if (KA) { try { await KA.keepAwake(); wake = { release: () => KA.allowSleep() }; pintarPant(); return true; } catch (e) {} }
   if (!('wakeLock' in navigator)) { $('#pantTxt').textContent = 'no disp.'; return false; }
   try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; pintarPant(); }); pintarPant(); return true; }
   catch (e) { wake = null; pintarPant(); return false; }
@@ -2369,7 +2371,7 @@ const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 // APK de Android (Capacitor, carga esta misma página): su user agent lleva «MSCostaneroApp»
 const enAPK = /MSCostaneroApp/.test(navigator.userAgent);
 const esAndroid = /Android/i.test(navigator.userAgent);
-const APK_LISTO = false; // pasa a true cuando docs/descargas/MS_Costanero.apk esté publicado
+const APK_LISTO = true; // pasa a true cuando docs/descargas/MS_Costanero.apk esté publicado
 const APK_URL = 'descargas/MS_Costanero.apk';
 const instalada = () => enAPK || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function pintarInstalar() {

@@ -29,3 +29,7 @@ datos/sondajes_h118.json
 datos/sondajes_h118_este.json
 datos/sondajes_sohma52.json
 docs/datos/kalfayan_*.json
+app_android/android/build/
+app_android/android/local.properties
+app_android/android/capacitor-cordova-android-plugins/build/
+app_android/android/**/build/

@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.ficciontvpatagoniatech.costanero",
+  "appName": "MS_Costanero",
+  "webDir": "www",
+  "server": {
+    "url": "https://ficciontvpatagonia-tech.github.io/costanero/",
+    "errorPath": "index.html",
+    "allowNavigation": ["ficciontvpatagonia-tech.github.io", "*.supabase.co"]
+  },
+  "android": { "appendUserAgent": "MSCostaneroApp", "backgroundColor": "#0b2a3c" }
+}
