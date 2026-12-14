@@ -2,7 +2,7 @@
 """Grilla de profundidad (al cero de la carta) para la capa dinámica "no pasás".
 
 Entrada: datos/sondajes_h118.json + docs/datos/carta.geojson (tierra / seca / agua / profunda)
-Salida:  docs/datos/profundidad.json  {w,s,e,n,cols,rows,b64}  int8 en decímetros, -128 = sin dato
+Salida:  datos/profundidad_carta.json (la carta sola; después correr aplicar_sondas.py → docs/datos/profundidad.json)  {w,s,e,n,cols,rows,b64}  int8 en decímetros, -128 = sin dato
 Reglas:
   - interpolación lineal entre sondajes (triangulación); fuera de la red de sondajes: sin dato
   - zonas que se secan (verde de la carta) = -0,1 m; bordes de esas zonas = 0 m
@@ -70,12 +70,12 @@ zs = ndimage.gaussian_filter(zz, 1.0) / np.maximum(ndimage.gaussian_filter(ww, 1
 z = np.where(val, np.minimum(zs, np.where(seca, -0.1, 99)), np.nan)
 
 q = np.where(np.isnan(z), -128, np.clip(np.round(z * 10), -127, 127)).astype(np.int8)
-(R / "docs/datos/profundidad.json").write_text(json.dumps({
+(R / "datos/profundidad_carta.json").write_text(json.dumps({
     "w": W, "s": S, "e": E, "n": N, "cols": cols, "rows": rows, "unidad": "decimetros al cero de la carta, -128 sin dato",
     "fuente": "Sondajes SHN H-118 (ed. 2016) interpolados; aproximado",
     "b64": base64.b64encode(q.tobytes()).decode()}), encoding="utf-8")
 v = q[q > -128] / 10
-print(f"grilla {cols}x{rows}; con dato {v.size} celdas; <1 m al cero: {(v < 1).mean():.0%}; tamaño {(R / 'docs/datos/profundidad.json').stat().st_size // 1024} KB")
+print(f"grilla {cols}x{rows}; con dato {v.size} celdas; <1 m al cero: {(v < 1).mean():.0%}; tamaño {(R / 'datos/profundidad_carta.json').stat().st_size // 1024} KB")
 # vista de control
 img = np.zeros((rows, cols, 3), np.uint8); img[:] = (200, 200, 200)
 dd = np.where(q > -128, q / 10, np.nan)

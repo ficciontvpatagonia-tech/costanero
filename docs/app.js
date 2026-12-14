@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.42.0';
+const VERSION = '1.43.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2109,8 +2109,14 @@ function preguntarRec(rec) {
   $('#dlgRecGuardar').onclick = () => { if (nom.value.trim()) rec.n = nom.value.trim(); const l = leer('recorridos', []); l.unshift(rec); guardar('recorridos', l); cerrar(); cuenta.sincronizar().catch(e => registrarError('cuenta', e)); };
   borrar.onclick = () => { if (borrar.dataset.seguro !== '1') { borrar.dataset.seguro = '1'; borrar.textContent = 'Tocá de nuevo para eliminar'; return; } cerrar(); };
 }
+let pararArmado = 0;
 btnRec.onclick = async () => {
-  if (grabando) { terminarGrabacion(); return; }
+  if (grabando) { // dos toques para cortar: un toque sin querer partía el recorrido en dos (Marto 12/12)
+    if (Date.now() - pararArmado < 4000) { pararArmado = 0; terminarGrabacion(); return; }
+    pararArmado = Date.now(); $('#recTxt').textContent = '¿parar?'; avisar('Tocá de nuevo para terminar la grabación.', 4000);
+    setTimeout(() => { if (grabando && Date.now() - pararArmado >= 4000) pintarRec(); }, 4100);
+    return;
+  }
   grabando = true; trackActual = []; guardar('grabando', true); guardar('trackActual', []);
   if (!sesion.leer('avisoGrabar', false)) { sesion.guardar('avisoGrabar', true); avisar('Grabando. La pantalla queda encendida: si la apagás con el botón, Android corta el GPS y el recorrido queda con un hueco.', 9000); }
   iniciarGps(true);
@@ -2227,6 +2233,27 @@ function listarWp() {
     const l2 = leer('waypoints', []); l2.splice(+b.dataset.wbor, 1); guardar('waypoints', l2); pintarWp();
   });
 }
+/* Sonda: anotar lo que marca la ecosonda en la posición del barco (Marto 14/12: "algo que anime a anotar la profundidad,
+   casi todos tienen ecosondas básicas"). Queda como waypoint con la profundidad de nombre; con «Compartir mis datos» se sube
+   y sirve para corregir la carta (_scripts/sondas_ecosonda.py + aplicar_sondas.py). La posición y la hora son las de cuando se toca el botón. */
+let sondaPend = null;
+$('#btnSonda').onclick = () => {
+  if (!posGps) { avisar('Para anotar la profundidad hace falta tu posición: tocá ◎ para ubicar el barco.', 5000); return; }
+  sondaPend = { lat: +posGps.lat.toFixed(6), lon: +posGps.lng.toFixed(6), t: Date.now() };
+  const c = cuenta.get(), v = $('#dlgSondaValor'); v.value = '';
+  $('#dlgSondaNota').textContent = `${fmtLat(sondaPend.lat)} · ${fmtLon(sondaPend.lon)}` + (c && c.comparte ? '' : ' · Para que sirva a todos, activá «Compartir mis datos» en ⚙ Ajustes.');
+  $('#dlgSonda').hidden = false; setTimeout(() => v.focus(), 50);
+};
+$('#dlgSondaCancelar').onclick = () => { $('#dlgSonda').hidden = true; sondaPend = null; };
+$('#dlgSondaGuardar').onclick = () => {
+  const v = parseFloat($('#dlgSondaValor').value.replace(',', '.'));
+  if (!(v >= 0.2 && v <= 40)) { avisar('Escribí la profundidad en metros, por ej. 2,4', 3000); return; }
+  const m = Math.round(v * 10) / 10, l = leer('waypoints', []);
+  l.push({ id: sondaPend.t, n: `${String(m).replace('.', ',')} m`, lat: sondaPend.lat, lon: sondaPend.lon, t: sondaPend.t, ver: true, sonda: m, calado: parseFloat(calado.value) || null });
+  guardar('waypoints', l); pintarWp(); $('#dlgSonda').hidden = true; sondaPend = null;
+  avisar('¡Gracias! Profundidad anotada.', 3000); colectar();
+};
+$('#dlgSondaValor').onkeydown = e => { if (e.key === 'Enter') $('#dlgSondaGuardar').click(); };
 $('#marcarWp').onclick = () => { if (posGps) { nuevoWp(posGps); marcaBarco && marcaBarco.closePopup(); } };
 // mantener apretado (o clic derecho) en el mapa: ofrecer guardar waypoint ahí
 mapa.on('contextmenu', e => {
