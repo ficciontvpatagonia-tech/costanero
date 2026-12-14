@@ -487,3 +487,6 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .lea
 .btn-fuentes{width:22px;height:22px;border-radius:50%;border:0;background:#fffa;color:#0b2a3c;font:700 13px/22px sans-serif;padding:0;margin:0 6px 6px 0!important;opacity:.75;cursor:pointer}body.pal-minima .btn-fuentes{background:#000c;color:#8a1a1a}
 .firma.fuentes{font-size:13px;line-height:1.45}
 .ico-comp{display:inline-block;padding:0 5px;border:1.5px solid currentColor;border-radius:4px;font-size:12px;line-height:16px}
+#guiaIOS{position:fixed;inset:0;z-index:3000;background:#000a;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#guiaIOS[hidden]{display:none}
+.gi-caja{background:#0b2a3c;color:#fff;border:2px solid #ffb347;border-radius:16px;padding:16px 18px;margin:0 16px;max-width:360px;font:16px/1.45 Barlow,sans-serif}.gi-tit{font:700 21px "Barlow Condensed",sans-serif}.gi-caja ol{padding-left:20px;margin:8px 0 12px}.gi-caja li{margin-bottom:6px}
+.gi-ok{width:100%;padding:10px;border:0;border-radius:10px;background:#ffb347;color:#0b2a3c;font:700 17px Barlow,sans-serif}.gi-flecha{color:#ffb347;font-size:46px;line-height:1;margin-top:4px;animation:gi 1s ease-in-out infinite}@keyframes gi{50%{transform:translateY(10px)}}

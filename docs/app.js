@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.43.3';
+const VERSION = '1.43.4';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2321,16 +2321,29 @@ function pintarInstalar() {
   const zona = $('#zonaInstalar'); if (!zona) return;
   const mostrar = esMovil && !instalada();
   zona.hidden = !mostrar;
-  $('#btnInstalar').hidden = !pedidoInstalar;
-  $('#txtInstalar').hidden = !!pedidoInstalar;
-  if (esIOS) $('#txtInstalar').innerHTML = /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)
-    ? 'En iPhone se instala desde <b>Safari</b>: abrí este link en Safari, tocá <b>Compartir</b> <span class="ico-comp">⬆︎</span> y elegí <b>«Agregar a pantalla de inicio»</b>.'
-    : 'Para instalarla en el iPhone: tocá <b>Compartir</b> <span class="ico-comp">⬆︎</span> (en iOS 26 está en el botón <b>⋯</b> o <b>≡</b> de la barra de Safari) → <b>«Agregar a pantalla de inicio»</b> → <b>Agregar</b>. Queda como una app, a pantalla completa.';
+  // iPhone: Apple no deja instalar desde la página; el botón abre una guía visual que señala el botón Compartir de Safari
+  const iosOk = esIOS && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  $('#btnInstalar').hidden = !(pedidoInstalar || iosOk);
+  $('#txtInstalar').hidden = !!(pedidoInstalar || iosOk);
+  if (esIOS && !iosOk) $('#txtInstalar').innerHTML = 'Para instalarla en el iPhone, abrí este link en <b>Safari</b>.';
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; pintarInstalar(); });
 addEventListener('appinstalled', () => { pedidoInstalar = null; pintarInstalar(); });
+function guiaIOS() {
+  let g = document.getElementById('guiaIOS');
+  if (!g) {
+    g = document.createElement('div'); g.id = 'guiaIOS';
+    g.innerHTML = `<div class="gi-caja"><b class="gi-tit">Instalar MS_Costanero</b>
+      <ol><li>Tocá <span class="ico-comp">⬆︎</span> <b>Compartir</b> abajo<br><small>(o primero <b>⋯</b> y después Compartir)</small></li>
+      <li>Elegí <b>«Agregar a pantalla de inicio»</b></li><li>Tocá <b>Agregar</b></li></ol>
+      <button class="gi-ok">Listo</button></div><div class="gi-flecha">⬇︎</div>`;
+    g.onclick = e => { if (e.target === g || e.target.classList.contains('gi-ok')) g.hidden = true; };
+    document.body.appendChild(g);
+  }
+  g.hidden = false;
+}
 $('#btnInstalar').onclick = async () => {
-  if (!pedidoInstalar) return;
+  if (!pedidoInstalar) { if (esIOS) { abrirPanel(false); guiaIOS(); } return; }
   pedidoInstalar.prompt();
   try { await pedidoInstalar.userChoice; } catch (e) {}
   pedidoInstalar = null; pintarInstalar();
