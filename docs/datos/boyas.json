@@ -456,15 +456,14 @@
    "name": "KM 24 (Roja)",
    "latRaw": "34º26.889",
    "lonRaw": "58º30.080",
-   "lat": -34.44815,
-   "lon": -58.501333,
+   "lat": -34.447433,
+   "lon": -58.501583,
    "characteristics": "R Des 3c/ 8s (Roja 3 destellos cada 8 seg)",
    "status": "OK",
    "structure": "Baliza conformada por una estructura de postes unidos, pintada de rojo Marca de tope triangular roja c/punta hacia arriba",
    "lightDetail": "Luz 0,5s Ecplise 1,0s (2) Luz 0,5s Eclipse 4,5s",
    "funcType": "Veril de canal saliendo babor",
-   "observations": "",
-   "correccion": "SHN radioaviso (14/12/2026): REUBICADA baliza lateral estribor Km 24 34-26.89S 058-30.08W; coincide con la tabla de UNEN (34º26.889 / 58º30.080)"
+   "observations": ""
   },
   {
    "id": 36,
