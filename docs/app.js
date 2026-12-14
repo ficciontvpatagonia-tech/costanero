@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.50.2';
+const VERSION = '1.51.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -856,7 +856,7 @@ function pintarTile(cv, c) {
         const lat = latDe(y0 + j + 0.5), lon = lonDe(x0 + i + 0.5);
         if (lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && enCorredor(lon, lat)) zs = z = DETERMINANTE + DIF_PRS;
       }
-      const o = jj * T2 + ii; Z[o] = zs; DA[o] = (kal ? zs : z) + hh; // Kalfayan: límite del calado también curvo (dibujo; ±5–40 m de precisión del plano) WT[o] = solo ? wTop : 1; ZO[o] = z;
+      const o = jj * T2 + ii; Z[o] = zs; DA[o] = zs + hh; // 14/12 (Marto): rayado y límite del calado sobre la grilla suavizada → curvas, no escaleras de celdas. aguaEn/alarmas usan el dato original WT[o] = solo ? wTop : 1; ZO[o] = z;
     }
   }
   const carta = paleta === 'carta', BD = carta ? PALETA[modo()].bandas : null;
@@ -869,7 +869,9 @@ function pintarTile(cv, c) {
       const o = (j * TILE + i) * 4, dA = DA[c0], wTop = WT[c0];
       let r = 0, gg = 0, bb = 0, al = 0;
       if (carta && zo > -0.05) { // estilo S-52: bandas planas por profundidad de carta (grilla suavizada)
-        const cB = [BD.vs, BD.ms, BD.md, BD.dw][banda(z)]; r = cB[0]; gg = cB[1]; bb = cB[2]; al = wTop < 1 ? 255 * wTop : 255;
+        const CB = [BD.vs, BD.ms, BD.md, BD.dw]; r = CB[0][0]; gg = CB[0][1]; bb = CB[0][2]; // transición suave entre bandas (±0,3 m), no cortes
+        for (let k = 0; k < 3; k++) { let t = (z - BANDAS[k] + 0.3) / 0.6; t = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); if (!t) break; r += (CB[k + 1][0] - CB[k][0]) * t; gg += (CB[k + 1][1] - CB[k][1]) * t; bb += (CB[k + 1][2] - CB[k][2]) * t; }
+        al = wTop < 1 ? 255 * wTop : 255;
         // isobata: el píxel de al lado (derecha o abajo) cae en otro metro
         if (z >= 0.5) for (const v of [Z[c0 + 1], Z[c0 + T2], Z[c0 - 1], Z[c0 - T2]]) if (v === v && v > -0.05 && iso(v) !== iso(z)) { r = BD.cn[0]; gg = BD.cn[1]; bb = BD.cn[2]; break; } // ambos lados: línea de 2 px
       } else if (zo > -0.05 && !min) { // degradé tipo plotter: azul donde hay poca agua → blanco donde sobra
@@ -981,7 +983,7 @@ function cargarGrilla(url, prio = 2, fundir = false) {
     if (d.ref === 'kalfayan') for (let i = 0; i < q.length; i++) if (q[i] !== -128) q[i] += Math.floor(DIF_PRS * 10); // su cero ≈ cero nuevo → al de la carta
     // Kalfayan: varias pasadas (líneas curvas, no escaleras de celdas; Marto 14/12). Solo para el DIBUJO: aguaEn y los números usan el dato original
     let qs = suavizarGrilla(q, d.cols, d.rows);
-    if (d.ref === 'kalfayan') for (let k = d.anio === '2024' ? 3 : 2; k > 0; k--) { const t = Float32Array.from(qs, v => v === v ? v : -128); qs = suavizarGrilla(t, d.cols, d.rows); }
+    for (let k = d.ref === 'kalfayan' ? (d.anio === '2024' ? 3 : 2) : 1; k > 0; k--) { const t = Float32Array.from(qs, v => v === v ? v : -128); qs = suavizarGrilla(t, d.cols, d.rows); }
     const p = { ref: 'shn', prio, fundir, ...d, q, qs }; profs.push(p);
     if (d.ref === 'kalfayan' && typeof sondasKalfayan === 'function') setTimeout(() => sondasKalfayan(p), 0); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
   }).catch(() => {});
