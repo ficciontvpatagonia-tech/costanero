@@ -492,3 +492,8 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .lea
 .gi-ok{width:100%;padding:10px;border:0;border-radius:10px;background:#ffb347;color:#0b2a3c;font:700 17px Barlow,sans-serif}.gi-flecha{color:#ffb347;font-size:46px;line-height:1;margin-top:4px;animation:gi 1s ease-in-out infinite}@keyframes gi{50%{transform:translateY(10px)}}
 .instalar.apk{display:block;text-align:center;text-decoration:none;margin-top:6px}.apk-nota{font-size:13px}
 [hidden]{display:none!important} /* 14/12: el botón APK se veía por .instalar.apk{display:block} y llevaba a un 404 */
+
+/* 14/12: app Android (pantalla completa): no quedar debajo de la hora y la batería */
+.rl-top{padding-top:calc(18px + env(safe-area-inset-top))}
+.reg-pag{padding-top:calc(22px + env(safe-area-inset-top))}
+.rl-ya{display:block;max-width:380px;width:100%;margin:12px 0 0;min-height:48px;background:#ffffff10;border:1px solid #ffffff40;color:#e8f1f6;border-radius:12px;font:600 18px/1 Barlow,sans-serif;cursor:pointer}
