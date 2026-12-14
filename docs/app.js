@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.51.1';
+const VERSION = '1.51.2';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -883,7 +883,7 @@ function pintarTile(cv, c) {
         const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER;
         if (m < LIN + 0.5) { r = 150; gg = 24; bb = 24; al = m < LIN - 0.5 ? 120 : 60; } // rojo tenue
       } else if (dA < umbral && verRayado) { // rayado negro, continuo entre mosaicos (se mide en píxeles globales)
-        const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER, k = m < LIN - 0.5 ? 0.85 : m < LIN + 0.5 ? 0.55 : 0.28;
+        const m = (((x0 + i) - (y0 + j)) % PER + PER) % PER, k = m < LIN - 0.5 ? 1 : m < LIN + 0.5 ? 0.7 : 0.12; // 14/12 Marto: líneas negras puras (antes 0.85 tomaba el celeste del agua)
         if (al === 255) { r *= 1 - k; gg *= 1 - k; bb *= 1 - k; } else if (al) { const a1 = al / 255, a = a1 + k * (1 - a1); r = r * a1 * (1 - k) / a; gg = gg * a1 * (1 - k) / a; bb = bb * a1 * (1 - k) / a; al = 255 * a; } else al = 255 * k;
       }
       if ((carta || !verRayado) && zo > -0.05) { // límite para tu calado AHORA (sin rayado: en todas las paletas) (como el "safety contour" de S-52, pero con la altura del río): línea gruesa
