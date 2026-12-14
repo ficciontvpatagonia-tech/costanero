@@ -26,13 +26,23 @@ ys, xs = np.mgrid[0:H, 0:W]
 dist = np.stack([np.abs(im - c).sum(2) for c in COL]); k = dist.argmin(0); ok = dist.min(0) < 45
 mask = np.ones((H, W), bool)
 mask[:590, 1095:] = False; mask[1040:1505, 250:900] = False; mask[688:945, 430:690] = False; mask[1540:, :] = False
+# íconos de boyas y textos del dibujo (x0, x1, y0, y1 en píxeles): no son agua; se rellenan con lo de alrededor
+ICONOS = [(260,325,185,305),(315,382,148,262),(372,395,10,145),(475,540,420,540),(515,570,385,500),(575,597,300,462),(647,695,355,490),
+          (720,785,520,645),(760,812,487,600),(965,1032,625,748),(1016,1076,603,720),(978,996,745,840),(1222,1247,872,990),
+          (1078,1168,698,724),(814,880,568,597),(916,1016,853,882),(1222,1310,986,1014),(462,528,543,570),(235,300,313,340),
+          (555,620,460,482),(678,712,465,490),(1256,1292,1337,1478),(1185,1338,1483,1516)]
+ico = np.zeros((H, W), bool)
+for x0, x1, y0, y1 in ICONOS: ico[max(y0-8,0):y1+8, max(x0-8,0):x1+8] = True
+mask &= ~ico
 ok &= mask
 # píxel → metros (afín + corrección IDW de los residuos en las boyas)
+def a_latlon(px, py):
+    X = s[0]*px + s[1]*py + s[2]; Yv = s[3]*px + s[4]*py + s[5]
+    d2 = (px[:, None] - PP[None, :, 0])**2 + (py[:, None] - PP[None, :, 1])**2 + 1; w = 1 / d2**1.5; w /= w.sum(1, keepdims=True)
+    X = X + w @ res[:, 0]; Yv = Yv + w @ res[:, 1]
+    return lat0 + Yv / ky, lon0 + X / kx
 px = xs[ok].astype(float); py = ys[ok].astype(float); band = np.array(VAL)[k[ok]]
-X = s[0]*px + s[1]*py + s[2]; Yv = s[3]*px + s[4]*py + s[5]
-d2 = (px[:, None] - PP[None, :, 0])**2 + (py[:, None] - PP[None, :, 1])**2 + 1; w = 1 / d2**1.5; w /= w.sum(1, keepdims=True)
-X += w @ res[:, 0]; Yv += w @ res[:, 1]
-lat = lat0 + Yv / ky; lon = lon0 + X / kx
+lat, lon = a_latlon(px, py)
 DLAT, DLON = 0.00009, 0.00011  # ~10 m
 s_, n_, w_, e_ = lat.min(), lat.max(), lon.min(), lon.max()
 R = int((n_ - s_) / DLAT) + 1; C = int((e_ - w_) / DLON) + 1
@@ -40,13 +50,17 @@ g = np.full((R, C), 127, int)
 r = ((n_ - lat) / DLAT).astype(int); c = ((lon - w_) / DLON).astype(int)
 np.minimum.at(g, (r, c), band)
 g[g == 127] = -128
+hueco = np.zeros((R, C), bool)  # celdas tapadas por íconos/textos: solo esas se rellenan
+ila, ilo = a_latlon(xs[ico].astype(float)[::3], ys[ico].astype(float)[::3])
+ri = ((n_ - ila) / DLAT).astype(int); ci = ((ilo - w_) / DLON).astype(int); v = (ri >= 0) & (ri < R) & (ci >= 0) & (ci < C)
+hueco[ri[v], ci[v]] = True
 # huecos (íconos de boyas, textos): rellenar con el mínimo de los vecinos, hasta 4 pasadas
-for _ in range(4):
+for _ in range(10):
     h = g == -128; G = np.where(h, 999, g); m = np.full_like(G, 999)
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1): m = np.minimum(m, np.roll(np.roll(G, dy, 0), dx, 1))
     cuenta = sum((np.roll(np.roll(~h, dy, 0), dx, 1)).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
-    g = np.where(h & (cuenta >= 4) & (m < 999), m, g)
+    g = np.where(h & hueco & (cuenta >= 3) & (m < 999), m, g)
 # conservador: mínimo de cada celda con sus vecinas (el dibujo tiene ±40 m)
 G = np.where(g == -128, 999, g); m = G.copy()
 for dy in (-1, 0, 1):
