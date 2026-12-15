@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.58.1';
+const VERSION = '1.59.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -511,7 +511,7 @@ document.getElementById('mapa').style.background = col('agua');
 
 /* ---------- Grilla de latitud y longitud ---------- */
 const grilla = L.layerGroup().addTo(mapa);
-let verCoords = leer('verCoords', false); // Info → «Mostrar coordenadas»; por defecto oculta (el mapa va más liviano)
+let verCoords = leer('datosCarta', leer('verSond2', true)); // Ajustes → «datos de carta» (un solo botón con las profundidades, v1.59.0)
 function dibujarGrilla() {
   grilla.clearLayers();
   if (!verCoords) return;
@@ -943,7 +943,7 @@ const CapaSond = L.GridLayer.extend({
 nuevoPanel('sondajes', 250);
 const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 15 /* 14/12: solo de cerca, para no cargar el sistema (Marto) */, updateWhenZooming: false, keepBuffer: 1 });
 let verRayado = leer('verRayado', true); // Ajustes → ocultar rayado (14/12, Marto); la línea del límite queda siempre
-let verSond = leer('verSond2', true); /* clave nueva 14/12: los números vuelven a verse aunque antes se hubieran ocultado */ if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
+let verSond = leer('datosCarta', leer('verSond2', true)); /* v1.59.0 (Marto 15/12): un solo botón «datos de carta» = profundidades + coordenadas */ /* clave nueva 14/12: los números vuelven a verse aunque antes se hubieran ocultado */ if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
 traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...(d.h1101 || []), ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
 // Profundidades del relevamiento de Kalfayan (mínimo de cada bloque de ~40 m, al cero de la carta), en color propio
 function sondasKalfayan(p) {
@@ -2671,17 +2671,18 @@ function arrastrable(hoja, cerrar, habilitado) {
 arrastrable($('#hojaMarea')); arrastrable($('#hojaViento')); arrastrable($('#hojaAjustes'), () => abrirAjustes(false));
 /* Info: mostrar/ocultar coordenadas (grilla de lat/lon) y profundidades de la carta (sondajes) */
 function pintarBotonesCapas() {
-  const bc = $('#btnCoords'), bs = $('#btnSond'); $('#btnVolver').setAttribute('aria-pressed', volverSolo);
-  bc.textContent = verCoords ? 'Ocultar coordenadas' : 'Mostrar coordenadas'; bc.setAttribute('aria-pressed', verCoords);
-  bs.textContent = verSond ? 'Ocultar profundidades' : 'Mostrar profundidades'; bs.setAttribute('aria-pressed', verSond);
+  const bd = $('#btnDatosCarta'); $('#btnVolver').setAttribute('aria-pressed', volverSolo);
+  bd.textContent = verSond ? 'Ocultar info de carta' : 'Mostrar info de carta'; bd.setAttribute('aria-pressed', verSond);
   const ba = $('#btnAlarma'); ba.textContent = alarmaOn ? 'Apagar alarma de rumbo' : 'Prender alarma de rumbo'; ba.setAttribute('aria-pressed', alarmaOn);
   const br = $('#btnRayado'); br.textContent = verRayado ? 'Ocultar zonas bajas' : 'Mostrar zonas bajas'; br.setAttribute('aria-pressed', verRayado);
 }
-$('#btnCoords').onclick = () => { verCoords = !verCoords; guardar('verCoords', verCoords); dibujarGrilla(); pintarBotonesCapas(); };
+$('#btnDatosCarta').onclick = () => { // un solo botón: profundidades de la carta + coordenadas (Marto 15/12, un botón menos)
+  verSond = verCoords = !verSond; guardar('datosCarta', verSond);
+  verSond ? capaSond.addTo(mapa) : capaSond.remove(); dibujarGrilla(); pintarBotonesCapas();
+};
 $('#btnVolver').onclick = () => { volverSolo = !volverSolo; guardar('volverSolo', volverSolo); pintarBotonesCapas(); };
 $('#btnRayado').onclick = () => { verRayado = !verRayado; guardar('verRayado', verRayado); capaProf.redraw(); pintarBotonesCapas(); if (!verRayado) avisar('Zonas bajas ocultas: queda la línea gruesa del límite de tu calado.'); };
 $('#btnAlarma').onclick = () => { alarmaOn = !alarmaOn; guardar('alarmaRumbo', alarmaOn); pintarBotonesCapas(); avisar(alarmaOn ? 'Alarma de rumbo prendida: avisa 2 minutos antes de una zona baja o prohibida.' : 'Alarma de rumbo apagada.'); };
-$('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond2', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
 function pintarBotonesPaleta() { // Pantalla: Día · Noche · Auto ☀ · Mínima en una sola fila; con Mínima no queda marcado ningún modo
