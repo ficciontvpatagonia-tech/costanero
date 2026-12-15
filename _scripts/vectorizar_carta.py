@@ -23,6 +23,8 @@ def clasificar_paleta(pal):
         c = 0
         if abs(r - g) < 6 and abs(g - b) < 6 and 175 <= r <= 185:
             c = TIERRA                      # gris urbano
+        elif r > 240 and 150 <= g <= 190 and b < 110:
+            c = TIERRA                      # naranja (zona urbana en las cartas H-11xx, ej. Carmelo en la H-1101)
         elif r > 240 and g > 240 and 180 <= b <= 225:
             c = TIERRA                      # amarillo pálido (tierra)
         elif g > 235 and r < 190 and b < 190 and r > 120:

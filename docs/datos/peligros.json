@@ -1,5 +1,5 @@
 {
- "fuente": "SHN H-155 (Vías Navegables 2014, SHN 2002-2014), leído a mano; posiciones ±15 m · + boyarín ex Km 22 roja (UNEN 4/1/2025) y boyas del emisario Riachuelo (Kalfayan 2019)",
+ "fuente": "SHN H-155 (Vías Navegables 2014, SHN 2002-2014), leído a mano; posiciones ±15 m · + boyarín ex Km 22 roja (UNEN 4/1/2025) y boyas del emisario Riachuelo (Kalfayan 2019) · Carmelo: SHN H-1101 (ed. 2016)",
  "peligros": [
   {
    "t": "naufragio",
@@ -356,6 +356,333 @@
    "lon": -58.232667,
    "luz": "Blanca VQ(6)",
    "f": "UNEN/A. Kalfayan 2019: no navegar ni fondear entre las boyas"
+  },
+  {
+   "t": "verde",
+   "n": "No.10 · Canal Camacho",
+   "lat": -33.976694,
+   "lon": -58.335218,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl.G.5s"
+  },
+  {
+   "t": "roja",
+   "n": "No.9 · Canal Camacho",
+   "lat": -33.979603,
+   "lon": -58.333324,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m"
+  },
+  {
+   "t": "verde",
+   "n": "No.8 · Canal Camacho",
+   "lat": -33.983459,
+   "lon": -58.332457,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m"
+  },
+  {
+   "t": "segura",
+   "n": "No.7 · Canal Camacho",
+   "lat": -33.988126,
+   "lon": -58.332133,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m · tipo según OpenStreetMap"
+  },
+  {
+   "t": "roja",
+   "n": "Baliza Canal Camacho",
+   "lat": -33.987969,
+   "lon": -58.330942,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl.R.5s"
+  },
+  {
+   "t": "verde",
+   "n": "No.6 · Canal Camacho",
+   "lat": -33.991215,
+   "lon": -58.328235,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m"
+  },
+  {
+   "t": "roja",
+   "n": "No.5 · Canal Camacho",
+   "lat": -33.994732,
+   "lon": -58.324987,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m"
+  },
+  {
+   "t": "verde",
+   "n": "No.4 · Canal Camacho",
+   "lat": -33.998836,
+   "lon": -58.322145,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl(2)G.5s"
+  },
+  {
+   "t": "roja",
+   "n": "No.3 · Canal Camacho",
+   "lat": -34.001518,
+   "lon": -58.318003,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m"
+  },
+  {
+   "t": "verde",
+   "n": "No.2 · Canal Camacho",
+   "lat": -34.005238,
+   "lon": -58.314647,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m"
+  },
+  {
+   "t": "roja",
+   "n": "No.1 · Canal Camacho",
+   "lat": -34.0088,
+   "lon": -58.311859,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl(2)R.5s"
+  },
+  {
+   "t": "especial",
+   "n": "Boya especial · Carmelo",
+   "lat": -34.007289,
+   "lon": -58.310587,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m"
+  },
+  {
+   "t": "especial",
+   "n": "Toma de agua · Carmelo",
+   "lat": -34.006658,
+   "lon": -58.308421,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl.Y.3s"
+  },
+  {
+   "t": "verde",
+   "n": "Escollera · acceso Carmelo",
+   "lat": -34.008078,
+   "lon": -58.302873,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl.G.5s 5.5M"
+  },
+  {
+   "t": "roja",
+   "n": "Escollera · acceso Carmelo",
+   "lat": -34.008574,
+   "lon": -58.302412,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl.R.5s 5.5M"
+  },
+  {
+   "t": "verde",
+   "n": "Paso de la Casilla · Carmelo",
+   "lat": -34.005531,
+   "lon": -58.297676,
+   "f": "SHN H-1101 (ed. 2016), posición de carta ±20 m",
+   "luz": "Fl.G.5s 5.5M"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022577,
+   "lon": -58.331823,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.023135,
+   "lon": -58.330901,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022405,
+   "lon": -58.330901,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022427,
+   "lon": -58.328905,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022942,
+   "lon": -58.328862,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022427,
+   "lon": -58.326695,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022469,
+   "lon": -58.322189,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.02307,
+   "lon": -58.322554,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022491,
+   "lon": -58.319163,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.023113,
+   "lon": -58.319163,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022534,
+   "lon": -58.316975,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022598,
+   "lon": -58.314958,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.023178,
+   "lon": -58.314936,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022663,
+   "lon": -58.311331,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.023306,
+   "lon": -58.311353,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022791,
+   "lon": -58.309164,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.023435,
+   "lon": -58.309143,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.02292,
+   "lon": -58.306181,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "roja",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.022877,
+   "lon": -58.302298,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "verde",
+   "n": "Canal Sur Isla Sola",
+   "lat": -34.023671,
+   "lon": -58.302276,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL) · color por banda según SHN H-1101 (rojo al N)"
+  },
+  {
+   "t": "segura",
+   "n": "Canal Sur Isla Sola · CarmInter",
+   "lat": -34.023178,
+   "lon": -58.300645,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL)"
+  },
+  {
+   "t": "verde",
+   "n": "No.17 · Canal Santo Domingo",
+   "lat": -34.027963,
+   "lon": -58.299058,
+   "luz": "Fl(2)G.6s",
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL)"
+  },
+  {
+   "t": "segura",
+   "n": "Recalada Canal Camacho",
+   "lat": -33.975313,
+   "lon": -58.333327,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL)"
+  },
+  {
+   "t": "naufragio",
+   "n": "Naufragio · frente a Carmelo",
+   "lat": -34.016028,
+   "lon": -58.350663,
+   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL)"
+  }
+ ],
+ "lineas": [
+  {
+   "t": "escollera",
+   "n": "Escollera Norte · Carmelo",
+   "nota": "Se cubre cuando el agua sube 0,3 m sobre el cero de la escala del puerto: con el río alto NO se ve.",
+   "f": "SHN H-1101 (ed. 2016)",
+   "puntos": [
+    [
+     -34.007966,
+     -58.302737
+    ],
+    [
+     -34.006906,
+     -58.300572
+    ],
+    [
+     -34.005824,
+     -58.298406
+    ]
+   ]
+  },
+  {
+   "t": "tuberia",
+   "n": "Toma de agua · Carmelo",
+   "nota": "Cañería de toma de agua: no fondear.",
+   "f": "SHN H-1101 (ed. 2016)",
+   "puntos": [
+    [
+     -33.999399,
+     -58.30179
+    ],
+    [
+     -34.006049,
+     -58.308421
+    ]
+   ]
   }
  ]
 }

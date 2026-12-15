@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.52.0';
+const VERSION = '1.53.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -287,7 +287,7 @@ function errorCuenta(e) {
 /* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
    en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
    Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
-const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json']);
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json']);
 async function traer(url, opc) {
   const n = String(url).replace(/^datos\//, '');
   if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
@@ -391,7 +391,7 @@ const sesion = {
 mapa.on('moveend zoomend rotate', () => { clearTimeout(mapa._tv); mapa._tv = setTimeout(() => { const c = mapa.getCenter(); sesion.guardar('vista', { la: +c.lat.toFixed(5), lo: +c.lng.toFixed(5), z: mapa.getZoom(), b: mapa.getBearing ? Math.round(mapa.getBearing()) : 0 }); }, 500); });
 // Límite de la carta "a mano": maxBounds de Leaflet con el mapa girado (leaflet-rotate) calcula mal el borde y un
 // arrastre corto tiraba el mapa 5–18 km (test 29/11, rumbo arriba). Al soltar, si el centro quedó afuera, vuelve al borde.
-const LIMITE = L.latLngBounds([[-34.72, -58.66], [-34.08, -57.66]]);
+const LIMITE = L.latLngBounds([[-34.72, -58.66], [-33.97, -57.66]]); // norte hasta Carmelo (15/12)
 mapa.on('moveend', () => {
   const c = mapa.getCenter(); if (LIMITE.contains(c)) return;
   mapa.panTo([Math.min(Math.max(c.lat, LIMITE.getSouth()), LIMITE.getNorth()), Math.min(Math.max(c.lng, LIMITE.getWest()), LIMITE.getEast())]);
@@ -587,7 +587,7 @@ function ordenarRotulos() {
 let _tRot; const rotulosLuego = () => { clearTimeout(_tRot); _tRot = setTimeout(ordenarRotulos, 80); };
 const LUGARES = [ // posiciones de referencia para nombres (no son puntos de navegación)
   ['San Isidro', -34.4715, -58.5135], ['Olivos', -34.5085, -58.4865], ['Núñez', -34.5440, -58.4610], ['Tigre', -34.4230, -58.5800],
-  ['San Fernando', -34.4420, -58.5560], ['Buenos Aires', -34.6040, -58.3900], ['Isla Martín García', -34.1760, -58.2560], ['Colonia del Sacramento', -34.4640, -57.8300], ['Conchillas', -34.1643, -58.0333], ['Riachuelo', -34.4380, -57.7240],
+  ['San Fernando', -34.4420, -58.5560], ['Buenos Aires', -34.6040, -58.3900], ['Isla Martín García', -34.1760, -58.2560], ['Colonia del Sacramento', -34.4640, -57.8300], ['Carmelo', -33.9930, -58.2870], ['Conchillas', -34.1643, -58.0333], ['Riachuelo', -34.4380, -57.7240],
 ];
 const etLugares = L.layerGroup(LUGARES.map(([n, la, lo]) => L.marker([la, lo], { pane: 'etiquetas', interactive: false,
   icon: L.divIcon({ className: '', html: `<div class="et-lugar" style="transform:translate(-50%,-50%)">${esc(n)}</div>`, iconSize: [0, 0] }) })));
@@ -706,7 +706,19 @@ function armarUY() {
       notaUY: conViento ? 'estimada (SOHMA + viento)' : 'predicción SOHMA' };
   }
 }
-const alturaDe = (p, lat) => p.ref === 'colonia' ? alturaColonia() : alturaRio(lat);
+/* Carmelo (H-1101, cero ≈ H-118): Martín García es el mareógrafo más cercano (20 km) pero desde el 30/11 solo hay predicción;
+   el efecto del viento se toma de San Fernando (medida INA − predicción SHN). Se lleva al cero de la carta con −0,27 m (igual
+   que el «agua total» de MAGA). Sin predicción de Martín García: la altura de San Fernando, como el resto del norte. */
+const DIF_MAGA = 0.27; // = FONDO_REF.MAGA.dif (PRS 2026 en Martín García)
+function alturaCarmelo() {
+  const m = sit && sit.mareografos, mg = m && m.MAGA, sf = m && m.SFER, ahora = Date.now();
+  const am = mg && alturaAhora(mg); if (am && !am.estimada) return am.h - DIF_MAGA; // si algún día vuelve la medida de MG
+  const pmg = mg && astroEn(mg, ahora); if (pmg == null) return alturaRio(LAT_SF);
+  const asf = sf && alturaAhora(sf), psf = sf && astroEn(sf, ahora);
+  const viento = asf && !asf.pred && psf != null ? asf.h - psf : 0; // sudestada (+) / bajante (−) medida en San Fernando
+  return pmg + viento - DIF_MAGA;
+}
+const alturaDe = (p, lat) => p.ref === 'colonia' ? alturaColonia() : p.ref === 'carmelo' ? alturaCarmelo() : alturaRio(lat);
 function alturaRio(lat) { // interpola San Fernando ↔ Buenos Aires por latitud; sin dato: 0 (cero de la carta, conservador)
   const m = sit && sit.mareografos, sf = m && alturaAhora(m.SFER), ba = m && alturaAhora(m.BSAS);
   const hs = sf ? sf.h : (ba ? ba.h : 0), hb = ba ? ba.h : hs;
@@ -925,7 +937,7 @@ nuevoPanel('sondajes', 250);
 const capaSond = new CapaSond({ pane: 'sondajes', tileSize: TILE, minZoom: 15 /* 14/12: solo de cerca, para no cargar el sistema (Marto) */, updateWhenZooming: false, keepBuffer: 1 });
 let verRayado = leer('verRayado', true); // Ajustes → ocultar rayado (14/12, Marto); la línea del límite queda siempre
 let verSond = leer('verSond2', true); /* clave nueva 14/12: los números vuelven a verse aunque antes se hubieran ocultado */ if (verSond) capaSond.addTo(mapa); // Info → «Mostrar profundidades»; por defecto visibles (Marto 14/12)
-traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
+traer('datos/sondajes.json').then(r => r.json()).then(d => { sondajes = [...d.shn, ...d.sohma, ...(d.h1101 || []), ...sondajes.filter(x => x[3])]; capaSond.redraw(); }).catch(() => {});
 // Profundidades del relevamiento de Kalfayan (mínimo de cada bloque de ~40 m, al cero de la carta), en color propio
 function sondasKalfayan(p) {
   const B = 6, out = []; // bloques de ~30 m; en pantalla se ralean para que no se pisen
@@ -980,7 +992,7 @@ nuevoPanel('gradiente', 240);
 const capaProf = new CapaProf({ pane: 'gradiente', tileSize: TILE, updateWhenZooming: false, keepBuffer: 1 }).addTo(mapa);
 let claveProf = '';
 function dibujarNoPasa() { // repinta solo si cambió algo que se ve (altura, calado, día/noche, grillas, corredor)
-  const k = [calado.value, modo(), paleta, profs.length, corredor ? 1 : 0, canales.length, alturaRio(LAT_SF).toFixed(2), alturaRio(LAT_BA).toFixed(2), profs.some(p => p.ref === 'colonia') ? alturaColonia().toFixed(2) : ''].join('|');
+  const k = [calado.value, modo(), paleta, profs.length, corredor ? 1 : 0, canales.length, alturaRio(LAT_SF).toFixed(2), alturaRio(LAT_BA).toFixed(2), profs.some(p => p.ref === 'colonia') ? alturaColonia().toFixed(2) : '', profs.some(p => p.ref === 'carmelo') ? alturaCarmelo().toFixed(2) : ''].join('|');
   if (k !== claveProf) { claveProf = k; capaProf.repintar(); }
 }
 /* Copia suavizada de la grilla (gaussiana ~1 celda, sin mezclar con "sin dato"), SOLO para dibujar las bandas e isobatas
@@ -1011,6 +1023,8 @@ cargarGrilla('datos/kalfayan_croquis.json', 9, false); // croquis Canal Costaner
 /* Zonas extra: se bajan recién cuando el mapa se acerca a ellas (la app no se pone pesada) */
 const ZONAS = [{ id: 'colonia', caja: [[-34.539, -57.962], [-34.411, -57.720]], carta: 'datos/carta_colonia.geojson', grilla: 'datos/profundidad_colonia.json', prio: 3, fundir: true },
   { id: 'costa_uy', caja: [[-34.60, -58.20], [-34.05, -57.66]], carta: 'datos/costa_uy.geojson' },
+  // Carmelo (15/12/2026): SHN H-1101 1:25.000 — Canal Camacho, Isla Sola, Canal Sur Isla Sola, desembocadura del Guazú
+  { id: 'carmelo', caja: [[-34.0662, -58.4320], [-33.9770, -58.2708]], carta: 'datos/carta_carmelo.geojson', grilla: 'datos/profundidad_carmelo.json', prio: 3 },
   // H-118 este: Banco Ortiz, Paso del Farallón, Playa Honda y costa uruguaya hasta Martín García (antes era un hueco sin profundidad)
   { id: 'este', caja: [[-34.70, -58.115], [-34.10, -57.747]], carta: 'datos/carta_este.geojson', grilla: 'datos/profundidad_este.json', prio: 1 }];
 function cargarZonas() {
@@ -1200,6 +1214,12 @@ fetch('datos/peligros.json', { cache: 'no-cache' }).then(r => r.json()).then(d =
     ficha(L.marker([p.lat, p.lon], { icon, title: p.n }), p.lat, p.lon, p.n, DET_PEL[p.t] + (p.luz ? ' · ' + p.luz : '') + ' · ' + (p.f || 'SHN H-155')).addTo(capaBoyas);
     if (p.t === 'naufragio' || p.t === 'pilote' || p.t === 'especial' || p.t === 'peligro' || p.n.startsWith('Ex-Pilote'))
       etiquetaBoya([p.lat, p.lon], p.n.split(' · ')[0], { dy: -6 });
+  }
+  // Líneas de peligro (15/12, Carmelo): escollera que se cubre con el río alto (rojo) y cañerías submarinas (magenta)
+  for (const l of d.lineas || []) {
+    const esc_ = l.t === 'escollera';
+    L.polyline(l.puntos, { pane: 'ruta', color: esc_ ? '#d7262e' : '#c2188f', weight: esc_ ? 4 : 2.5, dashArray: esc_ ? '7 5' : '3 5', opacity: 0.95 })
+      .bindPopup(`<h3>${esc(l.n)}</h3><p>${esc(l.nota || '')}</p><p class="chico">${esc(l.f || '')}</p>`).addTo(capaBoyas);
   }
 }).catch(() => {});
 

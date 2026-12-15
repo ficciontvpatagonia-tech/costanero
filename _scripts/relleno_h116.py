@@ -10,7 +10,7 @@ R = pathlib.Path(__file__).resolve().parents[1] / 'docs/datos'
 def cobertura(f):
     fs = json.load(open(R / f))['features']
     return unary_union([shape(x['geometry']).buffer(0.0005) for x in fs if x['geometry']]).buffer(-0.0003)
-cub = unary_union([cobertura('carta.geojson'), cobertura('carta_este.geojson'), cobertura('carta_colonia.geojson'),
+cub = unary_union([cobertura('carta.geojson'), cobertura('carta_este.geojson'), cobertura('carta_colonia.geojson'), box(-58.4320, -34.0662, -58.2708, -33.9770).buffer(-0.0003),  # Carmelo (H-1101, 15/12)
                    box(*shape(json.load(open(R / 'costa_uy.geojson'))['features'][0]['geometry']).bounds)])
 h = json.load(open(sys.argv[1]))['features']
 out = []
