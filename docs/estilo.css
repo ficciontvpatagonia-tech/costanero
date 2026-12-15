@@ -506,3 +506,10 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .lea
 /* 15/12: cartel fijo si la carta no cargó (no se cierra solo: el mapa sin carta engaña) */
 #faltaCarta{position:fixed;z-index:950;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));width:min(420px,calc(100% - 24px));padding:10px 14px;border-radius:10px;background:#7a0d12;color:#fff;border:2px solid #ffd400;font:600 15px/1.35 Barlow,sans-serif;text-align:center;box-shadow:0 4px 16px #0008}
 #faltaCarta button{display:block;margin:8px auto 0;padding:6px 16px;border-radius:8px;border:2px solid #ffd400;background:transparent;color:#ffd400;font:700 15px/1 Barlow,sans-serif;cursor:pointer}
+
+/* Alarma de rumbo (15/12): cartel rojo a pantalla completa, se cierra tocando */
+#alarma{position:fixed;inset:0;z-index:100000;background:#c4121a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#alarma[hidden]{display:none}
+#alarma b{font-size:clamp(28px,8vw,54px);line-height:1.1;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+#alarma small{font-size:clamp(18px,5vw,26px);font-weight:600;opacity:.95}
+#alarma span{font-size:15px;opacity:.8;margin-top:10px}

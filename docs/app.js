@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.55.0';
+const VERSION = '1.56.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1377,6 +1377,7 @@ function actualizarPos(p) {
   });
   ultRumbo = navegando ? { p: posGps, cog: cogS, sog } : null;
   seguro('lineaRumbo', dibujarRumbo);
+  seguro('alarma', () => vigilarRumbo(navegando, cogS, sog, kn));
   ultimoKn = kn; if (kn != null) knSuave = knSuave == null ? kn : knSuave * 0.7 + kn * 0.3;
   seguro('hud', () => {
     $('#posTxt').innerHTML = `${esc(fmtLat(la))}<br>${esc(fmtLon(lo))}`;
@@ -1403,6 +1404,51 @@ function actualizarPos(p) {
 }
 /* Barco corrido hacia atrás según la velocidad (como Pelorus / los plotters): se ve más agua por delante.
    Parado: centrado. Desde 6 kn: el barco a ~35 % del borde, del lado contrario al rumbo (con el mapa girado, abajo). */
+/* Alarma de rumbo (Marto 15/12): mira 2 minutos adelante, al rumbo y la velocidad de ahora. Si ahí hay zona baja (no pasás
+   con tu calado: la misma cuenta que el rayado, con la altura del río de ahora) o una zona prohibida → UNA vibración y cartel
+   rojo a pantalla completa; se cierra tocando en cualquier parte. Suena una vez por episodio: no vuelve a sonar hasta que el
+   camino adelante quede libre. Si ya estás dentro de la zona baja (entrando a puerto), no suena. Sin dato de carta: no avisa. */
+const ALARMA_SEG = 120, ALARMA_KN = 1.5;
+let alarmaOn = leer('alarmaRumbo', true), zonasProhibidas = [];
+const alarmaArmada = { bajo: true, prohibida: true }, alarmaLibre = { bajo: 0, prohibida: 0 };
+fetch('datos/zonas_prohibidas.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (d && d.zonas) zonasProhibidas = d.zonas.map(z => ({ ...z, w: Math.min(...z.p.map(x => x[1])), e: Math.max(...z.p.map(x => x[1])), s: Math.min(...z.p.map(x => x[0])), n: Math.max(...z.p.map(x => x[0])) }));
+}).catch(() => {});
+function enProhibida(la, lo) {
+  for (const z of zonasProhibidas) {
+    if (lo < z.w || lo > z.e || la < z.s || la > z.n) continue;
+    let dentro = false; const p = z.p;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+      if ((p[i][0] > la) !== (p[j][0] > la) && lo < (p[j][1] - p[i][1]) * (la - p[i][0]) / (p[j][0] - p[i][0]) + p[i][1]) dentro = !dentro;
+    if (dentro) return z;
+  }
+  return null;
+}
+function vigilarRumbo(navegando, cog, sog, kn) {
+  if (!alarmaOn || !navegando || kn == null || kn < ALARMA_KN || !posGps || cog == null || !(sog > 0)) return;
+  const largo = Math.min(sog * ALARMA_SEG, 4000), paso = Math.max(10, largo / 40);
+  const aqui = aguaEn(posGps.lat, posGps.lng), yaBajo = !!aqui && aqui.quilla < MARGEN, yaProh = !!enProhibida(posGps.lat, posGps.lng);
+  let bajo = null, proh = null;
+  for (let d = paso; d <= largo + 1e-6 && !(bajo && proh); d += paso) {
+    const q = destino(posGps, cog, d);
+    if (!bajo && !yaBajo) { const a = aguaEn(q.lat, q.lng); if (a && a.quilla < MARGEN) bajo = { d, a }; }
+    if (!proh && !yaProh) { const z = enProhibida(q.lat, q.lng); if (z) proh = { d, z }; }
+  }
+  for (const [tipo, hay] of [['bajo', bajo], ['prohibida', proh]]) {
+    if (!hay) { if (++alarmaLibre[tipo] >= 2) alarmaArmada[tipo] = true; continue; } // 2 lecturas libres seguidas: se vuelve a armar
+    alarmaLibre[tipo] = 0;
+    if (alarmaArmada[tipo]) { alarmaArmada[tipo] = false; mostrarAlarma(tipo, hay); }
+  }
+}
+function mostrarAlarma(tipo, hay) {
+  const el = $('#alarma'); if (!el) return;
+  el.querySelector('b').textContent = tipo === 'bajo' ? 'Precaución: navegando hacia zona baja' : 'Precaución: navegando hacia zona prohibida';
+  const det = tipo === 'bajo' ? `agua ≈ ${num(hay.a.agua, 1)} m · necesitás ${num((parseFloat(calado.value) || 0) + MARGEN, 1)} m` : (hay.z.n || '');
+  el.querySelector('small').textContent = `A ≈ ${Math.max(10, Math.round(hay.d / 10) * 10)} m en tu rumbo${det ? ' · ' + det : ''}`;
+  el.hidden = false;
+  if (navigator.vibrate) try { navigator.vibrate(600); } catch (e) {}
+}
+$('#alarma').onclick = () => { $('#alarma').hidden = true; };
 function centroAdelante(p, cog, kn, z = mapa.getZoom()) { // como Pelorus (ChartMode.ts): de 1 a 3 kn, hasta 0,35 × el lado corto
   if (cog == null || !kn || kn < 1) return p;
   const t = Math.min((kn - 1) / 2, 1), tam = mapa.getSize(), px = 0.35 * Math.min(tam.x, tam.y) * t;
@@ -2608,11 +2654,13 @@ function pintarBotonesCapas() {
   const bc = $('#btnCoords'), bs = $('#btnSond'); $('#btnVolver').setAttribute('aria-pressed', volverSolo);
   bc.textContent = verCoords ? 'Ocultar coordenadas' : 'Mostrar coordenadas'; bc.setAttribute('aria-pressed', verCoords);
   bs.textContent = verSond ? 'Ocultar profundidades' : 'Mostrar profundidades'; bs.setAttribute('aria-pressed', verSond);
+  const ba = $('#btnAlarma'); ba.textContent = alarmaOn ? 'Apagar alarma de rumbo' : 'Prender alarma de rumbo'; ba.setAttribute('aria-pressed', alarmaOn);
   const br = $('#btnRayado'); br.textContent = verRayado ? 'Ocultar zonas bajas' : 'Mostrar zonas bajas'; br.setAttribute('aria-pressed', verRayado);
 }
 $('#btnCoords').onclick = () => { verCoords = !verCoords; guardar('verCoords', verCoords); dibujarGrilla(); pintarBotonesCapas(); };
 $('#btnVolver').onclick = () => { volverSolo = !volverSolo; guardar('volverSolo', volverSolo); pintarBotonesCapas(); };
 $('#btnRayado').onclick = () => { verRayado = !verRayado; guardar('verRayado', verRayado); capaProf.redraw(); pintarBotonesCapas(); if (!verRayado) avisar('Zonas bajas ocultas: queda la línea gruesa del límite de tu calado.'); };
+$('#btnAlarma').onclick = () => { alarmaOn = !alarmaOn; guardar('alarmaRumbo', alarmaOn); pintarBotonesCapas(); avisar(alarmaOn ? 'Alarma de rumbo prendida: avisa 2 minutos antes de una zona baja o prohibida.' : 'Alarma de rumbo apagada.'); };
 $('#btnSond').onclick = () => { verSond = !verSond; guardar('verSond2', verSond); verSond ? capaSond.addTo(mapa) : capaSond.remove(); pintarBotonesCapas(); };
 pintarBotonesCapas();
 document.querySelectorAll('[data-paleta]').forEach(b => b.onclick = () => { paleta = b.dataset.paleta; guardar('paleta', paleta); aplicarColores(); pintarBotonesPaleta(); });
