@@ -14,6 +14,8 @@ def pedir(ruta, metodo='GET', cuerpo=None, extra={}):
     try: return urllib.request.urlopen(r, timeout=120).read()
     except urllib.error.HTTPError as e: return e.read()
 print(pedir('/storage/v1/bucket', 'POST', json.dumps({'id': 'protegido', 'name': 'protegido', 'public': False}).encode(), {'Content-Type': 'application/json'})[:120])
+import subprocess, sys
+subprocess.run([sys.executable, str(R / '_scripts/simplificar_carta.py')], check=True)  # carta liviana para celulares (15/12)
 for n in PROT:
     b = (R / 'docs/datos' / n).read_bytes()
     t = 'application/geo+json' if n.endswith('geojson') else 'application/json'

@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.54.0';
+const VERSION = '1.55.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -859,13 +859,19 @@ function pintarTile(cv, c) {
     for (let ii = 0; ii < T2; ii++) {
       const i = ii - 1, j = jj - 1, adentro = i >= 0 && j >= 0 && i < TILE && j < TILE;
       let z = null, zs = null, hh = 0, wTop = 1, solo = true, kal = false, med = false;
-      for (const { p, fx, fy, h, bx, by } of pre) { // bilineal con pesos renormalizados (igual que profEn); la de más prioridad manda
+      for (let gi = 0; gi < pre.length; gi++) { // bilineal con pesos renormalizados (igual que profEn); la de más prioridad manda
+        const { p, fx, fy, h, bx, by } = pre[gi]; // 15/12 rendimiento: sin funciones ni listas nuevas por píxel (mismo resultado)
         const X = fx[ii], Y = fy[jj], xi = Math.floor(X), yi = Math.floor(Y);
         if (xi < 0 || yi < 0 || xi + 1 >= p.cols || yi + 1 >= p.rows) continue;
-        const q = p.q, k = yi * p.cols + xi, tx = X - xi, ty = Y - yi, a = q[k], b = q[k + 1], c2 = q[k + p.cols], d2 = q[k + p.cols + 1];
-        let suma = 0, peso = 0, wt, sumS = 0, pesS = 0; const qs = p.qs;
-        const suma1 = (v, vs, wt) => { if (v !== -128) { suma += v * wt; peso += wt; } if (qs && vs === vs) { sumS += vs * wt; pesS += wt; } };
-        suma1(a, qs && qs[k], (1 - tx) * (1 - ty)); suma1(b, qs && qs[k + 1], tx * (1 - ty)); suma1(c2, qs && qs[k + p.cols], (1 - tx) * ty); suma1(d2, qs && qs[k + p.cols + 1], tx * ty);
+        const q = p.q, qs = p.qs, k = yi * p.cols + xi, k2 = k + p.cols, tx = X - xi, ty = Y - yi;
+        const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+        const a = q[k], b = q[k + 1], c2 = q[k2], d2 = q[k2 + 1];
+        let suma = 0, peso = 0, sumS = 0, pesS = 0;
+        if (a !== -128) { suma += a * w00; peso += w00; } if (b !== -128) { suma += b * w10; peso += w10; }
+        if (c2 !== -128) { suma += c2 * w01; peso += w01; } if (d2 !== -128) { suma += d2 * w11; peso += w11; }
+        if (qs) { const sa = qs[k], sb = qs[k + 1], sc = qs[k2], sd = qs[k2 + 1];
+          if (sa === sa) { sumS += sa * w00; pesS += w00; } if (sb === sb) { sumS += sb * w10; pesS += w10; }
+          if (sc === sc) { sumS += sc * w01; pesS += w01; } if (sd === sd) { sumS += sd * w11; pesS += w11; } }
         if (peso < 0.5) continue;
         const zi = suma / peso / 10, zsi = pesS > 0.5 ? sumS / pesS / 10 : zi;
         if (z === null) { // la de más prioridad; cerca de su borde se funde con la siguiente (FUNDIDO grados): sin cajas a la vista
@@ -889,6 +895,8 @@ function pintarTile(cv, c) {
   const carta = paleta === 'carta', BD = carta ? PALETA[modo()].bandas : null;
   const banda = z => z < BANDAS[0] ? 0 : z < BANDAS[1] ? 1 : z < BANDAS[2] ? 2 : 3;
   const iso = z => z < 2 ? Math.floor(z * 2) / 2 : Math.floor(z); // isobatas cada 0,5 m hasta 2 m y cada 1 m más abajo (al cero de la carta)
+  const otraIso = (v, iz) => v === v && v > -0.05 && iso(v) !== iz, cruza = (v, pasa) => v === v && (v >= umbral) !== pasa;
+  const CB = carta ? [BD.vs, BD.ms, BD.md, BD.dw] : null, SC = BD ? BD.sc : min ? [200, 30, 30] : modo() === 'dia' ? [30, 40, 48] : [170, 195, 208];
   for (let j = 0; j < TILE; j++) {
     for (let i = 0; i < TILE; i++) {
       const c0 = (j + 1) * T2 + (i + 1), z = Z[c0], zo = ZO[c0];
@@ -896,11 +904,11 @@ function pintarTile(cv, c) {
       const o = (j * TILE + i) * 4, dA = DA[c0], wTop = WT[c0];
       let r = 0, gg = 0, bb = 0, al = 0;
       if (carta && zo > -0.05) { // estilo S-52: bandas planas por profundidad de carta (grilla suavizada)
-        const CB = [BD.vs, BD.ms, BD.md, BD.dw]; r = CB[0][0]; gg = CB[0][1]; bb = CB[0][2]; // transición suave entre bandas (±0,3 m), no cortes
+        r = CB[0][0]; gg = CB[0][1]; bb = CB[0][2]; // transición suave entre bandas (±0,3 m), no cortes
         for (let k = 0; k < 3; k++) { let t = (z - BANDAS[k] + 0.3) / 0.6; t = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); if (!t) break; r += (CB[k + 1][0] - CB[k][0]) * t; gg += (CB[k + 1][1] - CB[k][1]) * t; bb += (CB[k + 1][2] - CB[k][2]) * t; }
         al = wTop < 1 ? 255 * wTop : 255;
         // isobata: el píxel de al lado (derecha o abajo) cae en otro metro
-        if (z >= 0.5) for (const v of [Z[c0 + 1], Z[c0 + T2], Z[c0 - 1], Z[c0 - T2]]) if (v === v && v > -0.05 && iso(v) !== iso(z)) { r = BD.cn[0]; gg = BD.cn[1]; bb = BD.cn[2]; break; } // ambos lados: línea de 2 px
+        if (z >= 0.5) { const iz = iso(z); if (otraIso(Z[c0 + 1], iz) || otraIso(Z[c0 + T2], iz) || otraIso(Z[c0 - 1], iz) || otraIso(Z[c0 - T2], iz)) { r = BD.cn[0]; gg = BD.cn[1]; bb = BD.cn[2]; } } // ambos lados: línea de 2 px
       } else if (zo > -0.05 && !min) { // degradé tipo plotter: azul donde hay poca agua → blanco donde sobra
         const t = Math.min(Math.max((dA - umbral) / 3, 0), 1);
         r = A[0][0] + (A[1][0] - A[0][0]) * t; gg = A[0][1] + (A[1][1] - A[0][1]) * t; bb = A[0][2] + (A[1][2] - A[0][2]) * t;
@@ -914,9 +922,8 @@ function pintarTile(cv, c) {
         if (al === 255) { r *= 1 - k; gg *= 1 - k; bb *= 1 - k; } else if (al) { const a1 = al / 255, a = a1 + k * (1 - a1); r = r * a1 * (1 - k) / a; gg = gg * a1 * (1 - k) / a; bb = bb * a1 * (1 - k) / a; al = 255 * a; } else { r = gg = bb = 0; al = 255 * k; } // sin fondo propio: negro (antes heredaba el celeste → rayas azules)
       }
       if ((carta || !verRayado) && zo > -0.05) { // límite para tu calado AHORA (sin rayado: en todas las paletas) (como el "safety contour" de S-52, pero con la altura del río): línea gruesa
-        const pasa = dA >= umbral; let borde = false;
-        for (const v of [DA[c0 - 1], DA[c0 + 1], DA[c0 - T2], DA[c0 + T2]]) if (v === v && (v >= umbral) !== pasa) { borde = true; break; }
-        if (borde) { const sc = BD ? BD.sc : min ? [200, 30, 30] : modo() === 'dia' ? [30, 40, 48] : [170, 195, 208]; r = sc[0]; gg = sc[1]; bb = sc[2]; al = Math.max(al, 230); }
+        const pasa = dA >= umbral;
+        if (cruza(DA[c0 - 1], pasa) || cruza(DA[c0 + 1], pasa) || cruza(DA[c0 - T2], pasa) || cruza(DA[c0 + T2], pasa)) { r = SC[0]; gg = SC[1]; bb = SC[2]; al = Math.max(al, 230); }
       }
       d[o] = r; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = al;
     }
