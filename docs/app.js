@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.59.4';
+const VERSION = '1.59.5';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2017,9 +2017,15 @@ const PUNTOS = {
   tigre: { n: 'Tigre / Delta', lat: -34.40, lon: -58.56 },
 };
 const sel = $('#puntoViento');
-sel.innerHTML = Object.entries(PUNTOS).map(([k, p]) => `<option value="${k}">${esc(p.n)}</option>`).join('');
-sel.value = leer('puntoViento', 'si');
-sel.onchange = () => { guardar('puntoViento', sel.value); cargarViento(true); };
+/* v1.59.5 (Marto 15/12: «siempre sale Puerto de Buenos Aires, por más que lo cambie»): al abrir se elegía SIEMPRE el punto más
+   cercano y se pisaba la elección. Ahora la elección queda; «El más cercano» (por defecto) es la única que se ajusta sola. */
+sel.innerHTML = '<option value="auto">El más cercano</option>' + Object.entries(PUNTOS).map(([k, p]) => `<option value="${k}">${esc(p.n)}</option>`).join('');
+let vientoElegido = leer('puntoVientoElegido', 'auto'); // 'auto' o un punto fijo elegido a mano
+function puntoMasCercano() { const ref = posGps || mapa.getCenter(); let mejor = null; for (const [k, p] of Object.entries(PUNTOS)) { const d = distM(ref, L.latLng(p.lat, p.lon)); if (!mejor || d < mejor[1]) mejor = [k, d]; } return mejor ? mejor[0] : 'si'; }
+function puntoViento() { return vientoElegido === 'auto' || !PUNTOS[vientoElegido] ? puntoMasCercano() : vientoElegido; }
+function pintarSelViento() { const k = puntoViento(); sel.value = vientoElegido; sel.options[0].textContent = vientoElegido === 'auto' ? `El más cercano (${PUNTOS[k].n})` : 'El más cercano'; }
+pintarSelViento();
+sel.onchange = () => { vientoElegido = sel.value; guardar('puntoVientoElegido', vientoElegido); pintarSelViento(); cargarViento(true); };
 const flecha = d => `<span class="flecha" style="transform:rotate(${(d + 180) % 360}deg)" aria-hidden="true">↑</span>`;
 const cardinal = d => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(d / 22.5) % 16];
 const colorViento = kn => kn < 5 ? '#e8f4fb' : kn < 10 ? '#a8e0c4' : kn < 15 ? '#5fd07a' : kn < 20 ? '#f4e04d' : kn < 25 ? '#f6a33a' : kn < 30 ? '#ef5a3a' : '#c2188f';
@@ -2039,7 +2045,7 @@ function vientoActual(k, d) {
   if (v != null) vientoAhora[k] = { vel: v, raf: r ?? v, dir: dir ?? 0 };
 }
 async function cargarViento(forzar) {
-  const k = sel.value, caja = $('#tablaViento');
+  const k = puntoViento(), caja = $('#tablaViento');
   try {
     const d = await datosViento(k); vientoActual(k, d); pintarTablaViento(d);
   } catch (e) {
@@ -2229,9 +2235,7 @@ function pintarRosa() {
 }
 // Tocar la rosa abre el pronóstico de 3 días (estilo Windguru) del punto más cercano
 function abrirViento() {
-  const ref = posGps || mapa.getCenter();
-  let mejor = null; for (const [k, p] of Object.entries(PUNTOS)) { const d = distM(ref, L.latLng(p.lat, p.lon)); if (!mejor || d < mejor[1]) mejor = [k, d]; }
-  if (mejor) { sel.value = mejor[0]; guardar('puntoViento', mejor[0]); }
+  pintarSelViento(); // respeta el punto elegido a mano; solo «El más cercano» se recalcula
   abrirPanel(false); $('#hojaMarea').hidden = true; abrirAjustes(false);
   $('#hojaViento').hidden = false;
   cargarViento(true);
