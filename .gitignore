@@ -16,6 +16,8 @@ docs/datos/profundidad_colonia.json
 docs/datos/profundidad_este.json
 docs/datos/carta_carmelo.geojson
 docs/datos/profundidad_carmelo.json
+docs/datos/carta_franja.geojson
+docs/datos/profundidad_franja.json
 docs/datos/sondajes.json
 # APK: el proyecto Android no lleva secretos, pero node_modules/build no se suben
 app_android/node_modules/
@@ -31,9 +33,13 @@ datos/sondajes_h118.json
 datos/sondajes_h118_este.json
 datos/sondajes_sohma52.json
 datos/sondajes_h1101.json
+datos/sondajes_h118_norte.json
 datos/carta_h116_antes_carmelo.geojson
 docs/datos/kalfayan_*.json
 app_android/android/build/
 app_android/android/local.properties
 app_android/android/capacitor-cordova-android-plugins/build/
 app_android/android/**/build/
+docs/datos/profundidad_colonia_anp.json
+datos/sondajes_anp_deportivo.json
+datos/sondajes_anp_comercial.json

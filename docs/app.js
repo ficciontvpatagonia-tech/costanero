@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.53.0';
+const VERSION = '1.54.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -287,7 +287,7 @@ function errorCuenta(e) {
 /* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
    en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
    Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
-const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json']);
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'carta_franja.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_colonia_anp.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'profundidad_franja.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json']);
 async function traer(url, opc) {
   const n = String(url).replace(/^datos\//, '');
   if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
@@ -858,7 +858,7 @@ function pintarTile(cv, c) {
   for (let jj = 0; jj < T2; jj++) {
     for (let ii = 0; ii < T2; ii++) {
       const i = ii - 1, j = jj - 1, adentro = i >= 0 && j >= 0 && i < TILE && j < TILE;
-      let z = null, zs = null, hh = 0, wTop = 1, solo = true, kal = false;
+      let z = null, zs = null, hh = 0, wTop = 1, solo = true, kal = false, med = false;
       for (const { p, fx, fy, h, bx, by } of pre) { // bilineal con pesos renormalizados (igual que profEn); la de más prioridad manda
         const X = fx[ii], Y = fy[jj], xi = Math.floor(X), yi = Math.floor(Y);
         if (xi < 0 || yi < 0 || xi + 1 >= p.cols || yi + 1 >= p.rows) continue;
@@ -869,11 +869,11 @@ function pintarTile(cv, c) {
         if (peso < 0.5) continue;
         const zi = suma / peso / 10, zsi = pesS > 0.5 ? sumS / pesS / 10 : zi;
         if (z === null) { // la de más prioridad; cerca de su borde se funde con la siguiente (FUNDIDO grados): sin cajas a la vista
-          z = zi; zs = zsi; hh = h[jj]; kal = p.ref === 'kalfayan'; wTop = kal ? 1 : Math.min(Math.max(Math.min(bx[ii], by[jj]) / FUNDIDO, 0), 1);
+          z = zi; zs = zsi; hh = h[jj]; kal = p.ref === 'kalfayan'; med = !!p.medida; wTop = kal ? 1 : Math.min(Math.max(Math.min(bx[ii], by[jj]) / (p.fundido || FUNDIDO), 0), 1); // fundido propio en zonas chicas
           if (wTop >= 1 || !p.fundir) break;
         } else { z = wTop * z + (1 - wTop) * zi; zs = wTop * zs + (1 - wTop) * zsi; hh = wTop * hh + (1 - wTop) * h[jj]; solo = false; break; }
       }
-      if (z === null || (adentro && masc && masc[(j * TILE + i) * 4 + 3] > 127)) continue;
+      if (z === null || (adentro && masc && !med && masc[(j * TILE + i) * 4 + 3] > 127)) continue; // relevamiento medido (ANP): se pinta también dentro de la dársena
       if (canT.length && !kal) { const lon = lonDe(x0 + i + 0.5), lat = latDe(y0 + j + 0.5);
         for (const c of canT) if (z < c.min + DIF_PRS && lon >= c.w && lon <= c.e && lat >= c.s && lat <= c.n && dentroAnillo(lon, lat, c.r)) zs = z = c.min + DIF_PRS; }
       if (tocaCorredor && !kal && z < DETERMINANTE + DIF_PRS) { // UNEN ya está al cero nuevo; la grilla (H-118) al viejo
@@ -1004,14 +1004,14 @@ function suavizarGrilla(q, C, R) {
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { if (q[y * C + x] === -128) { out[y * C + x] = NaN; continue; } let s = 0, w = 0; for (let k = -2; k <= 2; k++) { const yy = y + k; if (yy < 0 || yy >= R) continue; const ww = sw[yy * C + x]; if (!ww) continue; s += tmp[yy * C + x] / ww * K[k + 2]; w += K[k + 2]; } out[y * C + x] = w ? s / w : NaN; }
   return out;
 }
-function cargarGrilla(url, prio = 2, fundir = false) {
+function cargarGrilla(url, prio = 2, fundir = false, fundido = 0) {
   return traer(url).then(r => r.json()).then(d => {
     const bin = atob(d.b64), q = new Int8Array(bin.length); for (let i = 0; i < bin.length; i++) q[i] = (bin.charCodeAt(i) << 24) >> 24;
     if (d.ref === 'kalfayan') for (let i = 0; i < q.length; i++) if (q[i] !== -128) q[i] += Math.floor(DIF_PRS * 10); // su cero ≈ cero nuevo → al de la carta
     // Kalfayan: varias pasadas (líneas curvas, no escaleras de celdas; Marto 14/12). Solo para el DIBUJO: aguaEn y los números usan el dato original
     let qs = suavizarGrilla(q, d.cols, d.rows);
     for (let k = d.ref === 'kalfayan' ? (d.anio === '2024' ? 3 : 2) : 1; k > 0; k--) { const t = Float32Array.from(qs, v => v === v ? v : -128); qs = suavizarGrilla(t, d.cols, d.rows); }
-    const p = { ref: 'shn', prio, fundir, ...d, q, qs }; profs.push(p);
+    const p = { ref: 'shn', prio, fundir, fundido, ...d, q, qs }; profs.push(p);
     if (d.ref === 'kalfayan' && typeof sondasKalfayan === 'function') setTimeout(() => sondasKalfayan(p), 0); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
   }).catch(e => { if (url === 'datos/profundidad.json') faltaCarta('profundidad.json', e); else registrarError('grilla ' + url, e); });
 }
@@ -1022,9 +1022,13 @@ cargarGrilla('datos/kalfayan_rivademar.json', 10, false);
 cargarGrilla('datos/kalfayan_croquis.json', 9, false); // croquis Canal Costanero jun 2024, georreferenciado por boyas (±40 m); debajo de Rivademar 2025
 /* Zonas extra: se bajan recién cuando el mapa se acerca a ellas (la app no se pone pesada) */
 const ZONAS = [{ id: 'colonia', caja: [[-34.539, -57.962], [-34.411, -57.720]], carta: 'datos/carta_colonia.geojson', grilla: 'datos/profundidad_colonia.json', prio: 3, fundir: true },
+  // Puerto de Colonia: batimetrías ANP (deportivo 29/10/2026, comercial 05/2026), celdas de ~7 m; manda sobre la SOHMA donde hay dato
+  { id: 'colonia_anp', caja: [[-34.4822, -57.8562], [-34.4655, -57.8352]], grilla: 'datos/profundidad_colonia_anp.json', prio: 4, fundir: true, fundido: 0.0006 },
   { id: 'costa_uy', caja: [[-34.60, -58.20], [-34.05, -57.66]], carta: 'datos/costa_uy.geojson' },
   // Carmelo (15/12/2026): SHN H-1101 1:25.000 — Canal Camacho, Isla Sola, Canal Sur Isla Sola, desembocadura del Guazú
-  { id: 'carmelo', caja: [[-34.0662, -58.4320], [-33.9770, -58.2708]], carta: 'datos/carta_carmelo.geojson', grilla: 'datos/profundidad_carmelo.json', prio: 3 },
+  { id: 'carmelo', caja: [[-34.0662, -58.4320], [-33.9770, -58.2708]], carta: 'datos/carta_carmelo.geojson', grilla: 'datos/profundidad_carmelo.json', prio: 3, fundir: true },
+  // Franja entre la H-118 y la H-1101 + costa de Pta. Piedras / Canal Santo Domingo (H-118, 15/12): debajo de Carmelo y de la grilla oeste
+  { id: 'franja', caja: [[-34.105, -58.45], [-33.99, -58.18]], carta: 'datos/carta_franja.geojson', grilla: 'datos/profundidad_franja.json', prio: 1.5, fundir: true },
   // H-118 este: Banco Ortiz, Paso del Farallón, Playa Honda y costa uruguaya hasta Martín García (antes era un hueco sin profundidad)
   { id: 'este', caja: [[-34.70, -58.115], [-34.10, -57.747]], carta: 'datos/carta_este.geojson', grilla: 'datos/profundidad_este.json', prio: 1 }];
 function cargarZonas() {
@@ -1033,7 +1037,7 @@ function cargarZonas() {
     if (z.cargada || !v.intersects(L.latLngBounds(z.caja))) continue;
     z.cargada = true;
     if (z.carta) traer(z.carta).then(r => r.json()).then(agregarCarta).catch(() => { z.cargada = false; });
-    if (z.grilla) cargarGrilla(z.grilla, z.prio, z.fundir);
+    if (z.grilla) cargarGrilla(z.grilla, z.prio, z.fundir, z.fundido);
   }
 }
 mapa.on("moveend", cargarZonas); cargarZonas();

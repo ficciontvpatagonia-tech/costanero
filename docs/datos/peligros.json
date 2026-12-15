@@ -625,14 +625,6 @@
    "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL)"
   },
   {
-   "t": "verde",
-   "n": "No.17 · Canal Santo Domingo",
-   "lat": -34.027963,
-   "lon": -58.299058,
-   "luz": "Fl(2)G.6s",
-   "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL)"
-  },
-  {
    "t": "segura",
    "n": "Recalada Canal Camacho",
    "lat": -33.975313,
@@ -645,6 +637,75 @@
    "lat": -34.016028,
    "lon": -58.350663,
    "f": "OpenStreetMap (seamarks, © colaboradores OSM, ODbL)"
+  },
+  {
+   "t": "verde",
+   "n": "No.17 · Canal Santo Domingo",
+   "lat": -34.027963,
+   "lon": -58.299058,
+   "luz": "Fl(2)G.5s",
+   "f": "OpenStreetMap (seamarks) · coincide con la H-118"
+  },
+  {
+   "t": "verde",
+   "n": "No.15 · Canal Santo Domingo",
+   "lat": -34.044852,
+   "lon": -58.288482,
+   "f": "SHN H-118 (ed. 2016, 1:100.000), posición de carta aprox. ±150 m · color no indicado en la carta"
+  },
+  {
+   "t": "verde",
+   "n": "No.13 · Canal Santo Domingo",
+   "lat": -34.049196,
+   "lon": -58.270867,
+   "f": "SHN H-118 (ed. 2016, 1:100.000), posición de carta aprox. ±150 m · color no indicado en la carta"
+  },
+  {
+   "t": "verde",
+   "n": "No.11 · Canal Santo Domingo",
+   "lat": -34.062952,
+   "lon": -58.254557,
+   "f": "SHN H-118 (ed. 2016, 1:100.000), posición de carta aprox. ±150 m",
+   "luz": "Fl.G.5s"
+  },
+  {
+   "t": "verde",
+   "n": "No.9 · Canal Santo Domingo",
+   "lat": -34.078516,
+   "lon": -58.243357,
+   "f": "SHN H-118 (ed. 2016, 1:100.000), posición de carta aprox. ±150 m",
+   "luz": "Fl(2)G.5s"
+  },
+  {
+   "t": "verde",
+   "n": "No.7 · Canal Santo Domingo",
+   "lat": -34.088558,
+   "lon": -58.238247,
+   "f": "SHN H-118 (ed. 2016, 1:100.000), posición de carta aprox. ±150 m",
+   "luz": "Fl.G.5s"
+  },
+  {
+   "t": "roja",
+   "n": "No.5 · Canal Santo Domingo",
+   "lat": -34.097333,
+   "lon": -58.227374,
+   "f": "SHN H-118 (ed. 2016, 1:100.000), posición de carta aprox. ±150 m",
+   "luz": "Fl.R.5s"
+  },
+  {
+   "t": "verde",
+   "n": "No.3 · Canal Santo Domingo",
+   "lat": -34.112709,
+   "lon": -58.227591,
+   "f": "SHN H-118 (ed. 2016, 1:100.000), posición de carta aprox. ±150 m",
+   "luz": "Fl(2)G.5s"
+  },
+  {
+   "t": "naufragio",
+   "n": "Ambai",
+   "lat": -34.10027,
+   "lon": -58.3427,
+   "f": "OpenStreetMap (seamarks) · H-118 «Ambai»"
   }
  ],
  "lineas": [
