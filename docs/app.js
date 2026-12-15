@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.59.2';
+const VERSION = '1.59.3';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2673,7 +2673,7 @@ arrastrable($('#hojaMarea')); arrastrable($('#hojaViento')); arrastrable($('#hoj
 function pintarBotonesCapas() {
   const bd = $('#btnDatosCarta');
   bd.textContent = verSond ? 'Ocultar info de carta' : 'Mostrar info de carta'; bd.setAttribute('aria-pressed', verSond);
-  const ba = $('#btnAlarma'); ba.textContent = alarmaOn ? 'Apagar alarma de rumbo' : 'Prender alarma de rumbo'; ba.setAttribute('aria-pressed', alarmaOn);
+  const ba = $('#btnAlarma'); ba.textContent = 'Alarma'; ba.setAttribute('aria-pressed', alarmaOn); // v1.59.3: interruptor al lado del calado (Marto 15/12)
   const br = $('#btnRayado'); br.textContent = verRayado ? 'Ocultar zonas bajas' : 'Mostrar zonas bajas'; br.setAttribute('aria-pressed', verRayado);
 }
 $('#btnDatosCarta').onclick = () => { // un solo botón: profundidades de la carta + coordenadas (Marto 15/12, un botón menos)
