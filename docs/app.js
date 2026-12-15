@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.57.0';
+const VERSION = '1.57.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1195,7 +1195,7 @@ fetch('datos/puerto.json', { cache: 'no-cache' }).then(r => r.json()).then(d => 
       L.marker(c.c[i], { pane: 'etiquetas', interactive: false, icon: L.divIcon({ className: '', html: `<div class="et-canal" style="transform:translate(-50%,-50%) rotate(${ang.toFixed(1)}deg) translateY(-14px)">${esc(c.n)}</div>`, iconSize: [0, 0] }) }).addTo(etRios);
     }
   }
-  agregarProhibidas(d.areas); // alarma de rumbo
+  agregarProhibidas(d.areas.filter(a => /refulado|vertido/i.test(a.n))); // alarma de rumbo: los 3 rectángulos rojos (Marto 15/12), no la zona restringida
   for (const a of d.areas) {
     L.polygon(a.c, { pane: 'ruta', color: '#d7262e', weight: 2, dashArray: '6 5', fillColor: '#d7262e', fillOpacity: 0.12, interactive: false }).addTo(mapa);
     const cx = a.c.reduce((s, p) => [s[0] + p[0] / a.c.length, s[1] + p[1] / a.c.length], [0, 0]);
