@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.59.1';
+const VERSION = '1.59.2';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1538,7 +1538,7 @@ let soltadoPorGesto = false, ultimoToque = Date.now();
 const dejarDeSeguir = () => { ultimoToque = Date.now(); if (seguir) { activarSeguir(false); soltadoPorGesto = true; } };
 /* Vuelta automática al barco (opcional, APAGADA por defecto; Ajustes → «Volver solo al barco»), como Pelorus: si soltaste
    el seguimiento moviendo el mapa y pasa 1 minuto sin tocar nada, vuelve solo. Si lo apagaste con ◎, no vuelve. */
-let volverSolo = leer('volverSolo', false);
+const volverSolo = true; // v1.59.2 (Marto 15/12): sin botón; siempre vuelve al barco tras 1 min sin tocar (como Pelorus)
 for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel']) document.addEventListener(ev, () => { ultimoToque = Date.now(); }, { passive: true, capture: true });
 setInterval(() => {
   if (!volverSolo || !soltadoPorGesto || seguir || !posGps || Date.now() - ultimoToque < 60000 || document.visibilityState !== 'visible') return;
@@ -2671,7 +2671,7 @@ function arrastrable(hoja, cerrar, habilitado) {
 arrastrable($('#hojaMarea')); arrastrable($('#hojaViento')); arrastrable($('#hojaAjustes'), () => abrirAjustes(false));
 /* Info: mostrar/ocultar coordenadas (grilla de lat/lon) y profundidades de la carta (sondajes) */
 function pintarBotonesCapas() {
-  const bd = $('#btnDatosCarta'); $('#btnVolver').setAttribute('aria-pressed', volverSolo);
+  const bd = $('#btnDatosCarta');
   bd.textContent = verSond ? 'Ocultar info de carta' : 'Mostrar info de carta'; bd.setAttribute('aria-pressed', verSond);
   const ba = $('#btnAlarma'); ba.textContent = alarmaOn ? 'Apagar alarma de rumbo' : 'Prender alarma de rumbo'; ba.setAttribute('aria-pressed', alarmaOn);
   const br = $('#btnRayado'); br.textContent = verRayado ? 'Ocultar zonas bajas' : 'Mostrar zonas bajas'; br.setAttribute('aria-pressed', verRayado);
@@ -2680,7 +2680,6 @@ $('#btnDatosCarta').onclick = () => { // un solo botón: profundidades de la car
   verSond = verCoords = !verSond; guardar('datosCarta', verSond);
   verSond ? capaSond.addTo(mapa) : capaSond.remove(); dibujarGrilla(); pintarBotonesCapas();
 };
-$('#btnVolver').onclick = () => { volverSolo = !volverSolo; guardar('volverSolo', volverSolo); pintarBotonesCapas(); };
 $('#btnRayado').onclick = () => { verRayado = !verRayado; guardar('verRayado', verRayado); capaProf.redraw(); pintarBotonesCapas(); if (!verRayado) avisar('Zonas bajas ocultas: queda la línea gruesa del límite de tu calado.'); };
 $('#btnAlarma').onclick = () => { alarmaOn = !alarmaOn; guardar('alarmaRumbo', alarmaOn); pintarBotonesCapas(); avisar(alarmaOn ? 'Alarma de rumbo prendida: avisa 2 minutos antes de una zona baja o prohibida.' : 'Alarma de rumbo apagada.'); };
 pintarBotonesCapas();
