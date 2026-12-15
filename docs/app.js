@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.56.0';
+const VERSION = '1.57.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1195,6 +1195,7 @@ fetch('datos/puerto.json', { cache: 'no-cache' }).then(r => r.json()).then(d => 
       L.marker(c.c[i], { pane: 'etiquetas', interactive: false, icon: L.divIcon({ className: '', html: `<div class="et-canal" style="transform:translate(-50%,-50%) rotate(${ang.toFixed(1)}deg) translateY(-14px)">${esc(c.n)}</div>`, iconSize: [0, 0] }) }).addTo(etRios);
     }
   }
+  agregarProhibidas(d.areas); // alarma de rumbo
   for (const a of d.areas) {
     L.polygon(a.c, { pane: 'ruta', color: '#d7262e', weight: 2, dashArray: '6 5', fillColor: '#d7262e', fillOpacity: 0.12, interactive: false }).addTo(mapa);
     const cx = a.c.reduce((s, p) => [s[0] + p[0] / a.c.length, s[1] + p[1] / a.c.length], [0, 0]);
@@ -1411,12 +1412,14 @@ function actualizarPos(p) {
 const ALARMA_SEG = 120, ALARMA_KN = 1.5;
 let alarmaOn = leer('alarmaRumbo', true), zonasProhibidas = [];
 const alarmaArmada = { bajo: true, prohibida: true }, alarmaLibre = { bajo: 0, prohibida: 0 };
-fetch('datos/zonas_prohibidas.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
-  if (d && d.zonas) zonasProhibidas = d.zonas.map(z => ({ ...z, w: Math.min(...z.p.map(x => x[1])), e: Math.max(...z.p.map(x => x[1])), s: Math.min(...z.p.map(x => x[0])), n: Math.max(...z.p.map(x => x[0])) }));
-}).catch(() => {});
+// Zonas prohibidas = los rectángulos rojos punteados del mapa (Marto 15/12): zona restringida, vertido y áreas de refulado (puerto.json)
+function agregarProhibidas(areas) {
+  for (const a of areas) { const la = a.c.map(x => x[0]), lo = a.c.map(x => x[1]);
+    zonasProhibidas.push({ n: a.n, p: a.c, w: Math.min(...lo), e: Math.max(...lo), s: Math.min(...la), nn: Math.max(...la) }); }
+}
 function enProhibida(la, lo) {
   for (const z of zonasProhibidas) {
-    if (lo < z.w || lo > z.e || la < z.s || la > z.n) continue;
+    if (lo < z.w || lo > z.e || la < z.s || la > z.nn) continue;
     let dentro = false; const p = z.p;
     for (let i = 0, j = p.length - 1; i < p.length; j = i++)
       if ((p[i][0] > la) !== (p[j][0] > la) && lo < (p[j][1] - p[i][1]) * (la - p[i][0]) / (p[j][0] - p[i][0]) + p[i][1]) dentro = !dentro;
