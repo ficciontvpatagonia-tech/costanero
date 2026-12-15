@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.58.0';
+const VERSION = '1.58.1';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2408,7 +2408,7 @@ function listarRutas() { // un selector nativo (Marto: "no una lista": en el cel
   $('#selRuta').value = rutaVista || '';
 }
 $('#chipRutaX').onclick = () => verRuta(null);
-fetch('datos/rutas.json').then(r => r.json()).then(d => { rutasSel = d.rutas || []; const v = leer('rutaVista', null); if (v && rutasSel.some(x => x.id === v)) verRuta(v); else listarRutas(); }).catch(() => {});
+fetch('datos/rutas.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { rutasSel = d.rutas || []; const v = leer('rutaVista', null); if (v && rutasSel.some(x => x.id === v)) verRuta(v); else listarRutas(); }).catch(() => {});
 { const p = leer('recPendiente', null); if (p) preguntarRec(p); } // si la app se cerró antes de responder
 
 /* ---------- Waypoints: marcar un punto (posición del barco o mantener apretado en el mapa) ---------- */
