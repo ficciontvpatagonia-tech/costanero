@@ -519,3 +519,8 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}
 .rutas-sel select{display:block;width:100%;margin-top:6px;min-height:46px;padding:8px 10px;border-radius:8px;border:1px solid var(--linea);background:var(--bg2);color:inherit;font:600 17px/1.2 system-ui,sans-serif}
 .chip-ruta{position:fixed;z-index:505;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 54px);display:flex;align-items:center;gap:6px;padding:3px 4px 3px 12px;border-radius:999px;background:#0b2a3cdd;color:#fff;font:600 14px/1 "Barlow Condensed",sans-serif;white-space:nowrap;box-shadow:0 1px 6px #0005}
 .chip-ruta[hidden]{display:none}.chip-ruta button{width:30px;height:30px;border:0;border-radius:50%;background:#ffffff22;color:#fff;font-size:14px}
+
+/* Interruptor ON/OFF (v1.59.1, Marto 15/12): «Compartir mis datos de navegación» con estilo de llave, no de botón */
+.aj-op button.interruptor,.aj-op button.interruptor[aria-pressed=true]{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--bg2);color:var(--ink);border-color:var(--linea)}
+.interruptor::after{content:"";flex:none;width:46px;height:28px;border-radius:999px;background:#9aa7ae radial-gradient(circle at 14px 50%,#fff 0 10px,transparent 10.5px);transition:background .2s}
+.interruptor[aria-pressed=true]::after{background:#1f9d55 radial-gradient(circle at 32px 50%,#fff 0 10px,transparent 10.5px)}
