@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="estilo.css?v=149">
+<link rel="stylesheet" href="estilo.css?v=150">
 </head>
 <body>
 <div class="bloqueo" id="bloqueo" role="dialog" aria-modal="true" aria-labelledby="bloqueoT"><div class="bloqueo-caja"><div class="bloqueo-logo">⚓</div><h2 id="bloqueoT">Abriendo…</h2><p></p><small>Costanero · app náutica en prueba · hola@globalpatagonia.org</small></div></div>
@@ -126,6 +126,8 @@
   <div class="b-item" id="bAgua" hidden title="Agua calculada aquí: carta (o UNEN) + altura del río ahora"><b id="agua">—</b><small>agua</small></div>
   <div class="b-item" id="bTiempo" hidden><b id="tiempo">—</b><small>ETA</small><button class="quitar-barra" id="quitarDestBarra" title="Quitar destino" aria-label="Quitar destino">✕</button></div>
 </div>
+
+<div class="chip-ruta" id="chipRuta" hidden><span id="chipRutaTxt"></span><button id="chipRutaX" aria-label="Quitar ruta">✕</button></div>
 
 <div class="det-barco" id="hudDet">
   <div class="hud-v" id="posTxt">Sin GPS</div>
@@ -259,6 +261,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" class="tab on" data-t="avisos" aria-selected="true">Avisos</button>
     <button role="tab" class="tab" data-t="alertas" aria-selected="false">Alertas <span class="cuenta" id="cuentaAlertas" hidden></span></button>
+    <button role="tab" class="tab" data-t="rutas" aria-selected="false">Rutas</button>
     <button role="tab" class="tab" data-t="recorridos" aria-selected="false">Recorridos</button>
     <button role="tab" class="tab" data-t="waypoints" aria-selected="false">Waypoints</button>
     <button role="tab" class="tab" data-t="info" aria-selected="false">Info</button>
@@ -271,6 +274,11 @@
 
   <section class="vista" id="v-alertas">
     <div id="listaAlertas"></div>
+  </section>
+
+  <section class="vista" id="v-rutas">
+    <div id="listaRutas"></div>
+    <p class="nota">Rutas sugeridas: quedan dibujadas en el mapa hasta que las quites con ✕. Son orientativas: verificá siempre profundidad, balizamiento y avisos. Tus salidas grabadas están en <b>Recorridos</b>.</p>
   </section>
 
   <section class="vista" id="v-recorridos">
@@ -293,8 +301,8 @@
       <li><b class="ley-sond">4<sub>5</sub></b>Profundidad de la carta (m, al cero)</li>
       <li><b class="ley-sond" style="color:#9a3b00">1<sub>2</sub></b>Profundidad relevamientos Cap. A. Kalfayan 2024–2025 (m, al cero)</li>
       <li><i style="background:repeating-linear-gradient(90deg,#ff7a00 0 8px,transparent 8px 14px)"></i>Ruta Canal Costanero</li>
-      <li><i style="background:repeating-linear-gradient(90deg,#ff7a00 0 10px,transparent 10px 16px)"></i>Pasos del Emilio Mitre</li>
-      <li><i style="background:repeating-linear-gradient(90deg,#ff7a0080 0 10px,transparent 10px 16px);height:3px;margin:5px 0"></i>Hacia Colonia (derrota sugerida)</li>
+      <li><i style="background:repeating-linear-gradient(90deg,#ff7a00 0 10px,transparent 10px 16px)"></i>Cruce alternativo del Emilio Mitre (Km 14)</li>
+      <li><i style="background:#ff7a00;height:3px;margin:5px 0"></i>Ruta sugerida elegida (pestaña Rutas)</li>
       <li><i style="background:#ff7a0033;border:2px dashed #d7262e"></i>Pasillo entre zonas de refulado</li>
       <li><i style="background:repeating-linear-gradient(90deg,#d7262e 0 8px,#14953d 8px 16px)"></i>Límites de canales de buques</li>
       <li><i style="background:#d7262e33;border:2px dashed #d7262e"></i>Zona restringida / vertido</li>
@@ -310,13 +318,13 @@
     <p class="firma fuentes"><b>Relevamientos batimétricos y croquis:</b> Batimetría y balizamiento Canal Costanero (junio 2024) y relevamiento batimétrico aguaje Rivademar (septiembre 2025), Cap. Alejandro Kalfayan, <a href="https://www.alejandrokalfayan.com" target="_blank" rel="noopener">Servicios Náuticos</a> — publicados con su autorización. Agradecemos enormemente su labor y su gentileza.</p>
     <p class="firma fuentes"><b>Sondas de navegantes:</b> las profundidades que anotan los usuarios se usan solo como control; no modifican la carta ni los relevamientos. No reemplaza la carta oficial.</p>
     <p class="firma mi-cuenta" id="miCuenta" hidden></p>
-    <p class="firma">Creado por Martín Subirá · versión 1.57.4 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.58.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" crossorigin="anonymous"></script>
-<script src="app.js?v=185"></script>
+<script src="app.js?v=186"></script>
 </body>
 </html>

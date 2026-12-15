@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.57.4';
+const VERSION = '1.58.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -1093,6 +1093,7 @@ const PARES_COSTANERO = [
   ['Km 21', ['KM 21 ROJO', 'KM 21 VERDE']], ['Km 20,2', ['KM 20.2 ROJA', 'KM 20.2 VERDE EX C2']], ['Km 19,3 (espeque aguas seguras)', ['KM 19.3 EX C1']],
 ];
 const capaRuta = L.layerGroup().addTo(mapa);
+let finCostanero = null, rutasSel = [], rutaVista = null, lineaRutaSel = null; // rutas declaradas acá arriba: dibujarRuta() puede correr antes que el bloque del selector. salida del Canal Costanero: las rutas de la pestaña Rutas arrancan acá (Marto 15/12)
 function dibujarRuta() {
   capaRuta.clearLayers();
   const porNombre = Object.fromEntries(boyas.map(b => [b.name, b]));
@@ -1103,6 +1104,7 @@ function dibujarRuta() {
     pts.push({ n, lat: bs.reduce((a, b) => a + b.lat, 0) / bs.length, lon: bs.reduce((a, b) => a + b.lon, 0) / bs.length });
   }
   if (pts.length < 2) return;
+  finCostanero = [pts[pts.length - 1].lat, pts[pts.length - 1].lon]; if (rutaVista && rutasSel.length) verRuta(rutaVista);
   const info = `<h3>Ruta Canal Costanero</h3><p>Mínimo 1,20 m + altura del río.</p>`;
   L.polyline(pts.map(p => [p.lat, p.lon]), { pane: 'ruta', color: '#ff7a00', weight: 3, opacity: 0.95, dashArray: '8 6' }).bindPopup(info).addTo(capaRuta);
   for (const p of pts) L.circleMarker([p.lat, p.lon], { pane: 'ruta', radius: 4, color: '#ff7a00', fillColor: '#fff', fillOpacity: 1, weight: 2 })
@@ -1118,28 +1120,9 @@ function etiquetaPaso(latlng, texto, opac = 1) {
 }
 function dibujarPasoMitre() {
   fetch('datos/pasos_mitre.json', { cache: 'no-cache' }).then(r => r.json()).then(P => {
-    const B = Object.fromEntries(boyas.map(b => [b.name, b])), a = B['UNEN A'], b = B['UNEN B'];
+    // v1.58.0 (Marto 15/12): se borraron el "Paso seguro Mitre Km 25,2 → UNEN B → UNEN A" y la derrota "Hacia Colonia":
+    // se superponían con las rutas de la pestaña Rutas. Queda solo el cruce alternativo Km 14.
     const nota = '<p>Cruzar rápido y en perpendicular.</p>';
-    if (a && b) {
-      const pts = [P.principal.km252, [b.lat, b.lon], [a.lat, a.lon]];
-      L.polyline(pts, { pane: 'ruta', color: '#ff7a00', weight: 3, opacity: 0.95, dashArray: '8 6' })
-        .bindPopup(`<h3>Paso seguro Mitre</h3><p>Km 25,2 → UNEN B → UNEN A</p>${nota}`).addTo(capaRuta);
-      L.circleMarker(P.principal.km252, { pane: 'ruta', radius: 5, color: '#ff7a00', fillColor: '#fff', fillOpacity: 1, weight: 2 })
-        .bindPopup(`<h3>Cruce Km 25,2</h3><p style="font-variant-numeric:tabular-nums">${esc(fmtLat(P.principal.km252[0]))}<br>${esc(fmtLon(P.principal.km252[1]))}</p>`).addTo(capaRuta);
-      etiquetaPaso([(b.lat + a.lat) / 2, (b.lon + a.lon) / 2], 'Paso seguro Mitre (Km 25,2)');
-    }
-    // Derrota clásica a Colonia: sigue desde UNEN A, por el sur de Farallón y San Gabriel (CVPB / práctico de Colonia)
-    const co = P.colonia;
-    if (a && co) {
-      const pts = [[a.lat, a.lon], ...co.puntos.map(x => x.p)];
-      const mn = pts.slice(1).reduce((s, q, i) => s + mapa.distance(pts[i], q), 0) / 1852;
-      L.polyline(pts, { pane: 'ruta', color: '#ff7a00', weight: 2, opacity: 0.5, dashArray: '8 6' })
-        .bindPopup(`<h3>Hacia Colonia</h3><p>UNEN A → Km 60,1 → Banco de los Pescadores → Puerto de Yates · ${num(mn, 1)} mn</p><p>${esc(co.nota)}</p>`).addTo(capaRuta);
-      for (const x of co.puntos) L.circleMarker(x.p, { pane: 'ruta', radius: 3.5, color: '#ff7a00', opacity: 0.6, fillColor: '#fff', fillOpacity: 0.8, weight: 1.5 })
-        .bindPopup(`<h3>${esc(x.n)}</h3><p style="font-variant-numeric:tabular-nums">${esc(fmtLat(x.p[0]))}<br>${esc(fmtLon(x.p[1]))}</p>`).addTo(capaRuta);
-      const k = co.puntos[0].p, f = 0.12; // rótulo cerca de UNEN A, donde termina el paso seguro
-      etiquetaPaso([a.lat + (k[0] - a.lat) * f, a.lon + (k[1] - a.lon) * f], 'Hacia Colonia', 0.75);
-    }
     const al = P.alternativa;
     L.polyline(al.cruce, { pane: 'ruta', color: '#ff7a00', weight: 3, opacity: 0.95, dashArray: '8 6' })
       .bindPopup(`<h3>Cruce alternativo Km 14</h3>${nota}`).addTo(capaRuta);
@@ -2382,6 +2365,50 @@ function listarRecorridos() {
 setInterval(() => { if (grabando) { guardar('trackActual', trackActual); listarRecorridos(); } }, 15000);
 if (grabando) iniciarGps(false);
 pintarRec(); listarRecorridos();
+/* ---------- Selector de rutas (v1.58.0, idea de Marto 15/12): rutas clásicas trazadas por Marto (Navionics), revisadas
+   contra la carta actual. Minimalista: pestaña propia RUTAS (Marto: RUTA = la que sugerimos y queda en pantalla; RECORRIDO = lo que graba el usuario); al elegir, línea naranja fina + cartelito con ✕.
+   Nada fijo en el mapa si no hay ruta elegida. */
+// la ruta empieza donde termina el Canal Costanero (que siempre queda dibujado): así coinciden y no hay un escalón
+function puntosRuta(r) { const p = r.p.slice(); if (finCostanero && r.desde === 'San Isidro' && L.latLng(p[0]).distanceTo(finCostanero) < 600) p[0] = finCostanero; return p; }
+function largoRuta(p) { let d = 0; for (let i = 1; i < p.length; i++) d += distM(L.latLng(p[i - 1]), L.latLng(p[i])); return d / 1852; }
+function verRuta(id) {
+  if (lineaRutaSel) { lineaRutaSel.remove(); lineaRutaSel = null; }
+  const r = rutasSel.find(x => x.id === id);
+  rutaVista = r ? id : null; guardar('rutaVista', rutaVista);
+  $('#chipRuta').hidden = !r;
+  if (r) {
+    lineaRutaSel = L.polyline(puntosRuta(r), { pane: 'ruta', color: '#ff7a00', weight: 3, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(mapa);
+    $('#chipRutaTxt').textContent = `${r.n} · ${num(largoRuta(puntosRuta(r)), 1)} MN`;
+  }
+  listarRutas();
+}
+function listarRutas() { // un selector nativo (Marto: "no una lista": en el celular abre la rueda para elegir subiendo o bajando)
+  const caja = $('#listaRutas'); if (!caja || !rutasSel.length) return;
+  if (!caja.querySelector('select')) {
+    const grupos = {}; for (const r of rutasSel) (grupos[r.desde || ''] ||= []).push(r);
+    caja.innerHTML = '<label class="rutas-sel">Ruta sugerida<select id="selRuta"><option value="">Ninguna</option>' + Object.entries(grupos).map(([g, l]) =>
+      `<optgroup label="Desde ${esc(g)}">` + l.map(r => `<option value="${r.id}">${esc(r.n)} · ${num(largoRuta(r.p), 1)} MN</option>`).join('') + '</optgroup>').join('') + '</select></label>';
+    $('#selRuta').onchange = e => {
+      const id = e.target.value; verRuta(id || null); if (!id) return;
+      activarSeguir(false); if (innerWidth < 700) abrirPanel(false);
+      setTimeout(() => { // después de que se cierre el panel (el mapa cambia de tamaño en el celular)
+        mapa.invalidateSize(); const pa = panel.classList.contains('abierto') ? panel.offsetWidth : 0;
+        if (!lineaRutaSel) return;
+        const b = lineaRutaSel.getBounds(), op = { paddingTopLeft: [30, 110], paddingBottomRight: [30 + pa, 40] };
+        const z0 = mapa.getMinZoom(), tam = mapa.project(b.getSouthEast(), z0).subtract(mapa.project(b.getNorthWest(), z0)), lugar = mapa.getSize().subtract([60 + pa, 150]);
+        if (tam.x <= lugar.x && tam.y <= lugar.y) { mapa.fitBounds(b, op); return; } // getBoundsZoom no sirve: Leaflet lo limita al zoom mínimo
+        // celular: la ruta entera no entra con el zoom mínimo → mostrar el tramo donde está el barco (o el arranque)
+        const r = rutasSel.find(x => x.id === rutaVista); let c = L.latLng(r.p[0]);
+        if (posGps) { const g = L.latLng(posGps); let m = Infinity; for (const q of r.p) { const d = g.distanceTo(q); if (d < m) { m = d; c = L.latLng(q); } } if (m < 15000) c = g; }
+        const z = mapa.getMinZoom() + 1, pc = mapa.project(c, z).add([mapa.getSize().x * 0.3, 0]);
+        mapa.setView(mapa.unproject(pc, z), z);
+      }, 350);
+    };
+  }
+  $('#selRuta').value = rutaVista || '';
+}
+$('#chipRutaX').onclick = () => verRuta(null);
+fetch('datos/rutas.json').then(r => r.json()).then(d => { rutasSel = d.rutas || []; const v = leer('rutaVista', null); if (v && rutasSel.some(x => x.id === v)) verRuta(v); else listarRutas(); }).catch(() => {});
 { const p = leer('recPendiente', null); if (p) preguntarRec(p); } // si la app se cerró antes de responder
 
 /* ---------- Waypoints: marcar un punto (posición del barco o mantener apretado en el mapa) ---------- */

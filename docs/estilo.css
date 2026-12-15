@@ -86,7 +86,7 @@ body>.det-barco{display:none}
 .tab{flex:none;border:0;background:transparent;color:#b8d3e3;padding:12px 12px;min-height:44px;font-weight:600;border-bottom:3px solid transparent}
 .tab.on{color:#fff;border-bottom-color:var(--ambar)}
 .cuenta[hidden]{display:none}
-@media (max-width:440px){.tabs{padding:0 2px}.tab{flex:1 1 auto;padding:12px 5px;font-size:15px}} /* 5 pestañas entran en un celular de 360 px */
+@media (max-width:440px){.tabs{padding:0 2px}.tab{flex:1 1 auto;padding:12px 3px;font-size:14px}} /* 6 pestañas (con Rutas, v1.58.0) entran en un celular de 360 px */
 .btn-rec[aria-pressed=true]{background:#d7262e;border-color:#fff;animation:titila 1.6s infinite}
 @keyframes titila{50%{opacity:.6}}
 @media (prefers-reduced-motion:reduce){.btn-rec[aria-pressed=true]{animation:none}}
@@ -513,3 +513,9 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}
 #alarma b{font-size:clamp(28px,8vw,54px);line-height:1.1;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
 #alarma small{font-size:clamp(18px,5vw,26px);font-weight:600;opacity:.95}
 #alarma span{font-size:15px;opacity:.8;margin-top:10px}
+
+/* Selector de rutas (v1.58.0): lista chica en Recorridos + cartelito con ✕ solo cuando hay una ruta elegida */
+.rutas-sel{display:block;margin:6px 0 10px;font:600 15px/1.2 "Barlow Condensed",sans-serif;opacity:.95}
+.rutas-sel select{display:block;width:100%;margin-top:6px;min-height:46px;padding:8px 10px;border-radius:8px;border:1px solid var(--linea);background:var(--bg2);color:inherit;font:600 17px/1.2 system-ui,sans-serif}
+.chip-ruta{position:fixed;z-index:505;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 54px);display:flex;align-items:center;gap:6px;padding:3px 4px 3px 12px;border-radius:999px;background:#0b2a3cdd;color:#fff;font:600 14px/1 "Barlow Condensed",sans-serif;white-space:nowrap;box-shadow:0 1px 6px #0005}
+.chip-ruta[hidden]{display:none}.chip-ruta button{width:30px;height:30px;border:0;border-radius:50%;background:#ffffff22;color:#fff;font-size:14px}
