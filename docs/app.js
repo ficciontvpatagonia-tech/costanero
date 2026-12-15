@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.51.3';
+const VERSION = '1.52.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -105,10 +105,12 @@ const cuenta = {
     Object.assign(c, { id: j.user.id, mail: j.user.email, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
     cuenta.set(c); return c;
   },
-  async refrescar() {
-    const c = cuenta.get(); if (!c || !c.rt || Date.now() < c.exp - 60000) return;
-    const j = await cuenta.pedir('/auth/v1/token?grant_type=refresh_token', { metodo: 'POST', cuerpo: { refresh_token: c.rt }, auth: false });
-    cuenta.tomar(j);
+  refrescar() { // 15/12 (auditoría): una sola renovación a la vez. Al abrir la app después de 1 h, la carta, las grillas y
+    // los sondajes pedían renovar juntos con el mismo refresh_token (Supabase lo rota) → riesgo de cerrar la sesión sola.
+    const c = cuenta.get(); if (!c || !c.rt || Date.now() < c.exp - 60000) return Promise.resolve();
+    if (!cuenta._renovando) cuenta._renovando = cuenta.pedir('/auth/v1/token?grant_type=refresh_token', { metodo: 'POST', cuerpo: { refresh_token: c.rt }, auth: false })
+      .then(j => { cuenta.tomar(j); }).finally(() => { cuenta._renovando = null; });
+    return cuenta._renovando;
   },
   async perfil() {
     const c = cuenta.get(), l = await cuenta.pedir(`/rest/v1/perfiles?select=nombre,barco,calado,comparte,bloqueado&id=eq.${c.id}`);
@@ -463,7 +465,17 @@ function agregarCarta(gj) {
   capasCarta.push(L.geoJSON(gj, { pane: 'tierra', renderer: lienzoTierra, interactive: false, style: estiloZona, filter: esTierra }).addTo(mapa));
   cartasCargadas.push(gj); if (paleta === 'minima') rehacerRelleno();
 }
-traer('datos/carta.geojson').then(r => r.json()).then(agregarCarta).catch(() => {});
+/* 15/12 (auditoría): si la carta o las profundidades no cargan (sin sesión y sin copia en el teléfono, servidor caído),
+   el mapa se ve todo como agua navegable, sin rayado. Antes fallaba callado: ahora un cartel fijo lo avisa. */
+function faltaCarta(n, e) {
+  registrarError('carta ' + n, e);
+  const c = cuenta.get(); if (!c || !c.id || document.getElementById('faltaCarta')) return; // sin cuenta ya tapa la pantalla de registro
+  const d = document.createElement('div'); d.id = 'faltaCarta'; d.setAttribute('role', 'alert');
+  d.innerHTML = '<b>⚠ Carta no cargada</b><br>El mapa NO muestra tierra, bajos ni profundidades. Abrí la app con señal.';
+  const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); d.appendChild(b);
+  document.body.appendChild(d);
+}
+traer('datos/carta.geojson').then(r => r.json()).then(agregarCarta).catch(e => faltaCarta('carta.geojson', e));
 traer('datos/carta_h116.geojson').then(r => r.json()).then(agregarCarta).catch(() => {}); // tierra fuera de las cartas de detalle (SHN H-116)
 // Ríos y arroyos del Delta (OSM), solo donde las cartas tenían tierra; se cargan al acercarse al Delta
 nuevoPanel('delta', 262);
@@ -856,7 +868,10 @@ function pintarTile(cv, c) {
         const lat = latDe(y0 + j + 0.5), lon = lonDe(x0 + i + 0.5);
         if (lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && enCorredor(lon, lat)) zs = z = DETERMINANTE + DIF_PRS;
       }
-      const o = jj * T2 + ii; Z[o] = zs; DA[o] = zs + hh; // 14/12 (Marto): rayado y límite del calado sobre la grilla suavizada → curvas, no escaleras de celdas. aguaEn/alarmas usan el dato original WT[o] = solo ? wTop : 1; ZO[o] = z;
+      /* 14/12 (Marto): rayado y límite del calado sobre la grilla suavizada → curvas, no escaleras de celdas.
+         15/12 (auditoría): nunca más agua que la carta real: min(original, suavizada) → el suavizado no puede borrar un bajo.
+         OJO: en 1.51.0 un comentario // en esta línea apagó WT y ZO (sin colores de profundidad). */
+      const o = jj * T2 + ii; Z[o] = zs; DA[o] = Math.min(z, zs) + hh; WT[o] = solo ? wTop : 1; ZO[o] = z;
     }
   }
   const carta = paleta === 'carta', BD = carta ? PALETA[modo()].bandas : null;
@@ -986,7 +1001,7 @@ function cargarGrilla(url, prio = 2, fundir = false) {
     for (let k = d.ref === 'kalfayan' ? (d.anio === '2024' ? 3 : 2) : 1; k > 0; k--) { const t = Float32Array.from(qs, v => v === v ? v : -128); qs = suavizarGrilla(t, d.cols, d.rows); }
     const p = { ref: 'shn', prio, fundir, ...d, q, qs }; profs.push(p);
     if (d.ref === 'kalfayan' && typeof sondasKalfayan === 'function') setTimeout(() => sondasKalfayan(p), 0); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
-  }).catch(() => {});
+  }).catch(e => { if (url === 'datos/profundidad.json') faltaCarta('profundidad.json', e); else registrarError('grilla ' + url, e); });
 }
 cargarGrilla('datos/profundidad.json', 2, true);
 /* Relevamientos del Cap. Alejandro Kalfayan (autorizados 14/12/2026): máxima prioridad y SIN mezclar con nada
@@ -1619,14 +1634,14 @@ function pintarSemaforo() {
   const a = alturaAhora(sf);
   if (!a) { luz.className = 'sem-luz'; luz.textContent = 'Sin dato de altura'; det.textContent = ''; return; }
   const c = parseFloat(calado.value) || 0, agua = DETERMINANTE + a.h, margen = agua - c;
-  luz.className = 'sem-luz ' + (margen >= 0.5 ? 'verde' : margen >= 0.2 ? 'ambar' : 'rojo');
-  luz.textContent = 'Costanero · ' + (margen >= 0.5 ? 'Pasa' : margen >= 0.2 ? 'Justo' : 'No pasa');
+  luz.className = 'sem-luz ' + (margen >= 0.5 ? 'verde' : margen >= MARGEN ? 'ambar' : 'rojo');
+  luz.textContent = 'Costanero · ' + (margen >= 0.5 ? 'Pasa' : margen >= MARGEN ? 'Justo' : 'No pasa');
   const est = estimacion(sf);
   let prox = '';
   if (est && est.futuro.length) {
-    const ok = est.futuro.find(x => DETERMINANTE + x[1] - c >= 0.5), malo = est.futuro.find(x => DETERMINANTE + x[1] - c < 0.2);
+    const ok = est.futuro.find(x => DETERMINANTE + x[1] - c >= 0.5), malo = est.futuro.find(x => DETERMINANTE + x[1] - c < MARGEN);
     if (margen < 0.5 && ok) prox = ` · da desde las ${hora(ok[0])}`;
-    else if (margen >= 0.2 && malo) prox = ` · deja de dar ${hora(malo[0])}`;
+    else if (margen >= MARGEN && malo) prox = ` · deja de dar ${hora(malo[0])}`;
   }
   det.textContent = prox.replace(/^ · /, ''); // (Marto 09/12: sin "Bajo la quilla … · San Fernando …": la medición va destacada en la tarjeta)
   pintarCargaManual(a);
@@ -1694,7 +1709,7 @@ function curva(z, est, conLim) {
     const tU = u ? +new Date(u[0]) : ahora;
     const viento = mvd || !u ? [] : [...(uy ? (est.observada || []).filter(x => +new Date(x[0]) >= t0) : [u]),
       ...pred.filter(x => { const t = +new Date(x[0]); return t > tU && t <= tU + EST_H * 3600e3; }).map(x => [x[0], +(x[1] + dif).toFixed(2)])];
-    const c = parseFloat(calado.value) || 0, lim = c - DETERMINANTE + 0.2; // altura mínima para 0,2 m bajo la quilla en el Costanero
+    const c = parseFloat(calado.value) || 0, lim = c - DETERMINANTE + MARGEN; // altura mínima para 0,3 m (MARGEN, igual que el rayado) bajo la quilla en el Costanero
     const todos = [...pred, ...real, ...viento]; if (!todos.length) { caja.innerHTML = '<p class="nota">Sin datos.</p>'; return; }
     const vals = [...todos.map(x => x[1]), ...(conLim ? [lim] : [])], lo = Math.floor((Math.min(...vals) - 0.1) * 2) / 2, hi = Math.ceil((Math.max(...vals) + 0.1) * 2) / 2;
     const H = 200, TOP = 16, BOT = H - 34, W = Math.round((t1 - t0) / 3600e3 * PXH) + 16;
@@ -2082,23 +2097,23 @@ function alertasDelDia() {
       if (new Date(t) > new Date(ahora - 3600e3)) pts.push([t, x.altura, 'bajamar SHN']);
     }
     const margen = h => DETERMINANTE + h - cal;
-    const malos = pts.filter(p => margen(p[1]) < 0.2), justos = pts.filter(p => margen(p[1]) >= 0.2 && margen(p[1]) < 0.4);
+    const malos = pts.filter(p => margen(p[1]) < MARGEN), justos = pts.filter(p => margen(p[1]) >= MARGEN && margen(p[1]) < 0.5);
     pts.sort((x, y) => x[0] < y[0] ? -1 : 1);
-    // ventanas del día en que SÍ pasás (≥ 0,20 m bajo la quilla); aviso corto solo si hay horas en que no da
+    // ventanas del día en que SÍ pasás (≥ MARGEN = 0,30 m bajo la quilla, igual que el rayado; unificado 15/12); aviso corto solo si hay horas en que no da
     const ventanas = []; let cur = null;
     for (const p of pts) {
-      if (margen(p[1]) >= 0.2) { if (!cur) cur = [p[0], p[0]]; else cur[1] = p[0]; }
+      if (margen(p[1]) >= MARGEN) { if (!cur) cur = [p[0], p[0]]; else cur[1] = p[0]; }
       else if (cur) { ventanas.push(cur); cur = null; }
     }
     if (cur) ventanas.push(cur);
-    const hayMalas = pts.some(p => margen(p[1]) < 0.2), justas = pts.some(p => margen(p[1]) >= 0.2 && margen(p[1]) < 0.4);
+    const hayMalas = pts.some(p => margen(p[1]) < MARGEN), justas = pts.some(p => margen(p[1]) >= MARGEN && margen(p[1]) < 0.5);
     const txtV = v => v[0] === v[1] ? `~${hora(v[0])}` : `${hora(v[0])}–${hora(v[1])}`;
     if (hayMalas) {
       A.push({ n: 'rojo', t: ventanas.length
         ? `Costanero ${num(cal)} m: pasás ${ventanas.map(txtV).join(' y ')}`
         : `Costanero ${num(cal)} m: hoy no pasás` });
     } else if (justas) {
-      const j = pts.filter(p => margen(p[1]) < 0.4).map(p => p[0]);
+      const j = pts.filter(p => margen(p[1]) < 0.5).map(p => p[0]);
       A.push({ n: 'ambar', t: `Costanero ${num(cal)} m: justo ${j.length > 1 ? `${hora(j[0])}–${hora(j[j.length - 1])}` : `~${hora(j[0])}`}` });
     }
   }
@@ -2480,11 +2495,11 @@ function pintarBarraMarea() {
   const z = zonaSel.value, b = $('#barraMarea'), sf = sit && sit.mareografos && sit.mareografos[z], a = alturaAhora(sf), u = a && [a.t, a.h];
   if (!u) { $('#mNum').textContent = '—'; $('#mFl').textContent = $('#mHora').textContent = ''; return; }
   const c = parseFloat(calado.value) || 0, margen = DETERMINANTE + u[1] - c;
-  const nivel = u[1] <= UMBRAL_BAJANTE || (z === 'SFER' && margen < 0.2) ? 'bajo' : u[1] >= MAREA_ALTA ? 'alto' : 'medio';
+  const nivel = u[1] <= UMBRAL_BAJANTE || (z === 'SFER' && margen < MARGEN) ? 'bajo' : u[1] >= MAREA_ALTA ? 'alto' : 'medio';
   b.dataset.nivel = nivel;
   const pct = v => Math.max(0, Math.min(100, (v - MAREA_MIN) / (MAREA_MAX - MAREA_MIN) * 100));
   $('#mNivel').style.height = pct(u[1]) + '%';
-  $('#mLim').style.bottom = pct(c - DETERMINANTE + 0.2) + '%'; $('#mLim').hidden = z !== 'SFER';
+  $('#mLim').style.bottom = pct(c - DETERMINANTE + MARGEN) + '%'; $('#mLim').hidden = z !== 'SFER';
   $('#mNum').textContent = (a.pred ? '≈' : '') + num(u[1], 1); b.classList.toggle('pred', !!a.pred);
   const t = tendencia(sf, PB_ZONA[z]), m = t.match(/(▲|▼)[^<]*?(\d\d:\d\d)?</);
   $('#mFl').textContent = m ? m[1] : ''; $('#mFl').className = 'm-fl ' + (m && m[1] === '▲' ? 'sube' : 'baja');

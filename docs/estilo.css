@@ -502,3 +502,7 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .lea
 /* 14/12: ojito para ver la contraseña */
 .ver-clave-caja{position:relative;display:block}.ver-clave-caja input{padding-right:48px!important;width:100%;box-sizing:border-box}
 .ver-clave{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:none;font-size:20px;cursor:pointer;color:inherit;opacity:.75}
+
+/* 15/12: cartel fijo si la carta no cargó (no se cierra solo: el mapa sin carta engaña) */
+#faltaCarta{position:fixed;z-index:950;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));width:min(420px,calc(100% - 24px));padding:10px 14px;border-radius:10px;background:#7a0d12;color:#fff;border:2px solid #ffd400;font:600 15px/1.35 Barlow,sans-serif;text-align:center;box-shadow:0 4px 16px #0008}
+#faltaCarta button{display:block;margin:8px auto 0;padding:6px 16px;border-radius:8px;border:2px solid #ffd400;background:transparent;color:#ffd400;font:700 15px/1 Barlow,sans-serif;cursor:pointer}

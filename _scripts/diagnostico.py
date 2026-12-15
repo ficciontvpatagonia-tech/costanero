@@ -2,7 +2,7 @@
 """Diagnóstico de fuentes de datos de MS_Costanero: qué tan frescas están, en VIVO (lo que ve el celular).
 Correr al empezar cada sesión de trabajo (pedido de Marto 10/12/2026):  python3 _scripts/diagnostico.py
 Solo lee: no publica ni cambia nada. Un pedido por fuente."""
-import datetime, json, pathlib, subprocess, sys, urllib.request
+import datetime, json, pathlib, re, subprocess, sys, urllib.request
 
 VIGILAR = "--vigilar" in sys.argv  # modo del Action: sin tabla; avisa con un issue de GitHub si algo dejó de andar
 
@@ -59,7 +59,11 @@ try:
             dt = dia_ar(p["fecha"].title(), "%d/%b/%y - %H%M")
         except Exception:
             dt = None
-        fila("Marea", f"Prefectura {nom}: {p.get('altura')} m", dt, 30, "publica 1–2 veces por día")
+        # 15/12 (auditoría): Prefectura no responde desde GitHub desde el 09/12 y la app no la usa para calcular →
+        # solo informativa (➖), así el issue no queda abierto para siempre y los avisos importantes no se pierden.
+        viejo = dt is None or edad(dt) > 30
+        fila("Marea", f"Prefectura {nom}: {p.get('altura')} m", dt, 30, "publica 1–2 veces por día · informativa" + (" (vieja: no se vigila)" if viejo else ""),
+             estado="➖" if viejo else None)
     ra = s.get("radioavisos") or {}
     fila("Marea", "SHN radioavisos (pronóstico)", iso(s["radioavisos_ok"]) if s.get("radioavisos_ok") else None, MAX_SIT,
          ra.get("pronostico_valido", "")[:70])
@@ -71,7 +75,7 @@ try:
     for cod, m in (s.get("mareografos") or {}).items():
         ob = m.get("observada") or []
         dt = iso(ob[-1][0]) if ob else None
-        fila("Marea", f"Medida {cod} {m.get('nombre','')}" + (f": {ob[-1][1]} m" if ob else ""), dt, 1.0,
+        fila("Marea", f"Medida {cod} {m.get('nombre','')}" + (f": {ob[-1][1]} m" if ob else ""), dt, 2.0,  # INA sube cada ~1 h: con 1,0 titilaba
              m.get("nota") or ("sin medición (solo predicción)" if not ob else ""), estado=None if ob else "➖")
 except Exception as e:
     fila("Programa automático", "situacion.json", nota=f"no se pudo leer: {e}")
@@ -137,7 +141,8 @@ def vigilar():
     problema se repite en 2 chequeos seguidos (estado en datos/vigilancia.json). Un issue abierto por vez; se cierra solo."""
     probs = sorted(f"{e} {a} · {f} · {c} {n}".strip() for e, a, f, c, n in filas
                    if e in ("⚠️", "❌") and not f.startswith("corrida GitHub") and not f.startswith("gh run"))
-    claves = sorted({p.split(" · ")[0] + " · " + p.split(" · ")[1] for p in probs})
+    # la clave sin la altura ("San Fernando: 1.4 m" → "San Fernando"): si no, cada lectura nueva parecía otro problema
+    claves = sorted({re.sub(r":\s*-?[\d.]+ m\b", "", p.split(" · ")[0] + " · " + p.split(" · ")[1]) for p in probs})
     est_f = pathlib.Path(__file__).resolve().parent.parent / "datos" / "vigilancia.json"
     antes = json.loads(est_f.read_text()) if est_f.exists() else {"claves": []}
     persistentes = sorted(set(claves) & set(antes.get("claves", [])))
@@ -156,7 +161,7 @@ def vigilar():
                   + f"\n\nRevisado {AHORA:%d/%m %H:%M}. Se cierra solo cuando vuelva a andar.")
         if not abiertos:
             print(gh("issue", "create", "--title", titulo, "--body", cuerpo).stdout)
-        elif "\n".join(persistentes) not in (abiertos[0].get("body") or "") :
+        elif any(k not in (abiertos[0].get("body") or "") for k in persistentes):  # comentar solo si apareció un problema nuevo
             gh("issue", "edit", str(abiertos[0]["number"]), "--body", cuerpo)
             gh("issue", "comment", str(abiertos[0]["number"]), "--body", "Cambió el problema:\n\n" + "\n".join(f"- {p}" for p in probs))
     elif abiertos and not claves:
