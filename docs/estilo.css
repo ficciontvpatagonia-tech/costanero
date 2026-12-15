@@ -474,8 +474,8 @@ body.pal-minima .ult-med{background:#060000;border-left-color:#8a1a1a;color:#e03
 body.pal-minima .wx-tormenta,body.pal-minima .wx-lluvia,body.pal-minima .wx-mucha{background:#2a0505;color:#e0322f}body.pal-minima .smn-aviso{background:#3a0808;color:#ff6a5a}
 body.pal-minima .wx-ic{filter:grayscale(1) brightness(.6) sepia(1) hue-rotate(-50deg) saturate(6)}
 /* Recorrido guardado (v1.39.1): un color, se adapta al tema (de día violeta oscuro, de noche violeta claro) */
-.leaflet-pane path.rec-linea{stroke:light-dark(#4b2e83,#c9a7ff)}.leaflet-pane path.rec-halo{stroke:light-dark(#fff,#0b1a26);stroke-opacity:.8}
-body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}body.pal-minima .leaflet-pane path.rec-halo{stroke:#000}
+.leaflet-pane path.rec-linea{stroke:#ff4444}
+body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}
 /* Administrar cuenta (v1.41.0) */
 .btn-cuenta{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--linea);background:var(--bg2);color:var(--ink);font:700 17px/1 "Barlow Condensed",sans-serif}
 .dlg-cuenta{max-height:calc(100% - 32px);overflow:auto}.dlg-cuenta .cerrar{position:absolute;right:10px;top:8px;background:none;border:0;font-size:28px;color:var(--ink);min-height:0;flex:none}

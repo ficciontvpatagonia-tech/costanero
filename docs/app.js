@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.57.2';
+const VERSION = '1.57.3';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2271,7 +2271,7 @@ function pintarRec() {
   btnRec.setAttribute('aria-pressed', grabando);
   $('#recTxt').textContent = grabando ? `${(distTrack(trackActual) / 1852).toFixed(1).replace('.', ',')} MN` : 'grabar';
   const pts = trackActual.map(p => [p[0], p[1]]);
-  if (grabando && pts.length) { if (!lineaTrack) lineaTrack = L.polyline(pts, { pane: 'ruta', color: '#00d5ff', weight: 4, opacity: 0.95 }).addTo(capaTrack); else lineaTrack.setLatLngs(pts); }
+  if (grabando && pts.length) { if (!lineaTrack) lineaTrack = L.polyline(pts, { pane: 'ruta', color: '#ff4444', weight: 2.5, opacity: 0.9, lineCap: 'round', lineJoin: 'round', className: 'rec-linea' }).addTo(capaTrack); else lineaTrack.setLatLngs(pts); }
   else if (lineaTrack) { lineaTrack.remove(); lineaTrack = null; }
 }
 function puntoTrack(p) { // llamado en cada posición GPS
@@ -2331,32 +2331,22 @@ function colorVel(kn) {
   const c = VEL_COLORES; if (kn <= c[0][0]) return c[0][1]; if (kn >= c[c.length - 1][0]) return c[c.length - 1][1];
   for (let i = 1; i < c.length; i++) if (kn <= c[i][0]) { const t = (kn - c[i - 1][0]) / (c[i][0] - c[i - 1][0]); return c[i - 1][1].map((v, k) => Math.round(v + (c[i][1][k] - v) * t)); }
 }
-const HUECO_MS = 180000;
-/* Recorrido guardado (v1.39.1): UN solo color, violeta oscuro con borde blanco = "recorrido viejo". Marto 09/12: con los
-   colores por velocidad (v1.22.0) gran parte no se veía (amarillo sobre el agua celeste, verde sobre la costa).
-   Se distingue del barco y la línea de rumbo (magenta). Huecos de GPS: gris punteado, como antes. */
-const COL_RECORRIDO = '#4b2e83';
+const HUECO_MS = 300000; // 5 min sin GPS = corte (como Pelorus Nav, track-gaps.ts); solo se informa en el detalle
+/* Recorrido (Marto 15/12): UNA línea continua, fina y sin borde, roja como en Pelorus Nav (TrackLayer.ts: #ff4444,
+   2,5 px). Antes: violeta con borde blanco de 7 px (v1.39.1), cortada en tramos con gris punteado → se veía gruesa y cortada.
+   Los cortes de GPS (pantalla apagada) se cuentan y se avisan en el detalle; el tramo sin datos se une en línea recta. */
+const COL_RECORRIDO = '#ff4444';
 function lineasRecorrido(pts) {
-  const g = L.featureGroup(); let tramo = [];
-  const cerrar = () => { if (tramo.length > 1) {
-    L.polyline(tramo, { pane: 'ruta', color: '#fff', weight: 7, opacity: 0.75, lineCap: 'round', lineJoin: 'round', interactive: false, className: 'rec-halo' }).addTo(g);
-    L.polyline(tramo, { pane: 'ruta', color: COL_RECORRIDO, weight: 3.5, opacity: 1, lineCap: 'round', lineJoin: 'round', className: 'rec-linea' }).addTo(g); } tramo = []; };
-  for (let i = 0; i < pts.length; i++) {
-    if (i > 0 && pts[i][2] - pts[i - 1][2] > HUECO_MS) { // hueco: línea gris punteada fina = "pasaste por acá, pero sin datos de GPS" (Marto 30/11)
-      cerrar();
-      L.polyline([[pts[i - 1][0], pts[i - 1][1]], [pts[i][0], pts[i][1]]], { pane: 'ruta', color: '#7a8a94', weight: 2, opacity: 0.8, dashArray: '3 6', interactive: false }).addTo(g);
-      g.cortes = (g.cortes || 0) + 1; g.sinDatos = (g.sinDatos || 0) + (pts[i][2] - pts[i - 1][2]);
-    }
-    tramo.push([pts[i][0], pts[i][1]]);
-  }
-  cerrar();
+  const g = L.featureGroup();
+  for (let i = 1; i < pts.length; i++) if (pts[i][2] - pts[i - 1][2] > HUECO_MS) { g.cortes = (g.cortes || 0) + 1; g.sinDatos = (g.sinDatos || 0) + (pts[i][2] - pts[i - 1][2]); }
+  if (pts.length > 1) L.polyline(pts.map(p => [p[0], p[1]]), { pane: 'ruta', color: COL_RECORRIDO, weight: 2.5, opacity: 0.9, lineCap: 'round', lineJoin: 'round', className: 'rec-linea' }).addTo(g);
   return g;
 }
 function verRecorrido(r, ver) {
   if (!ver) { vistos.get(r.id)?.remove(); vistos.delete(r.id); return; }
   const prom = r.fin > r.inicio ? r.dist / ((r.fin - r.inicio) / 1000) * 1.94384 : 0;
   const ln = lineasRecorrido(r.puntos)
-    .bindPopup(() => `<h3>${esc(r.n || 'Recorrido')}</h3><p>${esc(fmtFecha(r.inicio))} · ${num(r.dist / 1852, 2)} MN · ${fmtDur(r.fin - r.inicio)}</p><p>Promedio ${num(prom, 1)} kn · máx. ${num(r.vmax, 1)} kn${r.calado != null ? ` · calado ${num(r.calado, 2)} m` : ''}</p>${ln.cortes ? `<p class="nota">${ln.cortes} ${ln.cortes === 1 ? 'corte' : 'cortes'} de GPS (${fmtDur(ln.sinDatos)} sin datos, línea gris punteada): pantalla apagada o app en segundo plano.</p>` : ''}`).addTo(capaTrack);
+    .bindPopup(() => `<h3>${esc(r.n || 'Recorrido')}</h3><p>${esc(fmtFecha(r.inicio))} · ${num(r.dist / 1852, 2)} MN · ${fmtDur(r.fin - r.inicio)}</p><p>Promedio ${num(prom, 1)} kn · máx. ${num(r.vmax, 1)} kn${r.calado != null ? ` · calado ${num(r.calado, 2)} m` : ''}</p>${ln.cortes ? `<p class="nota">${ln.cortes} ${ln.cortes === 1 ? 'corte' : 'cortes'} de GPS (${fmtDur(ln.sinDatos)} sin datos, unido en línea recta): pantalla apagada o app en segundo plano.</p>` : ''}`).addTo(capaTrack);
   vistos.set(r.id, ln);
   activarSeguir(false); if (ln.getLayers().length) mapa.fitBounds(ln.getBounds(), { padding: [40, 40] }); if (innerWidth < 700) abrirPanel(false);
 }
