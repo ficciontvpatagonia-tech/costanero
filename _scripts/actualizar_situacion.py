@@ -28,19 +28,43 @@ def bajar(url, enc="utf-8"):
         return r.read().decode(enc, errors="replace")
 
 
+SHN_VIVO = True  # se decide en main() con una sola prueba rápida
+
+
+def shn_responde():
+    """Una consulta corta al SHN. Si no contesta (15-16/12/2026: su DNS y servidor caídos), las partes del SHN se
+    saltean en esa vuelta: antes cada consulta esperaba 40 s con reintentos y una vuelta tardaba ~3 h, frenando los
+    avisos del SMN y las mediciones del INA."""
+    fecha = datetime.datetime.now(AR).strftime("%Y%m%d%H%M")
+    try:
+        req = urllib.request.Request(f"https://www.hidro.gob.ar/api/v1/AlturasHorarias/SFER/{fecha}", headers=UA)
+        with urllib.request.urlopen(req, timeout=15) as r:
+            json.loads(r.read().decode("utf-8", errors="replace"))
+        return True
+    except Exception as e:
+        print("SHN no responde:", e)
+        return False
+
+
 def texto(h):
     h = re.sub(r"<br[^>]*>|</p>|</tr>|</div>", "\n", h, flags=re.I)
     return html.unescape(re.sub(r"<[^>]+>", " ", h))
 
 
-def mareografos():
+def mareografos(previo=None):
     # El SHN reemplazó alturashorarias.asp por AlturasMareas.asp (nueva API api.shn.gob.ar, cerrada a terceros) el 30/11/2026:
     # ya no hay data-fecha en la página → la fecha es "ahora" en hora argentina. La API vieja sigue dando la astronómica;
     # las lecturas medidas vienen vacías desde el 30/11 (si vuelven, se usan solas).
     fecha = datetime.datetime.now(AR).strftime("%Y%m%d%H%M")
     out = {}
     for cod, nombre in ESTACIONES.items():
-        d = json.loads(bajar(f"https://www.hidro.gob.ar/api/v1/AlturasHorarias/{cod}/{fecha}"))
+        try:
+            if not SHN_VIVO: raise RuntimeError("SHN no responde")
+            d = json.loads(bajar(f"https://www.hidro.gob.ar/api/v1/AlturasHorarias/{cod}/{fecha}"))
+        except Exception as e:  # sin SHN: conservar la astronómica anterior y seguir con el INA
+            print("SHN", cod, e)
+            if previo and cod in previo: out[cod] = previo[cod]
+            continue
         out[cod] = {
             "nombre": nombre,
             "observada": [[x["fecha"], round(x["altura"], 2)] for x in d.get("lecturas", []) if x.get("altura") is not None],
@@ -350,17 +374,26 @@ def corrientes():
 
 
 def main():
+    global SHN_VIVO
+    SHN_VIVO = shn_responde()
+    if not SHN_VIVO:
+        print("corrientes / predicción / radioavisos: se saltean en esta vuelta (SHN caído)")
     try:
+        if not SHN_VIVO: raise RuntimeError("SHN no responde")
         print("corrientes:", corrientes())
     except Exception as e:
         print("corrientes: no se pudo,", e)
     try:
+        if not SHN_VIVO: raise RuntimeError("SHN no responde")
         print("predicción:", prediccion_larga())
     except Exception as e:
         print("predicción: no se pudo,", e)
     previo = json.loads(SALIDA.read_text(encoding="utf-8")) if SALIDA.exists() else {}
     sit = {"generado": datetime.datetime.now(AR).isoformat(timespec="minutes"), "errores": []}
-    for clave, fn in (("mareografos", mareografos), ("radioavisos", radioavisos), ("prefectura", prefectura), ("smn", smn_avisos),
+    def radio():
+        if not SHN_VIVO: raise RuntimeError("SHN no responde")
+        return radioavisos()
+    for clave, fn in (("mareografos", lambda: mareografos(previo.get("mareografos"))), ("radioavisos", radio), ("prefectura", prefectura), ("smn", smn_avisos),
                        ("inumet", inumet_avisos)):
         try:
             sit[clave] = fn()
