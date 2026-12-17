@@ -1237,7 +1237,14 @@ fetch('datos/boyas_uy.json', { cache: 'no-cache' }).then(r => r.json()).then(d =
     ficha(L.marker([b.lat, b.lon], { icon: iconoBoya({ k: b.k, d: b.d, falta: /FALTA/.test(b.est || '') }), title: nom }), b.lat, b.lon, nom, det).addTo(capaBoyas);
     etiquetaBoya([b.lat, b.lon], b.n);
   }
-}).catch(() => {});
+  // Zona que A. Kalfayan marca como «no navegar» entre San Gabriel y Roca Anita (Marto 17/12): marcada igual que las de refulado, y entra en la alarma de rumbo
+  for (const a of d.zonas || []) {
+    L.polygon(a.c, { pane: 'ruta', color: '#d7262e', weight: 2, dashArray: '6 5', fillColor: '#d7262e', fillOpacity: 0.12, interactive: false }).addTo(mapa);
+    const cx = a.c.reduce((s, p) => [s[0] + p[0] / a.c.length, s[1] + p[1] / a.c.length], [0, 0]);
+    L.marker(cx, { pane: 'etiquetas', interactive: false, icon: L.divIcon({ className: '', html: `<div class="et-zona" style="transform:translate(-50%,-50%)">${esc(a.n)}</div>`, iconSize: [0, 0] }) }).addTo(mapa);
+  }
+  agregarProhibidas(d.zonas || []);
+}).catch(e => console.warn('boyas_uy', e));
 
 /* ---------- GPS ---------- */
 let marcaBarco = null, precision = null, seguir = leer('seguir', false), watchId = null;
