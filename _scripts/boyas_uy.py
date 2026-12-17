@@ -53,8 +53,8 @@ for n in sorted(lf, key=float):
     if n in estado: b['est'] = estado[n]
     out.append(b)
 out.append({'n': 'Carpe Diem', 'z': 'embarcación hundida', 'k': 'peligro', 'lat': round(-(34 + 29.95 / 60), 6), 'lon': round(-(57 + 53.15 / 60), 6), 'id': 'aviso 26/2024(T)', 'luz': 'Des(2)B. 10s'})
-# Zona que el Cap. Kalfayan (práctico de Colonia) marca como «bajo ningún concepto navegar»: mapa de su derrotero, nov. 2026 (±40 m)
-ZONAS = [{'n': 'Zona de exclusión', 'nota': 'Piedras y bajos entre San Gabriel y Roca Anita. «Bajo ningún concepto navegar»: Cap. A. Kalfayan, práctico de Colonia (nov. 2026).', 'c': [[-34.47155, -57.88431], [-34.47114, -57.87802], [-34.47114, -57.86999], [-34.4717, -57.86399], [-34.47244, -57.8632], [-34.47338, -57.86274], [-34.47462, -57.8631], [-34.47562, -57.86406], [-34.47591, -57.8657], [-34.47597, -57.8757], [-34.47641, -57.8832], [-34.47624, -57.88677]]}]
+# Zona de piedras y bajos entre San Gabriel y Roca Anita donde no hay que navegar (±25 m)
+ZONAS = [{'n': 'Zona de exclusión', 'nota': 'Piedras y bajos entre San Gabriel y Roca Anita. No navegar.', 'c': [[-34.47155, -57.88431], [-34.47114, -57.87802], [-34.47114, -57.86999], [-34.4717, -57.86399], [-34.47244, -57.8632], [-34.47338, -57.86274], [-34.47462, -57.8631], [-34.47562, -57.86406], [-34.47591, -57.8657], [-34.47597, -57.8757], [-34.47641, -57.8832], [-34.47624, -57.88677]]}]
 (R / 'docs/datos/boyas_uy.json').write_text(json.dumps({'zonas': ZONAS, 'fuente': 'SOHMA (Uruguay), Lista de Faros y avisos a los navegantes', 'estado_al': fecha, 'boyas': out}, ensure_ascii=False, separators=(',', ':')))
 for b in out: print(b['id'], b['k'], b.get('d', ''), b['n'], '|', b['z'], '|', b.get('luz', '-'), '|', b.get('est', ''), b['lat'], b['lon'])
 print(len(out), fecha)
