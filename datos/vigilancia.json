@@ -1,9 +1,10 @@
 {
- "revisado": "2026-12-17T11:49-03:00",
+ "revisado": "2026-12-17T12:10-03:00",
  "claves": [
   "⚠️ Corriente · corrientes.json (SHN predicción)",
   "⚠️ Marea · SHN radioavisos (pronóstico)",
   "⚠️ Marea · prediccion.json (SHN predicción)",
-  "⚠️ Olas · SHN olas RdlP: último día 16-12-26"
+  "⚠️ Olas · SHN olas RdlP: último día 16-12-26",
+  "❌ Boyas · UNEN"
  ]
 }
