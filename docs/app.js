@@ -630,16 +630,21 @@ function iconoBoya(tp) {
   if (tp.k === 'roja') cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${R}" stroke="${K}"/><path d="M9 8h6l-3-6z" fill="${R}" stroke="${K}"/>`;
   else if (tp.k === 'verde') cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${G}" stroke="${K}"/><rect x="9" y="4" width="6" height="6" fill="${G}" stroke="${K}"/>`;
   else if (tp.k === 'bif') cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${R}" stroke="${K}"/><rect x="7.6" y="17" width="8.8" height="3" fill="${G}"/><path d="M9 8h6l-3-6z" fill="${R}" stroke="${K}"/>`;
-  else if (tp.k === 'peligro') cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${K}"/><rect x="7.6" y="17" width="8.8" height="3.4" fill="${R}"/><circle cx="12" cy="4" r="2.2" fill="${K}"/><circle cx="12" cy="9" r="2.2" fill="${K}"/>`;
+  else if (tp.k === 'peligro') cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${K}" stroke="${W}" stroke-width=".7"/><rect x="7.6" y="17" width="8.8" height="3.4" fill="${R}"/><circle cx="12" cy="4" r="2.2" fill="${K}" stroke="${W}" stroke-width=".7"/><circle cx="12" cy="9" r="2.2" fill="${K}" stroke="${W}" stroke-width=".7"/>`;
   else if (tp.k === 'segura') cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${R}" stroke="${K}"/><path d="M10.5 12v14M13.5 12v14" stroke="${W}" stroke-width="1.6"/><circle cx="12" cy="7" r="3" fill="${R}" stroke="${K}"/>`;
-  else if (tp.k === 'card') { const arriba = tp.d === 'N' || tp.d === 'E', abajo = tp.d === 'S' || tp.d === 'E';
-    cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${Y}" stroke="${K}"/><rect x="7.6" y="${tp.d==='S'?19:12}" width="8.8" height="${tp.d==='E'||tp.d==='W'?4:7}" fill="${K}"/>`
-      + `<path d="${arriba ? 'M8 9l4-6 4 6z' : 'M8 3l4 6 4-6z'}" fill="${K}"/>` + (tp.d === 'E' || tp.d === 'W' ? `<path d="${abajo ? 'M8 11l4-6' : 'M8 5l4 6'}" fill="none"/>` : '') ; }
+  else if (tp.k === 'faro') cuerpo = `<path d="M8.5 26h7l-1.4-15h-4.2z" fill="${W}" stroke="${K}"/><path d="M9.3 18h5.4l.3 3.4H9z" fill="${R}"/><rect x="9.4" y="6.5" width="5.2" height="4.5" fill="#ffd400" stroke="${K}"/><path d="M8.6 6.5L12 2.5l3.4 4z" fill="${R}" stroke="${K}"/>`;
+  else if (tp.k === 'card') { // marcas de tope IALA: N ▲▲ · S ▼▼ · E ▲▼ (base con base) · W ▼▲ (punta con punta); franjas: N negro/am., S am./negro, E n/a/n, W a/n/a
+    const arr = y => `M8 ${y + 4.6}l4-4.6 4 4.6z`, aba = y => `M8 ${y}l4 4.6 4-4.6z`;
+    const tope = { N: arr(1) + arr(6.2), S: aba(1) + aba(6.2), E: arr(1) + aba(6.4), W: aba(1) + arr(6.2) }[tp.d] || '';
+    const franja = { N: [[12, 7]], S: [[19, 7]], E: [[12, 4.5], [21.5, 4.5]], W: [[16.5, 5]] }[tp.d] || [];
+    cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${Y}"/>` + franja.map(([y, h]) => { const x = v => 1.5 * (1 - (v - 12) / 14); return `<path d="M${7 + x(y)} ${y}H${17 - x(y)}L${17 - x(y + h)} ${y + h}H${7 + x(y + h)}z" fill="${K}"/>`; }).join('')
+      + `<path d="M7 26h10l-1.5-14h-7z" fill="none" stroke="${K}"/><path d="${tope}" fill="${K}" stroke="${W}" stroke-width=".7"/>`; }
   else cuerpo = `<path d="M7 26h10l-1.5-14h-7z" fill="${Y}" stroke="${K}"/><path d="M8.5 6l7 5M15.5 6l-7 5" stroke="${Y}" stroke-width="2.2"/>`;
+  if (tp.falta) cuerpo = `<g opacity=".4">${cuerpo}</g><path d="M5 8l14 16M19 8L5 24" stroke="${W}" stroke-width="4"/><path d="M5 8l14 16M19 8L5 24" stroke="${R}" stroke-width="2"/>`; // la boya no está en el agua
   return L.divIcon({ className: 'toque', iconSize: [24, 30], iconAnchor: [12, 26], popupAnchor: [0, -24],
     html: `<svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><circle cx="12" cy="26" r="1.6" fill="#000"/>${cuerpo}</svg>` });
 }
-const NOMBRE_TIPO = { roja: 'Lateral roja', verde: 'Lateral verde', bif: 'Bifurcación', peligro: 'Peligro aislado', segura: 'Aguas seguras', card: 'Cardinal', especial: 'Especial' };
+const NOMBRE_TIPO = { roja: 'Lateral roja', verde: 'Lateral verde', bif: 'Bifurcación', peligro: 'Peligro aislado', segura: 'Aguas seguras', card: 'Cardinal', especial: 'Especial', faro: 'Faro o baliza luminosa' };
 let boyas = [], posGps = null;
 function popupBoya(b, tp) {
   const p = L.latLng(b.lat, b.lon);
@@ -1220,6 +1225,17 @@ fetch('datos/peligros.json', { cache: 'no-cache' }).then(r => r.json()).then(d =
     const esc_ = l.t === 'escollera';
     L.polyline(l.puntos, { pane: 'ruta', color: esc_ ? '#d7262e' : '#c2188f', weight: esc_ ? 4 : 2.5, dashArray: esc_ ? '7 5' : '3 5', opacity: 0.95 })
       .bindPopup(`<h3>${esc(l.n)}</h3><p>${esc(l.nota || '')}</p><p class="chico">${esc(l.f || '')}</p>`).addTo(capaBoyas);
+  }
+}).catch(() => {});
+
+/* ---------- Balizamiento uruguayo (v1.63.0, pedido de Marto 17/12): Lista de Faros del SOHMA + avisos vigentes (_scripts/boyas_uy.py).
+   Colonia, San Gabriel, López, Canal Martín García, Riachuelo, Juan Lacaze, Carmelo y cascos a pique. Boya que falta = tachada. ---------- */
+fetch('datos/boyas_uy.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+  for (const b of d.boyas) {
+    const nom = b.n + (b.z ? ' · ' + b.z : ''), card = { N: 'Norte', S: 'Sur', E: 'Este', W: 'Oeste' }[b.d];
+    const det = [NOMBRE_TIPO[b.k] + (card ? ' ' + card : ''), b.luz && 'Luz: ' + b.luz, b.est && `⚠ ${b.est} (aviso SOHMA al ${d.estado_al})`, 'SOHMA'].filter(Boolean).join(' · ');
+    ficha(L.marker([b.lat, b.lon], { icon: iconoBoya({ k: b.k, d: b.d, falta: /FALTA/.test(b.est || '') }), title: nom }), b.lat, b.lon, nom, det).addTo(capaBoyas);
+    etiquetaBoya([b.lat, b.lon], b.n);
   }
 }).catch(() => {});
 
