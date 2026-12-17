@@ -573,8 +573,8 @@ const choca = (a, b) => [[a.c, a.s], [-a.s, a.c], [b.c, b.s], [-b.s, b.c]].every
   return d <= a.w * Math.abs(a.c * ux + a.s * uy) + a.h * Math.abs(a.c * uy - a.s * ux) + b.w * Math.abs(b.c * ux + b.s * uy) + b.h * Math.abs(b.c * uy - b.s * ux);
 });
 function ordenarRotulos() {
-  const els = [...document.querySelectorAll('.leaflet-etiquetas-pane :is(.et-lugar, .et-boya, .et-zona, .et-rio, .et-canal)')], giro = mapa.getBearing ? mapa.getBearing() : 0;
-  const prio = e => { const k = e.classList; return k.contains('et-lugar') ? 0 : k.contains('et-destacada') || k.contains('et-canal') ? 1 : k.contains('et-zona') ? 2 : k.contains('chico') ? 4 : 3; };
+  const els = [...document.querySelectorAll('.leaflet-etiquetas-pane :is(.et-lugar, .et-banco, .et-boya, .et-zona, .et-rio, .et-canal)')], giro = mapa.getBearing ? mapa.getBearing() : 0;
+  const prio = e => { const k = e.classList; return k.contains('et-lugar') || k.contains('et-banco') ? 0 : k.contains('et-destacada') || k.contains('et-canal') ? 1 : k.contains('et-zona') ? 2 : k.contains('chico') ? 4 : 3; };
   els.forEach(e => { e.style.visibility = ''; });
   const med = els.map(e => {
     const r = e.getBoundingClientRect(), ang = (parseFloat((e.style.transform.match(/rotate\(([-\d.]+)deg/) || [0, 0])[1]) + giro) * Math.PI / 180;
@@ -591,6 +591,10 @@ const LUGARES = [ // posiciones de referencia para nombres (no son puntos de nav
 ];
 const etLugares = L.layerGroup(LUGARES.map(([n, la, lo]) => L.marker([la, lo], { pane: 'etiquetas', interactive: false,
   icon: L.divIcon({ className: '', html: `<div class="et-lugar" style="transform:translate(-50%,-50%)">${esc(n)}</div>`, iconSize: [0, 0] }) })));
+// Bancos con nombre (16/12/2026, Marto: «es un paso crítico, muchos veleros quedan varados ahí»): visible desde lejos
+const BANCOS = [['Banco de los Pescadores', -34.4925, -57.8480]];
+const etBancos = L.layerGroup(BANCOS.map(([n, la, lo]) => L.marker([la, lo], { pane: 'etiquetas', interactive: false,
+  icon: L.divIcon({ className: '', html: `<div class="et-banco" style="transform:translate(-50%,-50%)">${esc(n)}</div>`, iconSize: [0, 0] }) })));
 const etRdlp = L.marker([-34.42, -58.30], { pane: 'etiquetas', interactive: false,
   icon: L.divIcon({ className: '', html: '<div class="et-grande" style="transform:translate(-50%,-50%)">Río de la Plata</div>', iconSize: [0, 0] }) });
 function etiquetasSegunZoom() {
@@ -599,6 +603,7 @@ function etiquetasSegunZoom() {
   z >= 12 ? etRios.addTo(mapa) : etRios.remove();
   z >= 14 ? etArroyos.addTo(mapa) : etArroyos.remove();
   z >= 11 ? etLugares.addTo(mapa) : etLugares.remove();
+  z >= 11 ? etBancos.addTo(mapa) : etBancos.remove();
   z <= 12 ? etRdlp.addTo(mapa) : etRdlp.remove();
   z >= 15 ? etBoyas.addTo(mapa) : etBoyas.remove();
 }

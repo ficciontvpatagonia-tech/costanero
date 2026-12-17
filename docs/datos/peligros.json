@@ -706,6 +706,34 @@
    "lat": -34.10027,
    "lon": -58.3427,
    "f": "OpenStreetMap (seamarks) · H-118 «Ambai»"
+  },
+  {
+   "t": "naufragio",
+   "n": "Evaristo L · 1929 (posición dudosa)",
+   "lat": -34.48312,
+   "lon": -57.87782,
+   "f": "SOHMA 52 (ed. 2019)"
+  },
+  {
+   "t": "obstruccion",
+   "n": "Obstrucción · 1,5 m",
+   "lat": -34.48881,
+   "lon": -57.8695,
+   "f": "SOHMA 52 (ed. 2019)"
+  },
+  {
+   "t": "naufragio",
+   "n": "Intramar V · 1969",
+   "lat": -34.49922,
+   "lon": -57.86941,
+   "f": "SOHMA 52 (ed. 2019)"
+  },
+  {
+   "t": "naufragio",
+   "n": "Traverso 16 · 1971 (posición aproximada)",
+   "lat": -34.50177,
+   "lon": -57.8684,
+   "f": "SOHMA 52 (ed. 2019)"
   }
  ],
  "lineas": [
