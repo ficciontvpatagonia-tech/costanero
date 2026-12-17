@@ -587,7 +587,7 @@ function ordenarRotulos() {
 let _tRot; const rotulosLuego = () => { clearTimeout(_tRot); _tRot = setTimeout(ordenarRotulos, 80); };
 const LUGARES = [ // posiciones de referencia para nombres (no son puntos de navegación)
   ['San Isidro', -34.4715, -58.5135], ['Olivos', -34.5085, -58.4865], ['Núñez', -34.5440, -58.4610], ['Tigre', -34.4230, -58.5800],
-  ['San Fernando', -34.4420, -58.5560], ['Buenos Aires', -34.6040, -58.3900], ['Isla Martín García', -34.1760, -58.2560], ['Colonia del Sacramento', -34.4640, -57.8300], ['Carmelo', -33.9930, -58.2870], ['Conchillas', -34.1643, -58.0333], ['Riachuelo', -34.4380, -57.7240],
+  ['San Fernando', -34.4420, -58.5560], ['Buenos Aires', -34.6040, -58.3900], ['Isla Martín García', -34.1760, -58.2560], ['Colonia del Sacramento', -34.4640, -57.8300], ['Carmelo', -33.9930, -58.2870], ['Conchillas', -34.1643, -58.0333], ['Riachuelo', -34.4380, -57.7240], ['Isla San Gabriel', -34.4736, -57.8878],
 ];
 const etLugares = L.layerGroup(LUGARES.map(([n, la, lo]) => L.marker([la, lo], { pane: 'etiquetas', interactive: false,
   icon: L.divIcon({ className: '', html: `<div class="et-lugar" style="transform:translate(-50%,-50%)">${esc(n)}</div>`, iconSize: [0, 0] }) })));
