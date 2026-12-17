@@ -529,3 +529,5 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}
 
 .chip-ruta small{display:block;font-size:12px;line-height:1.25;font-weight:500;opacity:.95;margin-top:3px;white-space:normal}
 .chip-ruta:has(small){border-radius:14px;padding:7px 6px 7px 14px;width:max-content;max-width:min(400px,calc(100vw - 130px))}
+
+#mapa.lejos .pel-costa{display:none!important} /* piedras pegadas a la costa: solo de cerca */

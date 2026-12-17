@@ -39,6 +39,7 @@ jobs:
             python3 _scripts/actualizar_situacion.py || echo "actualizar_situacion falló; sigo"
             python3 _scripts/chequear_unen.py || echo "UNEN no respondió; se conserva lo anterior"
             python3 _scripts/armar_boyas.py || cp datos/boyas_unen.json docs/datos/boyas.json
+            python3 _scripts/estado_boyas_uy.py || echo "SOHMA boyas no respondió; se conserva lo anterior"  # 1 vez por semana
             # Mantener despierta la base de cuentas (Supabase gratis se pausa tras 7 días sin uso)
             curl -s -o /dev/null -w "Supabase %{http_code}\n" --max-time 20 \
               "https://kaehfvumgpfwpljbxawd.supabase.co/rest/v1/perfiles?select=id&limit=1" \

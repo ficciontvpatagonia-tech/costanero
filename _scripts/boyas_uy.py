@@ -7,15 +7,8 @@ Para refrescar el estado: bajar el PDF nuevo, pasarlo a vig.txt y correr este sc
 import json, re, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent; T = R / '_trabajo/sohma_faros'
 lf = json.loads((T / 'lf.json').read_text()); vig = (T / 'vig.txt').read_text()
-d, m, a = re.search(r'ACTUALIZADA AL (\d+) DE (\w+) DE (\d{4})', vig).groups()
-MES = 'ENERO FEBRERO MARZO ABRIL MAYO JUNIO JULIO AGOSTO SETIEMBRE OCTUBRE NOVIEMBRE DICIEMBRE'.split()
-fecha = f"{int(d):02d}/{MES.index(m.replace('SEPT', 'SET')) + 1:02d}/{a}"
-estado = {}
-for n, t in re.findall(r'(?m)N[°º] ?(\d{4}(?:\.\d)?) ?[-–] ?(BOY.+|BALIZA.+)$', vig):
-    e = [x for k, x in (('FALTA', 'FALTA'), ('APAGADA', 'apagada'), ('AVERIADA', 'averiada'), ('LUZ NO CONFIABLE', 'luz no confiable')) if k in t]
-    c = re.search(r'CORRIDA (\d+) MTS AL (\w+)', t)
-    if c: e.append(f'corrida {c[1]} m al {c[2]}')
-    if e: estado[n] = ', '.join(e)
+from estado_boyas_uy import estados  # mismo lector que usa el Action semanal
+fecha, estado = estados(vig)
 LUZ = {'4115': 'Des(4)R. 12s', '4125': 'Des(2)R. 6s', '4131': 'Des(3)R. 9s'}  # aviso definitivo 51/2024 (antes amarillas)
 ZONA = [(1700, 1731, 'Juan Lacaze'), (1735, 1740, ''), (1745, 1760, 'Riachuelo'), (1762, 1800, 'Colonia'), (1805, 1807, 'Canal San Gabriel'), (1810, 1810, ''),
         (1815, 1825, 'Canal San Gabriel'), (1830, 1835, ''), (1837, 1850, 'Canal de López'), (1855, 1890, 'Río San Juan'), (1895, 1910, 'Conchillas'),
@@ -53,8 +46,9 @@ for n in sorted(lf, key=float):
     if n in estado: b['est'] = estado[n]
     out.append(b)
 out.append({'n': 'Carpe Diem', 'z': 'embarcación hundida', 'k': 'peligro', 'lat': round(-(34 + 29.95 / 60), 6), 'lon': round(-(57 + 53.15 / 60), 6), 'id': 'aviso 26/2024(T)', 'luz': 'Des(2)B. 10s'})
+out.append({'n': 'Boya oceanográfica', 'z': 'Ensenada de Colonia', 'k': 'especial', 'lat': round(-(34 + 27 / 60 + 0.94 / 3600), 6), 'lon': round(-(57 + 52 / 60 + 5.28 / 3600), 6), 'id': 'aviso 41/2025(T)', 'luz': 'Des(5)Am. 20s'})
 # Zona de piedras y bajos entre San Gabriel y Roca Anita donde no hay que navegar (±25 m)
 ZONAS = [{'n': 'Zona de exclusión', 'nota': 'Piedras y bajos entre San Gabriel y Roca Anita. No navegar.', 'c': [[-34.47155, -57.88431], [-34.47114, -57.87802], [-34.47114, -57.86999], [-34.4717, -57.86399], [-34.47244, -57.8632], [-34.47338, -57.86274], [-34.47462, -57.8631], [-34.47562, -57.86406], [-34.47591, -57.8657], [-34.47597, -57.8757], [-34.47641, -57.8832], [-34.47624, -57.88677]]}]
-(R / 'docs/datos/boyas_uy.json').write_text(json.dumps({'zonas': ZONAS, 'fuente': 'SOHMA (Uruguay), Lista de Faros y avisos a los navegantes', 'estado_al': fecha, 'boyas': out}, ensure_ascii=False, separators=(',', ':')))
+(R / 'docs/datos/boyas_uy.json').write_text(json.dumps({'zonas': ZONAS, 'fuente': 'SOHMA (Uruguay), Lista de Faros y avisos a los navegantes', 'estado_al': fecha, 'revisado': f'{fecha[6:]}-{fecha[3:5]}-{fecha[:2]}T13:00-03:00', 'boyas': out}, ensure_ascii=False, separators=(',', ':')))
 for b in out: print(b['id'], b['k'], b.get('d', ''), b['n'], '|', b['z'], '|', b.get('luz', '-'), '|', b.get('est', ''), b['lat'], b['lon'])
 print(len(out), fecha)

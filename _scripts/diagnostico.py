@@ -127,6 +127,13 @@ try:
 except Exception as e:
     fila("Boyas", "UNEN", nota=f"error: {e}")
 
+try:
+    b = json.loads(bajar(SITIO + "datos/boyas_uy.json"))
+    fila("Boyas", "SOHMA estado (Uruguay, semanal)", iso(b["revisado"]), 10 * 24,
+         f"avisos al {b['estado_al']}; {sum('est' in x for x in b['boyas'])} con novedad")
+except Exception as e:
+    fila("Boyas", "SOHMA estado (Uruguay)", nota=f"error: {e}")
+
 # 5) Corridas del Action (¿GitHub lo está corriendo?)
 try:
     if VIGILAR:

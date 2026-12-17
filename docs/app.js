@@ -1210,16 +1210,22 @@ fetch('datos/puerto.json', { cache: 'no-cache' }).then(r => r.json()).then(d => 
 const SVG_PEL = {
   naufragio: '<svg width="26" height="16" viewBox="0 0 26 16"><ellipse cx="13" cy="8" rx="12" ry="7" fill="#fff8" stroke="#111" stroke-width="1.3" stroke-dasharray="2 2"/><path d="M3 8h20M8 4v8M13 4v8M18 4v8" stroke="#111" stroke-width="1.6"/></svg>',
   obstruccion: '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="#fff8" stroke="#111" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="9" cy="9" r="1.6" fill="#111"/></svg>',
-  pilote: '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#111" stroke="#fff" stroke-width="2"/></svg>' };
-const DET_PEL = { peligro: 'Peligro aislado', card: 'Cardinal', naufragio: 'Naufragio (casco hundido)', obstruccion: 'Obstrucción sumergida', pilote: 'Pilote', especial: 'Marca especial', tuberia: 'Tuberías sumergidas: no fondear', roja: 'Baliza lateral roja', verde: 'Baliza lateral verde', segura: 'Aguas seguras' };
+  pilote: '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#111" stroke="#fff" stroke-width="2"/></svg>',
+  piedra: '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#fffb" stroke="#111" stroke-width="1.2" stroke-dasharray="1.6 1.6"/><path d="M3.5 8h9M8 3.5v9" stroke="#111" stroke-width="1.8"/></svg>',
+  piedra_aflora: '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#cfe3a0dd" stroke="#111" stroke-width="1.2" stroke-dasharray="1.6 1.6"/><path d="M3.6 8h8.8M5.8 4.2l4.4 7.6M10.2 4.2l-4.4 7.6" stroke="#111" stroke-width="1.6"/></svg>' };
+const DET_PEL = { peligro: 'Peligro aislado', card: 'Cardinal', naufragio: 'Naufragio (casco hundido)', obstruccion: 'Obstrucción sumergida', pilote: 'Pilote', piedra: 'Piedra sumergida', piedra_aflora: 'Piedra que aflora: se tapa y se destapa con el río', especial: 'Marca especial', tuberia: 'Tuberías sumergidas: no fondear', roja: 'Baliza lateral roja', verde: 'Baliza lateral verde', segura: 'Aguas seguras' };
 fetch('datos/peligros.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   for (const p of d.peligros) {
     const k = p.t === 'tuberia' ? 'especial' : p.t;
-    const icon = SVG_PEL[k] ? L.divIcon({ className: 'toque', html: SVG_PEL[k], iconSize: k === 'naufragio' ? [26, 16] : k === 'pilote' ? [14, 14] : [18, 18] }) : iconoBoya({ k, d: p.d });
+    const icon = SVG_PEL[k] ? L.divIcon({ className: 'toque' + (p.n === 'Piedra de costa' ? ' pel-costa' : ''), html: SVG_PEL[k], iconSize: k === 'naufragio' ? [26, 16] : k === 'pilote' ? [14, 14] : k.startsWith('piedra') ? [16, 16] : [18, 18] }) : iconoBoya({ k, d: p.d });
     ficha(L.marker([p.lat, p.lon], { icon, title: p.n }), p.lat, p.lon, p.n, DET_PEL[p.t] + (p.luz ? ' · ' + p.luz : '') + ' · ' + (p.f || 'SHN H-155')).addTo(capaBoyas);
-    if (p.t === 'naufragio' || p.t === 'pilote' || p.t === 'especial' || p.t === 'peligro' || p.n.startsWith('Ex-Pilote'))
+    if (!p.sr && (p.t === 'naufragio' || p.t === 'pilote' || p.t.startsWith('piedra') || p.t === 'especial' || p.t === 'peligro' || p.n.startsWith('Ex-Pilote')))
       etiquetaBoya([p.lat, p.lon], p.n.split(' · ')[0], { dy: -6 });
   }
+  // Restingas y grupos de piedras (carta SOHMA 52, Marto 17/12): borde punteado, como en la carta de papel
+  for (const z of d.zonas || [])
+    L.polygon(z.c, { pane: 'ruta', color: '#e8a33d', weight: 1.8, dashArray: '2 4', fillColor: '#e8a33d', fillOpacity: 0.16 })
+      .bindPopup(`<h3>${esc(z.n)}</h3><p>Zona de piedras: no entrar.</p><p class="chico">${esc(z.f)}</p>`).addTo(capaBoyas);
   // Líneas de peligro (15/12, Carmelo): escollera que se cubre con el río alto (rojo) y cañerías submarinas (magenta)
   for (const l of d.lineas || []) {
     const esc_ = l.t === 'escollera';
