@@ -1631,21 +1631,45 @@ const ultimo = a => a && a.length ? a[a.length - 1] : null;
 const hora = iso => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
 const horaFecha = iso => { const d = new Date(iso), hoy = new Date().toDateString() === d.toDateString(); return (hoy ? '' : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ') + hora(iso); };
 
+/* Respaldo de la predicción (v1.60.0, 16/12/2026: el SHN estuvo caído desde el 15/12). Dos partes:
+   1) completarAstro(): est.astronomica llega hasta +8 h y queda vieja si el SHN no responde → se sigue con la serie larga guardada
+      (prediccion.json, ~4 días). Siempre es la ASTRONÓMICA del SHN: Carmelo y la lectura manual sacan de ahí el efecto del viento.
+   2) San Fernando: si la serie del SHN tiene más de 24 h (se renueva cada 12), se usa el pronóstico del INA (marea + viento, hasta +4 días,
+      mismo cero), que baja el Action en situacion.json → pronostico_ina. Va aparte, en baseDe(): nunca pisa la astronómica.
+      Vuelve solo al SHN cuando se renueva su archivo. */
+function completarAstro() {
+  const m = sit && sit.mareografos; if (!m) return;
+  const desde = isoAR(Date.now() - 30 * 3600e3);
+  for (const [cod, serie] of Object.entries(prediccionArch)) {
+    const est = m[cod] = m[cod] || { nombre: EST_SHN[cod], observada: [], astronomica: [] }, a = new Map((est.astronomica || []).map(x => [x[0], x[1]]));
+    for (const x of serie) if (x[0] >= desde && !a.has(x[0])) a.set(x[0], x[1]);
+    est.astronomica = [...a].sort((p, q) => p[0] < q[0] ? -1 : 1);
+  }
+}
+function pronINA(est) { // serie del INA si corresponde usarla para esta estación (solo San Fernando), o null
+  const p = sit && sit.pronostico_ina, ahora = Date.now();
+  if (!p || !est || est !== (sit.mareografos || {}).SFER || !p.serie || p.serie.length < 2) return null;
+  if (ahora - prediccionGen < 24 * 3600e3) return null;                  // el SHN está al día
+  if (ahora - new Date(p.emitido) > 48 * 3600e3) return null;             // pronóstico con viento de más de 2 días: ya no
+  return enSerie(p.serie, ahora) == null ? null : p.serie;
+}
+const baseDe = est => pronINA(est) || (est && est.astronomica) || [];     // la serie con la que se predice esta estación
 function estimacion(est) { // astronómica + diferencia actual (observada − astronómica): estimación simple de las próximas horas
-  const obs = est.observada, ast = est.astronomica, u = ultimo(obs);
+  const obs = est.observada, ast = baseDe(est), u = ultimo(obs), tope = isoAR(Date.now() + 12 * 3600e3); // hasta +12 h: más allá el viento de ahora ya no dice nada
   if (!u || Date.now() - new Date(u[0]) > VIEJA_MS) { // sin medición reciente: la predicción sola, sin corrección por viento
     const ya = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19);
     const cod = Object.keys((sit && sit.mareografos) || {}).find(k => sit.mareografos[k] === est), d = (EST_MANUAL.includes(cod) && difManual()) || 0;
-    return ast && ast.length ? { dif: d, futuro: ast.filter(x => x[0] > ya).map(x => [x[0], +(x[1] + d).toFixed(2)]) } : null; }
-  const a = ast.find(x => x[0] === u[0]), ai = a ? a[1] : astroEn(est, +new Date(u[0]));
+    return ast && ast.length ? { dif: d, futuro: ast.filter(x => x[0] > ya && x[0] <= tope).map(x => [x[0], +(x[1] + d).toFixed(2)]) } : null; }
+  const a = ast.find(x => x[0] === u[0]), ai = a ? a[1] : enSerie(ast, +new Date(u[0]));
   const dif = ai != null ? u[1] - ai : 0;
-  return { dif, futuro: ast.filter(x => x[0] > u[0]).map(x => [x[0], +(x[1] + dif).toFixed(2)]) };
+  return { dif, futuro: ast.filter(x => x[0] > u[0] && x[0] <= tope).map(x => [x[0], +(x[1] + dif).toFixed(2)]) };
 }
 // Altura "ahora": la última lectura; si tiene más de 90 min (sin señal, SHN caído) se estima con la astronómica + la diferencia
 // de esa lectura, para que el rayado y la barra no se queden con una altura vieja mientras el río sube o baja
 const VIEJA_MS = 6 * 3600e3; // lectura de más de 6 h: ya no sirve ni para corregir la predicción
-function astroEn(est, t) { // altura astronómica interpolada al instante t (ms)
-  const ast = est && est.astronomica; if (!ast || ast.length < 2) return null;
+const astroEn = (est, t) => enSerie(est && est.astronomica, t); // altura astronómica (SHN) interpolada al instante t (ms)
+function enSerie(ast, t) {
+  if (!ast || ast.length < 2) return null;
   for (let i = 0; i + 1 < ast.length; i++) {
     const t0 = +new Date(ast[i][0]), t1 = +new Date(ast[i + 1][0]);
     if (t >= t0 && t <= t1) return ast[i][1] + (ast[i + 1][1] - ast[i][1]) * (t - t0) / Math.max(t1 - t0, 1);
@@ -1659,8 +1683,10 @@ const EST_MANUAL = ['SFER', 'BSAS', 'PNOR'];
 function lecturaManual() { const l = leer('lecturaManual', null); return l && Date.now() - l.t < VIEJA_MS ? l : null; }
 function difManual() { const l = lecturaManual(), sf = sit && sit.mareografos && sit.mareografos.SFER, a = l && astroEn(sf, l.t); return a == null ? null : l.h - a; }
 function prediccionAhora(est) { // altura astronómica del SHN a este momento (+ la diferencia de la lectura manual, si hay)
-  const ahora = Date.now(), a = astroEn(est, ahora); if (a == null) return null;
-  const cod = Object.keys((sit && sit.mareografos) || {}).find(k => sit.mareografos[k] === est), d = EST_MANUAL.includes(cod) ? difManual() : null;
+  const ahora = Date.now(), ina = pronINA(est), a = enSerie(ina || (est && est.astronomica), ahora); if (a == null) return null;
+  const cod = Object.keys((sit && sit.mareografos) || {}).find(k => sit.mareografos[k] === est);
+  const l = ina && lecturaManual(), ai = l ? enSerie(ina, l.t) : null; // con el INA la diferencia va contra el INA (ya trae el viento)
+  const d = ina ? (ai == null ? null : l.h - ai) : EST_MANUAL.includes(cod) ? difManual() : null;
   return { t: new Date(ahora).toISOString(), h: +(a + (d || 0)).toFixed(2), estimada: true, pred: d == null, manual: d != null };
 }
 function alturaAhora(est) {
@@ -1732,11 +1758,11 @@ function pedirSHN(cod, fecha) {
   return pedido;
 }
 const fechaSHN = (desplH = 0) => new Date(Date.now() + (desplH - 3) * 3600e3).toISOString().replace(/\D/g, '').slice(0, 12); // AAAAMMDDhhmm, hora argentina
-const COL_REAL = '#1f8fe0', COL_PRED = '#e39b0b', COL_VIENTO = '#c2188f';
+const COL_REAL = '#1f8fe0', COL_PRED = '#e39b0b', COL_VIENTO = '#c2188f', COL_INA = '#1fa37a';
 const astroLargo = {}; // cod → { t, serie } predicción SHN hasta +3 días (la API la da por ventanas de ~20 h)
 // Predicción de 3–4 días: la baja el Action una vez para todos (prediccion.json); el celular solo le pide al SHN si ese archivo no alcanza
-let prediccionArch = {};
-fetch('datos/prediccion.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { prediccionArch = d.estaciones || {}; if (sit) pintarCurva(); }).catch(() => {});
+let prediccionArch = {}, prediccionGen = Date.now(); // generado: cuándo se renovó por última vez (hasta leer el archivo se supone al día)
+fetch('datos/prediccion.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { prediccionArch = d.estaciones || {}; prediccionGen = +new Date(d.generado) || 0; if (sit) { completarAstro(); repintar(); } }).catch(() => {});
 function pedirAstroLargo(cod) {
   if (!EST_SHN[cod]) return;
   const pa = prediccionArch[cod]; if (pa && pa.length && +new Date(pa[pa.length - 1][0]) > Date.now() + (DESPUES_H - 2) * 3600e3) return; // el archivo ya cubre
@@ -1751,12 +1777,13 @@ function pedirAstroLargo(cod) {
     });
 }
 const isoLocal = t => { const d = new Date(t - 3 * 3600e3); return d.toISOString().slice(0, 13) + ':00:00'; };
-function prediccionDe(z, est, t0, t1) {
+function prediccionDe(z, est, t0, t1, soloSHN) {
   if (z === 'COLO' || z === 'MVD') { // tablas SOHMA (horarias, todo el año)
     const serie = mareasUY && mareasUY[z === 'COLO' ? 'colonia' : 'montevideo'] && mareasUY[z === 'COLO' ? 'colonia' : 'montevideo'].serie, out = [];
     if (serie) for (let t = Math.floor(t0 / 3600e3) * 3600e3; t <= t1; t += 3600e3) { const d = new Date(t - 3 * 3600e3), v = serie[d.toISOString().slice(0, 10)]; if (v && v[d.getUTCHours()] != null) out.push([isoLocal(t), v[d.getUTCHours()] / 100]); }
     return out;
   }
+  const ina = !soloSHN && pronINA(est); if (ina) return ina.filter(x => { const t = +new Date(x[0]); return t >= t0 && t <= t1; });
   const m = new Map((est.astronomica || []).map(x => [x[0], x[1]]));
   for (const x of [...(prediccionArch[z] || []), ...((astroLargo[z] && astroLargo[z].serie) || [])]) if (!m.has(x[0])) m.set(x[0], x[1]);
   return [...m].filter(x => { const t = +new Date(x[0]); return t >= t0 && t <= t1; }).sort((a, b) => a[0] < b[0] ? -1 : 1);
@@ -1766,14 +1793,15 @@ function curva(z, est, conLim) {
   const dibujar = () => {
     const ahora = Date.now(), t0 = ahora - ANTES_H * 3600e3, t1 = ahora + DESPUES_H * 3600e3;
     const pred = prediccionDe(z, est, t0, t1), uy = !!est.notaUY, mvd = z === 'MVD';
+    const ina = !!pronINA(est), colP = ina ? COL_INA : COL_PRED, predSHN = ina ? prediccionDe(z, est, t0, t1, true) : []; // con el SHN caído: las dos fuentes a la vista
     const real = uy ? [] : (est.observada || []).filter(x => +new Date(x[0]) >= t0);
     // "con el viento de ahora": predicción + la diferencia de la última lectura, solo las próximas horas
-    const u = ultimo(est.observada), aU = u && pred.find(x => x[0] === u[0]), dif = u && aU ? u[1] - aU[1] : (estimacion(est) || {}).dif || 0;
+    const u = ultimo(est.observada), aU = u && enSerie(pred, +new Date(u[0])), dif = u && aU != null ? u[1] - aU : (estimacion(est) || {}).dif || 0;
     const tU = u ? +new Date(u[0]) : ahora;
     const viento = mvd || !u ? [] : [...(uy ? (est.observada || []).filter(x => +new Date(x[0]) >= t0) : [u]),
       ...pred.filter(x => { const t = +new Date(x[0]); return t > tU && t <= tU + EST_H * 3600e3; }).map(x => [x[0], +(x[1] + dif).toFixed(2)])];
     const c = parseFloat(calado.value) || 0, lim = c - DETERMINANTE + MARGEN; // altura mínima para 0,3 m (MARGEN, igual que el rayado) bajo la quilla en el Costanero
-    const todos = [...pred, ...real, ...viento]; if (!todos.length) { caja.innerHTML = '<p class="nota">Sin datos.</p>'; return; }
+    const todos = [...pred, ...predSHN, ...real, ...viento]; if (!todos.length) { caja.innerHTML = '<p class="nota">Sin datos.</p>'; return; }
     const vals = [...todos.map(x => x[1]), ...(conLim ? [lim] : [])], lo = Math.floor((Math.min(...vals) - 0.1) * 2) / 2, hi = Math.ceil((Math.max(...vals) + 0.1) * 2) / 2;
     const H = 200, TOP = 16, BOT = H - 34, W = Math.round((t1 - t0) / 3600e3 * PXH) + 16;
     const X = t => 8 + (+new Date(t) - t0) / 3600e3 * PXH, Y = v => TOP + (BOT - TOP) * (hi - v) / (hi - lo);
@@ -1791,17 +1819,18 @@ function curva(z, est, conLim) {
     }
     const xa = X(ahora);
     g += `<line x1="${xa}" x2="${xa}" y1="${TOP - 8}" y2="${BOT}" stroke="#ffd400" stroke-width="2"/><text x="${xa + 4}" y="${TOP - 4}" font-size="11" font-weight="700" fill="currentColor">ahora</text>`;
-    g += linea(pred, COL_PRED, 2) + linea(viento, COL_VIENTO, 2.4, 'stroke-dasharray="6 4"') + linea(real, COL_REAL, 3.2);
+    g += linea(predSHN, COL_PRED, 1.4) + linea(pred, colP, 2) + linea(viento, COL_VIENTO, 2.4, 'stroke-dasharray="6 4"') + linea(real, COL_REAL, 3.2);
     // pleamares y bajamares de la predicción: la altura escrita
     for (let i = 1; i + 1 < pred.length; i++) {
       const [a, b, cc] = [pred[i - 1][1], pred[i][1], pred[i + 1][1]], max = b > a && b >= cc, min = b < a && b <= cc;
-      if (max || min) g += `<text x="${X(pred[i][0])}" y="${Y(b) + (max ? -6 : 15)}" text-anchor="middle" font-size="11" font-weight="600" fill="${COL_PRED}">${num(b, 1)}</text>`;
+      if (max || min) g += `<text x="${X(pred[i][0])}" y="${Y(b) + (max ? -6 : 15)}" text-anchor="middle" font-size="11" font-weight="600" fill="${colP}">${num(b, 1)}</text>`;
     }
     const ur = ultimo(real); if (ur) g += `<circle cx="${X(ur[0])}" cy="${Y(ur[1])}" r="4.5" fill="${COL_REAL}" stroke="#fff" stroke-width="1.5"/>`;
     const fuente = EST_SHN[z] ? 'SHN' : 'SOHMA', ley = [
       real.length ? [COL_REAL, '', `Real (${fuente})`] : null,
-      [COL_PRED, '', `Predicción ${fuente}`],
-      viento.length ? [COL_VIENTO, 'stroke-dasharray="6 4"', uy ? 'Estimada con el viento' : 'Con el viento de ahora'] : null,
+      pred.length ? [colP, '', ina ? 'Pronóstico INA (con viento)' : `Predicción ${fuente}`] : null,
+      predSHN.length ? [COL_PRED, '', 'Predicción SHN (sin viento)'] : null,
+      viento.length ? [COL_VIENTO, 'stroke-dasharray="6 4"', uy ? 'Estimada con el viento' : ina ? 'Corregido con la medición' : 'Con el viento de ahora'] : null,
       conLim ? ['#d7262e', 'stroke-dasharray="4 3"', 'No pasás el Costanero'] : null].filter(Boolean);
     const sc = caja.querySelector('.c-scroll'), izq = sc ? sc.scrollLeft : null;
     caja.innerHTML = `<div class="c-graf"><svg class="c-eje" width="30" height="${H}" aria-hidden="true">${eje}</svg>
@@ -1831,7 +1860,7 @@ function proximoExtremo(est) {
   const obs = est && est.observada, u = ultimo(obs), prev = obs && obs[obs.length - 2];
   const e = est && estimacion(est);
   if ((!u || !prev) && !(e && e.futuro.length > 2)) return null;
-  const pasadas = u && prev ? [prev, u] : (est.astronomica || []).filter(x => x[0] <= (e.futuro[0] || [''])[0]).slice(-2); // sin medición: la predicción también hacia atrás
+  const pasadas = u && prev ? [prev, u] : baseDe(est).filter(x => x[0] <= (e.futuro[0] || [''])[0]).slice(-2); // sin medición: la predicción también hacia atrás
   const S = [...pasadas, ...(e ? e.futuro : [])].map(x => [+new Date(x[0]), x[1]]), ahora = Date.now();
   if (S.length < 3) return null;
   for (let i = 1; i + 1 < S.length; i++) {
@@ -1855,7 +1884,7 @@ function tendencia(est, puertoPB) {
   }
   return `<span class="tend ${sube ? 'sube' : 'baja'}">${sube ? '▲ crece' : '▼ baja'}${hasta ? ' hasta las ' + esc(hasta) : ''}</span>`;
 }
-const efectoViento = e => !e ? '' : e.dif >= 0.3 ? ` · sudestada +${num(e.dif)} m` : e.dif <= -0.3 ? ` · bajante por viento ${num(e.dif)} m` : '';
+const efectoViento = (e, ina) => ina ? ' · Pronóstico INA' : !e ? '' : e.dif >= 0.3 ? ` · sudestada +${num(e.dif)} m` : e.dif <= -0.3 ? ` · bajante por viento ${num(e.dif)} m` : '';
 // Agua total = fondo de referencia de la zona (al plano de reducción, el cero de la carta) + altura del río ahora
 const FONDO_REF = {
   SI: { m: 1.20, lugar: 'Costanero', dif: 0 },           // determinante UNEN del Canal Costanero: UNEN ya lo refirió al cero nuevo (Kalfayan, 27/11/2026: corregido en enero 2026)
@@ -1876,7 +1905,7 @@ function tarjeta(s) {
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
   const ult = pa ? (pa.manual ? `<div class="ult-med manual">Tu lectura del SHN <b>${hora(lecturaManual().t)}</b></div>` : '<div class="ult-med pred">Sin medición · <b>solo predicción</b></div>')
     : u && !est.notaUY ? `<div class="ult-med${Date.now() - new Date(u[0]) > 90 * 60e3 ? ' vieja' : ''}">Última medición <b>${horaFecha(u[0])}</b></div>` : '';
-  const det = (pa || (u && !est.notaUY) ? '' : u ? hora(u[0]) : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est));
+  const det = (pa || (u && !est.notaUY) ? '' : u ? hora(u[0]) : EST_SHN[cod] ? 'Sin medición ni predicción (SHN caído)' : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est), pronINA(est));
   return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa || (EST_INA[cod] && EST_INA[cod].corr != null) ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}${ult}${det.replace(/^ · /, '') ? `<div class="det">${det.replace(/^ · /, '')}</div>` : ''}</div>`;
 }
 // En la hoja de mareas solo la zona elegida (por defecto el mareógrafo de San Fernando)
@@ -1979,7 +2008,7 @@ function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devu
     const g = EST_INA[cod].g, ei = EST_INA[cod]; est.observada = obs;
     est.nota = ei.corr != null ? `Llevada al cero de la carta (±${num(ei.err)} m, comparada 30 días con ${ei.ref})${g === 'pna' ? ' · Prefectura, 1–2 datos por día' : ''} · vía INA` : NOTA_INA[g]; est.grupo = g; est.nombre = est.nombre || EST_INA[cod].n; cambio = true;
   }
-  sinViejas(m);
+  sinViejas(m); completarAstro();
   return cambio;
 }
 /* Olas del Río de la Plata (v1.38.0): pronóstico SHN de todas las zonas, leído de los radioavisos por el Action

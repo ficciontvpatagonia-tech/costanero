@@ -88,6 +88,25 @@ def mareografos(previo=None):
     return out
 
 
+def pronostico_ina(previo=None):
+    """Respaldo cuando el SHN no responde: pronóstico del INA para San Fernando (marea + viento, mismo cero, una corrida por
+    día y ~4 días adelante). Calibrado 432 'regre_sfer', API pública. Solo se baja entero si hay una corrida nueva.
+    16/12/2026: error medio 0,10 m contra la medición (la astronómica sola: 0,23 m)."""
+    base = "https://alerta.ina.gob.ar/a5/sim/calibrados/432/corridas/last"
+    cab = json.loads(bajar(base))
+    if previo and previo.get("id") == cab["id"] and previo.get("serie"): return previo
+    d = json.loads(bajar(base + "?includeProno=true"))
+    ar = lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(AR)
+    desde, pts = ar(d["forecast_date"]) - datetime.timedelta(hours=24), {}
+    for s in d["series"]:
+        if s.get("series_id") != 26202: continue  # San Fernando, altura, simulado
+        for x in s["pronosticos"]:
+            t = ar(x["timestart"])
+            if x["qualifier"] == "main" and t >= desde and x["valor"] is not None: pts[t.strftime("%Y-%m-%dT%H:%M:%S")] = round(float(x["valor"]), 2)
+    if len(pts) < 24: raise RuntimeError("pronóstico INA vacío")
+    return {"id": d["id"], "emitido": ar(d["forecast_date"]).isoformat(timespec="minutes"), "serie": sorted(pts.items())}
+
+
 def radioavisos():
     t = texto(bajar("https://www.hidro.gob.ar/nautica/RadioavisosNauticos.asp?op=10"))
     t = re.sub(r"[ \t]+", " ", t)
@@ -393,7 +412,7 @@ def main():
     def radio():
         if not SHN_VIVO: raise RuntimeError("SHN no responde")
         return radioavisos()
-    for clave, fn in (("mareografos", lambda: mareografos(previo.get("mareografos"))), ("radioavisos", radio), ("prefectura", prefectura), ("smn", smn_avisos),
+    for clave, fn in (("mareografos", lambda: mareografos(previo.get("mareografos"))), ("pronostico_ina", lambda: pronostico_ina(previo.get("pronostico_ina"))), ("radioavisos", radio), ("prefectura", prefectura), ("smn", smn_avisos),
                        ("inumet", inumet_avisos)):
         try:
             sit[clave] = fn()

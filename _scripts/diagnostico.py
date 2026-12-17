@@ -94,6 +94,13 @@ for nom, sid in (("San Fernando", 52), ("Buenos Aires", 85)):
     except Exception as e:
         fila("Marea", f"INA {nom}", nota=f"error: {e}")
 
+try:  # respaldo de la predicción del SHN en San Fernando
+    c = json.loads(bajar("https://alerta.ina.gob.ar/a5/sim/calibrados/432/corridas/last"))
+    fin = iso(c["series"][0]["end_date"].replace("Z", "+00:00")).astimezone(AR)
+    fila("Marea", "INA pronóstico San Fernando (respaldo)", iso(c["forecast_date"].replace("Z", "+00:00")), 36, f"llega hasta el {fin:%d/%m %H:%M}")
+except Exception as e:
+    fila("Marea", "INA pronóstico San Fernando (respaldo)", nota=f"error: {e}")
+
 # 3) Open-Meteo (viento, ráfagas, temperatura, lluvia, tormentas): el celular lo pide directo
 try:
     d = json.loads(bajar("https://api.open-meteo.com/v1/forecast?latitude=-34.46&longitude=-58.48&current=temperature_2m,"
