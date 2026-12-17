@@ -2432,7 +2432,7 @@ function verRuta(id) {
   $('#chipRuta').hidden = !r;
   if (r) {
     lineaRutaSel = L.polyline(puntosRuta(r), { pane: 'ruta', color: '#ff7a00', weight: 3, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(mapa);
-    $('#chipRutaTxt').textContent = `${r.n} · ${num(largoRuta(puntosRuta(r)), 1)} MN`;
+    $('#chipRutaTxt').innerHTML = `${esc(r.n)} · ${num(largoRuta(puntosRuta(r)), 1)} MN` + (r.nota ? `<small>${esc(r.nota)}</small>` : ''); // aviso de profundidad/marea de la ruta
   }
   listarRutas();
 }

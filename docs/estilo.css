@@ -526,3 +526,6 @@ body.pal-minima .leaflet-pane path.rec-linea{stroke:#e0322f}
 .interruptor::after{content:"";flex:none;width:46px;height:28px;border-radius:999px;background:#9aa7ae radial-gradient(circle at 14px 50%,#fff 0 10px,transparent 10.5px);transition:background .2s}
 .interruptor[aria-pressed=true]::after{background:#1f9d55 radial-gradient(circle at 32px 50%,#fff 0 10px,transparent 10.5px)}
 .aj-fila-calado{align-items:center}.aj-fila-calado .aj-calado{flex:1 1 auto}.aj-fila-calado button.interruptor{flex:0 1 auto;min-width:0;font-size:15px;line-height:1.15}
+
+.chip-ruta small{display:block;font-size:12px;line-height:1.25;font-weight:500;opacity:.95;margin-top:3px;white-space:normal}
+.chip-ruta:has(small){border-radius:14px;padding:7px 6px 7px 14px;width:max-content;max-width:min(400px,calc(100vw - 130px))}
