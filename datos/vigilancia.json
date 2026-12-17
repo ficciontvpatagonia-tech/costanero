@@ -1,7 +1,9 @@
 {
- "revisado": "2026-12-16T21:13-03:00",
+ "revisado": "2026-12-16T22:44-03:00",
  "claves": [
   "⚠️ Corriente · corrientes.json (SHN predicción)",
+  "⚠️ Marea · Medida BSAS Buenos Aires",
+  "⚠️ Marea · Medida SFER San Fernando",
   "⚠️ Marea · SHN radioavisos (pronóstico)",
   "⚠️ Marea · prediccion.json (SHN predicción)"
  ]
