@@ -1,13 +1,10 @@
 {
- "revisado": "2026-12-17T07:13-03:00",
+ "revisado": "2026-12-17T07:34-03:00",
  "claves": [
-  "⚠️ Alertas · INUMET advertencias (0, de la zona: 0)",
-  "⚠️ Alertas · SMN avisos (7, de la zona: 0)",
   "⚠️ Corriente · corrientes.json (SHN predicción)",
-  "⚠️ Marea · Medida BSAS Buenos Aires",
+  "⚠️ Marea · INA (en vivo) Buenos Aires",
   "⚠️ Marea · SHN radioavisos (pronóstico)",
   "⚠️ Marea · prediccion.json (SHN predicción)",
-  "⚠️ Olas · SHN olas RdlP: último día 16-12-26",
-  "⚠️ Programa automático · situacion.json (GitHub Action)"
+  "⚠️ Olas · SHN olas RdlP: último día 16-12-26"
  ]
 }
