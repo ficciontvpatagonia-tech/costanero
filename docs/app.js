@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.59.6';
+const VERSION = '1.67.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -403,7 +403,7 @@ const nuevoPanel = (nombre, z, fijo) => { const p = mapa.createPane(nombre, (fij
 /* Fuentes en Info (Marto 14/12: sacar el cartel de la pantalla). En el mapa queda solo una «©» chica que lleva a Info:
    OpenStreetMap pide la atribución visible o a un toque, como en las apps de mapas de celular. */
 const CtlFuentes = L.Control.extend({ options: { position: 'bottomright' }, onAdd() {
-  const b = L.DomUtil.create('button', 'btn-fuentes'); b.textContent = '©'; b.title = 'Fuentes: SHN, UNEN, OpenStreetMap…'; b.setAttribute('aria-label', 'Fuentes de los datos');
+  const b = L.DomUtil.create('button', 'btn-fuentes'); b.textContent = '©'; b.title = 'Fuentes: UNEN, OpenStreetMap…'; b.setAttribute('aria-label', 'Fuentes de los datos');
   L.DomEvent.disableClickPropagation(b); b.onclick = () => { abrirPanel(true); document.querySelector('.tab[data-t="info"]').click(); document.getElementById('fuentesInfo').scrollIntoView({ block: 'center' }); }; return b; } });
 new CtlFuentes().addTo(mapa);
 const renderer = L.canvas({ padding: 0.3 });
@@ -1218,7 +1218,7 @@ fetch('datos/peligros.json', { cache: 'no-cache' }).then(r => r.json()).then(d =
   for (const p of d.peligros) {
     const k = p.t === 'tuberia' ? 'especial' : p.t;
     const icon = SVG_PEL[k] ? L.divIcon({ className: 'toque' + (p.n === 'Piedra de costa' ? ' pel-costa' : ''), html: SVG_PEL[k], iconSize: k === 'naufragio' ? [26, 16] : k === 'pilote' ? [14, 14] : k.startsWith('piedra') ? [16, 16] : [18, 18] }) : iconoBoya({ k, d: p.d });
-    ficha(L.marker([p.lat, p.lon], { icon, title: p.n }), p.lat, p.lon, p.n, DET_PEL[p.t] + (p.luz ? ' · ' + p.luz : '') + ' · ' + (p.f || 'SHN H-155')).addTo(capaBoyas);
+    ficha(L.marker([p.lat, p.lon], { icon, title: p.n }), p.lat, p.lon, p.n, DET_PEL[p.t] + (p.luz ? ' · ' + p.luz : '') + ' · ' + (p.f || 'Carta H-155')).addTo(capaBoyas);
     if (!p.sr && (p.t === 'naufragio' || p.t === 'pilote' || p.t.startsWith('piedra') || p.t === 'especial' || p.t === 'peligro' || p.n.startsWith('Ex-Pilote')))
       etiquetaBoya([p.lat, p.lon], p.n.split(' · ')[0], { dy: -6 });
   }
@@ -1736,15 +1736,14 @@ function alturaAhora(est) {
   }
   return { t: u[0], h: u[1], estimada: false, vieja: true };
 }
-const txtAltura = (a, nom) => `${nom} ${a.estimada ? '≈' : ''}${num(a.h)} m (${a.pred ? 'SOLO PREDICCIÓN: sin medición actual' : a.manual ? 'con tu lectura del SHN de las ' + hora(lecturaManual().t) : a.estimada ? 'estimada' : hora(a.t)})`;
+const txtAltura = (a, nom) => `${nom} ${a.estimada ? '≈' : ''}${num(a.h)} m (${a.pred ? 'SOLO PREDICCIÓN: sin medición actual' : a.manual ? 'con tu lectura de las ' + hora(lecturaManual().t) : a.estimada ? 'estimada' : hora(a.t)})`;
 
 function pintarCargaManual(a) { // sin medición automática: aviso, link a la página del SHN y campo para cargar la altura
   const caja = $('#semManual'); if (!caja) return;
   const sinMed = a && (a.pred || a.manual); caja.hidden = !sinMed; if (!sinMed) return;
   const l = lecturaManual();
-  caja.innerHTML = `<p class="sm-aviso">⚠ El SHN no está publicando sus alturas medidas para otras apps. ${l ? `Usando tu lectura de San Fernando: <b>${num(l.h)} m a las ${hora(l.t)}</b> (vale 6 h).` : 'La altura de arriba es <b>solo la predicción</b>: con viento puede haber mucha más o mucha menos agua.'}</p>
-    <a class="sm-link" href="https://www.hidro.gob.ar/oceanografia/AlturasMareas.asp" target="_blank" rel="noopener">Ver altura medida en el SHN ↗</a>
-    <form class="sm-form"><label>Altura de <b>San Fernando</b> que muestra el SHN <input type="text" inputmode="decimal" placeholder="ej. 1,48" required> m</label><button type="submit">Usar</button></form>`;
+  caja.innerHTML = `<p class="sm-aviso">⚠ Sin altura medida en este momento. ${l ? `Usando tu lectura de San Fernando: <b>${num(l.h)} m a las ${hora(l.t)}</b> (vale 6 h).` : 'La altura de arriba es <b>solo la predicción</b>: con viento puede haber mucha más o mucha menos agua.'}</p>
+    <form class="sm-form"><label>Altura medida en <b>San Fernando</b> <input type="text" inputmode="decimal" placeholder="ej. 1,48" required> m</label><button type="submit">Usar</button></form>`;
   caja.querySelector('form').onsubmit = e => {
     e.preventDefault(); const v = parseFloat(caja.querySelector('input').value.replace(',', '.'));
     if (!isFinite(v) || v < -1 || v > 5) { avisar('Poné la altura en metros, por ejemplo 1,48'); return; }
@@ -1781,6 +1780,8 @@ const PXH = 22, ANTES_H = 12, DESPUES_H = 72, EST_H = 12;
 let pausaSHN = 0, colaSHN = Promise.resolve();
 const espera = ms => new Promise(r => setTimeout(r, ms));
 function pedirSHN(cod, fecha) {
+  // 18/12/2026: esa API ya no existe (404). La predicción y las alturas llegan por prediccion.json / situacion.json (Action).
+  return Promise.reject(new Error('sin API directa'));
   const pedido = colaSHN.then(async () => {
     if (Date.now() < pausaSHN) throw new Error('pausa');
     const r = await fetch(`https://www.hidro.gob.ar/api/v1/AlturasHorarias/${cod}/${fecha}`, { cache: 'no-store' });
@@ -1860,10 +1861,10 @@ function curva(z, est, conLim) {
       if (max || min) g += `<text x="${X(pred[i][0])}" y="${Y(b) + (max ? -6 : 15)}" text-anchor="middle" font-size="11" font-weight="600" fill="${colP}">${num(b, 1)}</text>`;
     }
     const ur = ultimo(real); if (ur) g += `<circle cx="${X(ur[0])}" cy="${Y(ur[1])}" r="4.5" fill="${COL_REAL}" stroke="#fff" stroke-width="1.5"/>`;
-    const fuente = EST_SHN[z] ? 'SHN' : 'SOHMA', ley = [
-      real.length ? [COL_REAL, '', `Real (${fuente})`] : null,
-      pred.length ? [colP, '', ina ? 'Pronóstico INA (con viento)' : `Predicción ${fuente}`] : null,
-      predSHN.length ? [COL_PRED, '', 'Predicción SHN (sin viento)'] : null,
+    const ley = [
+      real.length ? [COL_REAL, '', uy ? 'Real (SOHMA)' : 'Real'] : null,
+      pred.length ? [colP, '', ina ? 'Pronóstico (con viento)' : uy ? 'Predicción SOHMA' : 'Predicción'] : null,
+      predSHN.length ? [COL_PRED, '', 'Predicción (sin viento)'] : null,
       viento.length ? [COL_VIENTO, 'stroke-dasharray="6 4"', uy ? 'Estimada con el viento' : ina ? 'Corregido con la medición' : 'Con el viento de ahora'] : null,
       conLim ? ['#d7262e', 'stroke-dasharray="4 3"', 'No pasás el Costanero'] : null].filter(Boolean);
     const sc = caja.querySelector('.c-scroll'), izq = sc ? sc.scrollLeft : null;
@@ -1918,7 +1919,7 @@ function tendencia(est, puertoPB) {
   }
   return `<span class="tend ${sube ? 'sube' : 'baja'}">${sube ? '▲ crece' : '▼ baja'}${hasta ? ' hasta las ' + esc(hasta) : ''}</span>`;
 }
-const efectoViento = (e, ina) => ina ? ' · Pronóstico INA' : !e ? '' : e.dif >= 0.3 ? ` · sudestada +${num(e.dif)} m` : e.dif <= -0.3 ? ` · bajante por viento ${num(e.dif)} m` : '';
+const efectoViento = (e, ina) => ina ? ' · Pronóstico con viento' : !e ? '' : e.dif >= 0.3 ? ` · sudestada +${num(e.dif)} m` : e.dif <= -0.3 ? ` · bajante por viento ${num(e.dif)} m` : '';
 // Agua total = fondo de referencia de la zona (al plano de reducción, el cero de la carta) + altura del río ahora
 const FONDO_REF = {
   SI: { m: 1.20, lugar: 'Costanero', dif: 0 },           // determinante UNEN del Canal Costanero: UNEN ya lo refirió al cero nuevo (Kalfayan, 27/11/2026: corregido en enero 2026)
@@ -1937,9 +1938,9 @@ function tarjeta(s) {
   const pb = s.id === 'SI' ? 'San Fernando' : s.id === 'BSAS' ? 'Buenos Aires' : null;
   const p = s.id === 'SI' ? pref['San Fernando'] : s.id === 'BSAS' ? pref['Buenos Aires'] : null;
   const chips = p ? (p.altura >= p.evacuacion ? '<span class="chip evac">Evacuación</span>' : p.altura >= p.alerta ? '<span class="chip alerta">Alerta</span>' : '') : '';
-  const ult = pa ? (pa.manual ? `<div class="ult-med manual">Tu lectura del SHN <b>${hora(lecturaManual().t)}</b></div>` : '<div class="ult-med pred">Sin medición · <b>solo predicción</b></div>')
+  const ult = pa ? (pa.manual ? `<div class="ult-med manual">Tu lectura <b>${hora(lecturaManual().t)}</b></div>` : '<div class="ult-med pred">Sin medición · <b>solo predicción</b></div>')
     : u && !est.notaUY ? `<div class="ult-med${Date.now() - new Date(u[0]) > 90 * 60e3 ? ' vieja' : ''}">Última medición <b>${horaFecha(u[0])}</b></div>` : '';
-  const det = (pa || (u && !est.notaUY) ? '' : u ? hora(u[0]) : EST_SHN[cod] ? 'Sin medición ni predicción (SHN caído)' : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est), pronINA(est));
+  const det = (pa || (u && !est.notaUY) ? '' : u ? hora(u[0]) : EST_SHN[cod] ? 'Sin medición ni predicción' : 'sin lectura') + (est && est.grupo && est.grupo !== 'shn' ? ' · ' + est.nota : '') + (est && est.notaUY ? ' · ' + est.notaUY : '') + efectoViento(est && estimacion(est), pronINA(est));
   return `<div class="est"><h3>${esc(s.titulo)} ${chips}</h3><div><div class="alt">${u ? (pa || (EST_INA[cod] && EST_INA[cod].corr != null) ? '≈' : '') + num(u[1]) + ' m' : '—'}</div>${tendencia(est, pb)}</div>${aguaTotal(s, u)}${ult}${det.replace(/^ · /, '') ? `<div class="det">${det.replace(/^ · /, '')}</div>` : ''}</div>`;
 }
 // En la hoja de mareas solo la zona elegida (por defecto el mareógrafo de San Fernando)
@@ -2007,7 +2008,7 @@ const EST_INA = {
   P_ESC: { id: 42, n: 'Escobar', g: 'pna' }, P_CAM: { id: 41, n: 'Campana', g: 'pna' }, P_CHA: { id: 51, n: 'Chaná Miní', g: 'pna' },
   P_GUA: { id: 48, n: 'Guazucito', g: 'pna' }, P_MAG: { id: 47, n: 'Martín García', g: 'pna' }, P_DIQ: { id: 50, n: 'Dique Luján', g: 'pna' },
 };
-const NOTA_INA = { shn: 'Medición SHN publicada por el INA', delta: 'Escala local de la estación (no es el cero de la carta) · vía INA', pna: 'Escala de Prefectura (no es el cero de la carta), 1–2 datos por día · vía INA' };
+const NOTA_INA = { shn: 'Medición oficial', delta: 'Escala local de la estación (no es el cero de la carta)', pna: 'Escala local (no es el cero de la carta), 1–2 datos por día' };
 /* corr (v1.36.1, Marto: "¿no podemos reconvertir el cero?"): diferencia media medida contra San Fernando/Buenos Aires en 30 días
    (9/11–9/12/2026, _scripts: comparación INA) → se suma para llevar la lectura al cero de la carta (≈, ± err). En el Delta la
    diferencia varía ±0,3–0,45 m (retardo de la marea y pendiente del río): NO se convierte, queda en la escala local. */
@@ -2040,7 +2041,7 @@ function aplicarVivo() { // pone en sit lo bajado en vivo si es más nuevo; devu
     const est = m[cod] = m[cod] || { nombre: EST_SHN[cod] || EST_INA[cod].n, observada: [], astronomica: [] }, u = ultimo(est.observada), li = ultimo(obs);
     if (u && li[0] <= u[0]) continue;
     const g = EST_INA[cod].g, ei = EST_INA[cod]; est.observada = obs;
-    est.nota = ei.corr != null ? `Llevada al cero de la carta (±${num(ei.err)} m, comparada 30 días con ${ei.ref})${g === 'pna' ? ' · Prefectura, 1–2 datos por día' : ''} · vía INA` : NOTA_INA[g]; est.grupo = g; est.nombre = est.nombre || EST_INA[cod].n; cambio = true;
+    est.nota = ei.corr != null ? `Llevada al cero de la carta (±${num(ei.err)} m, comparada 30 días con ${ei.ref})${g === 'pna' ? ' · 1–2 datos por día' : ''}` : NOTA_INA[g]; est.grupo = g; est.nombre = est.nombre || EST_INA[cod].n; cambio = true;
   }
   sinViejas(m); completarAstro();
   return cambio;
@@ -2053,10 +2054,10 @@ function pintarOlas() {
   const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const iso = f => { const [d, m, a] = f.split('-'); return `20${a}-${m}-${d}`; };
   const dias = ((sit && sit.radioavisos && sit.radioavisos.olas_rdp) || []).filter(d => iso(d.fecha) >= hoy).slice(0, 2);
-  const link = '<a href="https://www.hidro.gob.ar/Oceanografia/Pronolas.asp" target="_blank" rel="noopener">Ver pronóstico de olas en el SHN ↗</a>';
-  if (!dias.length) { c.innerHTML = `<h2>Olas</h2><p class="nota">El SHN no publicó un pronóstico de olas vigente en sus radioavisos. ${link}</p>`; return; }
+  const link = '';
+  if (!dias.length) { c.innerHTML = `<h2>Olas</h2><p class="nota">No hay un pronóstico de olas vigente. ${link}</p>`; return; }
   const ola = o => `<td class="${o.alt >= UMBRAL_OLA ? 'ola-alta' : ''}"><b>${num(o.alt, 1)}</b> m <small>${o.per} s · ${esc(o.dir)}</small></td>`;
-  c.innerHTML = `<h2>Olas <small class="nota">pronóstico SHN · altura significativa</small></h2>` + dias.map(d => {
+  c.innerHTML = `<h2>Olas <small class="nota">pronóstico · altura significativa</small></h2>` + dias.map(d => {
     const [dd, mm] = d.fecha.split('-'), dia = iso(d.fecha) === hoy ? 'Hoy' : 'Mañana';
     return `<h3 class="olas-dia">${dia} ${dd}/${mm}</h3><table class="vt olas-tabla"><tr><th></th><th>Mañana</th><th>Tarde</th></tr>${d.zonas.map(z =>
       `<tr${/costanero/i.test(z.zona) ? ' class="olas-cost"' : ''}><th>${esc(z.zona)}</th>${ola(z.manana)}${ola(z.tarde)}</tr>`).join('')}</table>`;
@@ -2126,8 +2127,8 @@ const hhmm = iso => { const f = new Date(iso), h = f.toLocaleTimeString('es-AR',
 const textoInumet = a => `INUMET (Uruguay): ${a.titulo} · ${a.deptos.join(', ')}${a.hasta ? ` · hasta ${hhmm(a.hasta)}` : ''}`;
 function avisosSMNHtml() { // avisos del SMN que nombran nuestra zona + advertencias INUMET (CAP; los baja el Action)
   const av = (sit?.smn || []).filter(a => a.zona), uy = inumetZona();
-  if (!av.length && !uy.length) return '<p class="smn-ok">✓ Sin avisos del SMN ni advertencias de INUMET para el Río de la Plata interior y Colonia.</p>';
-  return av.map(a => `<div class="smn-aviso"><b>⚠ SMN: ${esc(a.titulo)}</b><br>${esc(a.texto)}</div>`).join('')
+  if (!av.length && !uy.length) return '<p class="smn-ok">✓ Sin avisos meteorológicos ni advertencias de INUMET para el Río de la Plata interior y Colonia.</p>';
+  return av.map(a => `<div class="smn-aviso"><b>⚠ ${esc(a.titulo)}</b><br>${esc(a.texto)}</div>`).join('')
     + uy.map(a => `<div class="smn-aviso"><b>⚠ ${esc(textoInumet(a))}</b><br>${esc(a.texto)}</div>`).join('');
 }
 function pintarTablaViento(d) {
@@ -2200,7 +2201,7 @@ function alertasDelDia() {
     else if (lluv) A.push({ n: 'ambar', t: `Lluvia fuerte desde ${cuando(lluv)}${mmMax ? ` (hasta ${num(mmMax, 0)} mm/h)` : ''} · ${PUNTOS[k].n}` });
   }
   // 3) avisos a muy corto plazo del SMN que nombran la zona
-  for (const a of (sit?.smn || [])) if (a.zona) A.push({ n: 'rojo', t: `SMN: ${a.titulo}. ${a.texto}` });
+  for (const a of (sit?.smn || [])) if (a.zona) A.push({ n: 'rojo', t: `${a.titulo}. ${a.texto}` });
   for (const a of inumetZona()) A.push({ n: 'rojo', t: `${textoInumet(a)}. ${a.texto}` });
   // 4) olas Canal Costanero Km 17 (pronóstico SHN de hoy)
   const ol = (sit?.radioavisos?.olas_costanero_km17 || []).find(o => o.fecha === `${dd}-${mm}-${yy.slice(2)}`);
@@ -2226,7 +2227,7 @@ function alertasDelDia() {
     if (e) for (const x of e.futuro) if (x[0].startsWith(hoy)) pts.push([x[0], x[1], 'estimado']);
     for (const x of (pb['San Fernando'] || [])) if (x.estado === 'bajamar' && x.fecha === `${dd}/${mm}/${yy}`) {
       const [hh, mi] = x.hora.split(':'); const t = `${hoy}T${hh}:${mi}:00`;
-      if (new Date(t) > new Date(ahora - 3600e3)) pts.push([t, x.altura, 'bajamar SHN']);
+      if (new Date(t) > new Date(ahora - 3600e3)) pts.push([t, x.altura, 'bajamar']);
     }
     const margen = h => DETERMINANTE + h - cal;
     const malos = pts.filter(p => margen(p[1]) < MARGEN), justos = pts.filter(p => margen(p[1]) >= MARGEN && margen(p[1]) < 0.5);
@@ -2699,7 +2700,7 @@ async function cargarCorriente() {
     ? `<tr><td>${hora(e[0])}</td><td>Estoa</td><td colspan="2" class="nota">se para y cambia</td></tr>`
     : `<tr><td>${hora(e[0])}</td><td>Máx. ${sentido(e[3]).split(' ')[0]}</td><td><b>${num(e[2], 1)}</b> kn</td><td><span class="flecha" style="transform:rotate(${e[3]}deg)">↑</span> ${e[3]}°</td></tr>`).join('');
   c.hidden = false;
-  c.innerHTML = `<h2>Corriente <small class="nota">predicción SHN · ${esc(mejor.nombre)} (${num(dMin / 1852, 0)} MN)</small></h2>
+  c.innerHTML = `<h2>Corriente <small class="nota">predicción · ${esc(mejor.nombre)} (${num(dMin / 1852, 0)} MN)</small></h2>
     ${now ? `<p class="corr-ahora">Ahora ≈ <b>${num(now.kn, 1)} kn</b>${now.dir != null && now.kn >= 0.05 ? ` <span class="flecha" style="transform:rotate(${now.dir}deg)">↑</span> hacia ${now.dir}° · ${sentido(now.dir)}` : ' · estoa'}</p>` : ''}
     <table class="vt corr-tabla">${prox}</table>
     <p class="nota">Predicción astronómica: con viento fuerte la corriente real puede ser muy distinta.</p>`;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MS_Costanero · Río de la Plata y Delta</title>
-<meta name="description" content="Carta simple del Río de la Plata interior y el Delta: GPS, boyas UNEN, alturas del río (SHN, Prefectura) y viento a 3 días. No reemplaza la carta oficial.">
+<meta name="description" content="Carta simple del Río de la Plata interior y el Delta: GPS, boyas UNEN, alturas del río y viento a 3 días. No reemplaza la carta oficial.">
 <meta name="robots" content="noindex, noai, noimageai"><!-- beta: sacar noindex al salir de beta; noai/noimageai: no usar para entrenar IA -->
 <!-- © 2026 Martín Subirá. Todos los derechos reservados. App en desarrollo, licencia restringida (ver LICENSE en el repositorio). Not for AI training. -->
 <meta name="theme-color" content="#0b2a3c">
@@ -31,7 +31,7 @@
     <div class="rl-hero">
       <div class="rl-hero-txt">
         <h1 id="regT">La carta del Río de la Plata interior, el Delta y Colonia, <em>gratis en tu teléfono.</em></h1>
-        <p class="rl-sub">Sabé si pasás antes de soltar amarras. Carta SHN, boyas UNEN y altura del río en vivo, en una sola pantalla.</p>
+        <p class="rl-sub">Sabé si pasás antes de soltar amarras. Carta náutica, boyas UNEN y altura del río en vivo, en una sola pantalla.</p>
         <button class="reg-btn rl-cta" id="regIrAlta" data-alta>Crear mi cuenta</button>
         <p class="rl-mini">Sin instalar nada: se abre desde el navegador.</p>
       </div>
@@ -42,12 +42,12 @@
       </div>
     </div>
 
-    <p class="rl-fuentes">Con datos de <b>SHN</b> · <b>UNEN</b> · <b>INA</b> · <b>SMN</b> · <b>Prefectura</b> · <b>SOHMA</b> · <b>ANP</b></p>
+    <p class="rl-fuentes">Con datos de <b>UNEN</b> · <b>SOHMA</b> · <b>ANP</b> · <b>INUMET</b> · información pública oficial</p>
 
     <div class="rl-grilla">
       <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.6"/></svg></span><h3>¿Pasa por el Costanero?</h3><p>Verde o rojo según tu calado, al instante.</p></article>
       <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/><path d="M12 12v8"/><path d="M8.5 17l3.5 3 3.5-3"/></svg></span><h3>Agua bajo la quilla</h3><p>Los metros que tenés donde estás, y rayado donde no pasás.</p></article>
-      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3 6H9z"/><path d="M9 9h6l1 9H8z"/><path d="M5 21h14"/></svg></span><h3>Boyas y canales UNEN</h3><p>Actualizadas, sobre la carta del SHN y la costa redibujada.</p></article>
+      <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3 6H9z"/><path d="M9 9h6l1 9H8z"/><path d="M5 21h14"/></svg></span><h3>Boyas y canales UNEN</h3><p>Actualizadas, sobre la carta náutica y la costa redibujada.</p></article>
       <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 18-5-4-5 4z"/></svg></span><h3>Rumbo y alarma</h3><p>GPS con rumbo arriba, «Ir hasta aquí» y aviso 2 minutos antes de un bajo o una zona prohibida.</p></article>
       <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-6 6-6 9 0s6 6 9 0"/><path d="M4 7h9a3 3 0 1 0-3-3"/></svg></span><h3>Mareas y viento</h3><p>Predicción, pronóstico a 3 días, alertas y avisos del día.</p></article>
       <article><span class="rl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M3 3l18 18"/><circle cx="12" cy="17" r="1.3"/></svg></span><h3>Anda sin señal</h3><p>Carta, recorridos y waypoints guardados en el teléfono.</p></article>
@@ -207,7 +207,7 @@
   <div class="agarre" aria-hidden="true"></div>
   <button class="cerrar" id="cerrarMarea" aria-label="Cerrar">×</button>
   <div class="m-sel">
-    <select id="zonaMarea" aria-label="Estación de altura del río"><optgroup label="Río de la Plata · cero de la carta (SHN)"><option value="SFER">San Fernando</option><option value="BSAS">Puerto de Buenos Aires</option><option value="QUIL">Quilmes (≈ cero carta)</option><option value="P_TIG">Tigre (≈ cero carta, Prefectura)</option><option value="P_SIS">San Isidro (≈ cero carta, Prefectura)</option><option value="PNOR">Pilote Norden</option><option value="LPLA">La Plata</option><option value="OYAR">Torre Oyarvide</option><option value="ATAL">Atalaya</option><option value="MAGA">Martín García (predicción)</option></optgroup><optgroup label="Uruguay · SOHMA"><option value="COLO">Colonia</option><option value="MVD">Montevideo</option></optgroup><optgroup label="Delta · escala local, cada 1 h"><option value="CARAP">Arroyo Carapachay</option><option value="SEOA">Canal Seoane</option><option value="CARA">Carabelas</option><option value="INTA">INTA Delta (Paraná de las Palmas)</option><option value="BLAR">Brazo Largo (Paraná Guazú)</option><option value="ZARA">Zárate (Paraná de las Palmas)</option><option value="NPAL">Nueva Palmira</option></optgroup><optgroup label="Prefectura · 1–2 datos por día"><option value="P_OLI">Olivos</option><option value="P_DIQ">Dique Luján</option><option value="P_ESC">Escobar</option><option value="P_CAM">Campana</option><option value="P_CHA">Chaná Miní</option><option value="P_GUA">Guazucito</option><option value="P_MAG">Martín García</option></optgroup></select>
+    <select id="zonaMarea" aria-label="Estación de altura del río"><optgroup label="Río de la Plata · cero de la carta"><option value="SFER">San Fernando</option><option value="BSAS">Puerto de Buenos Aires</option><option value="QUIL">Quilmes (≈ cero carta)</option><option value="P_TIG">Tigre (≈ cero carta)</option><option value="P_SIS">San Isidro (≈ cero carta)</option><option value="PNOR">Pilote Norden</option><option value="LPLA">La Plata</option><option value="OYAR">Torre Oyarvide</option><option value="ATAL">Atalaya</option><option value="MAGA">Martín García (predicción)</option></optgroup><optgroup label="Uruguay · SOHMA"><option value="COLO">Colonia</option><option value="MVD">Montevideo</option></optgroup><optgroup label="Delta · escala local, cada 1 h"><option value="CARAP">Arroyo Carapachay</option><option value="SEOA">Canal Seoane</option><option value="CARA">Carabelas</option><option value="INTA">INTA Delta (Paraná de las Palmas)</option><option value="BLAR">Brazo Largo (Paraná Guazú)</option><option value="ZARA">Zárate (Paraná de las Palmas)</option><option value="NPAL">Nueva Palmira</option></optgroup><optgroup label="Escalas locales · 1–2 datos por día"><option value="P_OLI">Olivos</option><option value="P_DIQ">Dique Luján</option><option value="P_ESC">Escobar</option><option value="P_CAM">Campana</option><option value="P_CHA">Chaná Miní</option><option value="P_GUA">Guazucito</option><option value="P_MAG">Martín García</option></optgroup></select>
   </div>
   <div class="semaforo" id="semaforo">
     <div class="sem-luz" id="semLuz">—</div>
@@ -311,12 +311,12 @@
       <li><i style="background:#0b2a3c;border-radius:50%"></i>Clubes y amarras</li>
     </ul>
     <details class="registro"><summary>Registro técnico <span id="nErrores"></span></summary><div id="listaErrores"></div><p class="nota">Si compartís tus datos, el registro de cada salida viaja con el recorrido.</p><div class="btns"><button id="borrarErrores">Borrar registro</button></div></details>
-    <p class="firma fuentes" id="fuentesInfo"><b>Fuentes:</b> Carta SHN H‑118, H‑130, H‑155, H‑1101 y SOHMA 52 · Puerto de Colonia: batimetrías ANP Uruguay 2026 (informativas) · Alturas y predicción: SHN, INA, SOHMA · Boyas y canales: UNEN · Costas, ríos y dársenas: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a> · Viento: Open‑Meteo · Alertas: SMN, INUMET · Peligros: SHN, UNEN, A. Kalfayan.</p>
+    <p class="firma fuentes" id="fuentesInfo"><b>Fuentes:</b> Cartas H‑118, H‑130, H‑155, H‑1101 y SOHMA 52 · Puerto de Colonia: batimetrías ANP Uruguay 2026 (informativas) · Alturas y predicción: información pública oficial, SOHMA · Boyas y canales: UNEN · Costas, ríos y dársenas: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a> · Viento: Open‑Meteo · Alertas: avisos meteorológicos oficiales, INUMET · Peligros: cartas náuticas, UNEN, A. Kalfayan.</p>
     <p class="firma fuentes"><b>Puerto de Colonia:</b> batimetrías del Puerto Deportivo (29/10/2026) y del Puerto Comercial (16/05/2026), Administración Nacional de Puertos (ANP, Uruguay). Información facilitada por Alexis Abimorad Sosa, Jefe de Unidad Puerto Deportivo Colonia. ¡Gracias!</p>
     <p class="firma fuentes"><b>Relevamientos batimétricos y croquis:</b> Batimetría y balizamiento Canal Costanero (junio 2024) y relevamiento batimétrico aguaje Rivademar (septiembre 2025), Cap. Alejandro Kalfayan, <a href="https://www.alejandrokalfayan.com" target="_blank" rel="noopener">Servicios Náuticos</a> — publicados con su autorización. Agradecemos enormemente su labor y su gentileza.</p>
     <p class="firma fuentes"><b>Sondas de navegantes:</b> las profundidades que anotan los usuarios se usan solo como control; no modifican la carta ni los relevamientos. No reemplaza la carta oficial.</p>
     <p class="firma mi-cuenta" id="miCuenta" hidden></p>
-    <p class="firma">Creado por Martín Subirá · versión 1.66.0 Beta</p>
+    <p class="firma">Creado por Martín Subirá · versión 1.67.0 Beta</p>
     <p class="firma">Contacto: <a href="mailto:hola@globalpatagonia.org">hola@globalpatagonia.org</a></p>
   </section>
 </aside>

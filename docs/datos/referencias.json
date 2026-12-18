@@ -14,7 +14,7 @@
    "lon": -58.418283,
    "tipo": "especial",
    "nota": "Toma de agua AySA.",
-   "fuente": "Marto (Navionics) / SHN H-118"
+   "fuente": "Marto (Navionics) / carta H-118"
   },
   {
    "n": "Toma AySA N° 2",
@@ -22,7 +22,7 @@
    "lon": -58.42165,
    "tipo": "especial",
    "nota": "Toma de agua AySA.",
-   "fuente": "SHN H-118"
+   "fuente": "Carta H-118"
   },
   {
    "n": "Toma AySA",
@@ -30,7 +30,7 @@
    "lon": -58.43283,
    "tipo": "especial",
    "nota": "Toma de agua AySA.",
-   "fuente": "SHN H-118"
+   "fuente": "Carta H-118"
   }
  ]
 }

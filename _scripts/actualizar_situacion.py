@@ -35,11 +35,12 @@ def shn_responde():
     """Una consulta corta al SHN. Si no contesta (15-16/12/2026: su DNS y servidor caídos), las partes del SHN se
     saltean en esa vuelta: antes cada consulta esperaba 40 s con reintentos y una vuelta tardaba ~3 h, frenando los
     avisos del SMN y las mediciones del INA."""
-    fecha = datetime.datetime.now(AR).strftime("%Y%m%d%H%M")
+    # 18/12/2026: antes se probaba la API vieja (api/v1/AlturasHorarias), que el SHN borró → daba "caído" siempre
+    # y salteaba pronóstico y olas aunque el sitio anduviera. Ahora se prueba una página de Datos Abiertos.
     try:
-        req = urllib.request.Request(f"https://www.hidro.gob.ar/api/v1/AlturasHorarias/SFER/{fecha}", headers=UA)
+        req = urllib.request.Request("https://www.hidro.gob.ar/Oceanografia/Pronostico.asp", headers=UA)
         with urllib.request.urlopen(req, timeout=15) as r:
-            json.loads(r.read().decode("utf-8", errors="replace"))
+            r.read()
         return True
     except Exception as e:
         print("SHN no responde:", e)
@@ -59,8 +60,7 @@ def mareografos(previo=None):
     out = {}
     for cod, nombre in ESTACIONES.items():
         try:
-            if not SHN_VIVO: raise RuntimeError("SHN no responde")
-            d = json.loads(bajar(f"https://www.hidro.gob.ar/api/v1/AlturasHorarias/{cod}/{fecha}"))
+            raise RuntimeError("API vieja del SHN borrada (18/12/2026): la astronómica sale de prediccion.json")
         except Exception as e:  # sin SHN: conservar la astronómica anterior y seguir con el INA
             print("SHN", cod, e)
             if previo and cod in previo: out[cod] = previo[cod]
@@ -82,7 +82,7 @@ def mareografos(previo=None):
             fil = [(t, v) for i, (t, v) in enumerate(obs) if t.minute % 15 == 0 or i == len(obs) - 1]
             if fil and cod in out:
                 out[cod]["observada"] = [[(t - datetime.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%S"), v] for t, v in fil]
-                out[cod]["nota"] = "Medición SHN publicada por el INA"
+                out[cod]["nota"] = "Medición oficial"
         except Exception as e:
             print("INA", cod, e)
     return out
@@ -399,19 +399,22 @@ def main():
         print("corrientes / predicción / radioavisos: se saltean en esta vuelta (SHN caído)")
     try:
         if not SHN_VIVO: raise RuntimeError("SHN no responde")
-        print("corrientes:", corrientes())
+        import tabla_mareas  # tabla-corrientes.asp leída de pantalla (el formulario viejo se mudó el 18/12/2026)
+        print("corrientes:", tabla_mareas.corrientes())
     except Exception as e:
         print("corrientes: no se pudo,", e)
     try:
         if not SHN_VIVO: raise RuntimeError("SHN no responde")
-        print("predicción:", prediccion_larga())
+        import tabla_mareas  # tabla pública leída de pantalla (la API vieja ya no existe)
+        print("predicción:", tabla_mareas.prediccion())
     except Exception as e:
         print("predicción: no se pudo,", e)
     previo = json.loads(SALIDA.read_text(encoding="utf-8")) if SALIDA.exists() else {}
     sit = {"generado": datetime.datetime.now(AR).isoformat(timespec="minutes"), "errores": []}
     def radio():
         if not SHN_VIVO: raise RuntimeError("SHN no responde")
-        return radioavisos()
+        import tabla_mareas  # Pronostico.asp + Pronolas.asp leídas de pantalla (la página de radioavisos ya no trae texto)
+        return tabla_mareas.radioavisos()
     for clave, fn in (("mareografos", lambda: mareografos(previo.get("mareografos"))), ("pronostico_ina", lambda: pronostico_ina(previo.get("pronostico_ina"))), ("radioavisos", radio), ("prefectura", prefectura), ("smn", smn_avisos),
                        ("inumet", inumet_avisos)):
         try:
