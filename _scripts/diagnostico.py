@@ -133,7 +133,7 @@ try:
              "en reserva: GitHub lee la fuente directa", estado="➖")
     else:
         fila("Programa automático", "Mac mini (respaldo del pronóstico)", iso(g), 9,
-             f"en uso (la directa no contesta) · despierta 06:30 10:30 14:30 18:30 22:30 · log ~/Library/Logs/costanero_pronostico.log")
+             f"en uso (la directa no contesta) · despierta 07:20 15:20 23:20 · log ~/Library/Logs/costanero_pronostico.log")
 except Exception as e:
     fila("Programa automático", "Mac mini (pronóstico, olas, avisos)", nota=f"sin datos: {e}")
 try:
