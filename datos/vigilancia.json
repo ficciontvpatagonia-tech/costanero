@@ -1,10 +1,11 @@
 {
- "revisado": "2026-12-18T01:44-03:00",
+ "revisado": "2026-12-18T03:16-03:00",
  "claves": [
   "⚠️ Corriente · corrientes.json (SHN predicción)",
   "⚠️ Marea · INA (en vivo) Buenos Aires",
   "⚠️ Marea · INA (en vivo) San Fernando",
   "⚠️ Marea · Medida BSAS Buenos Aires",
+  "⚠️ Marea · Medida SFER San Fernando",
   "⚠️ Marea · SHN radioavisos (pronóstico)",
   "⚠️ Marea · prediccion.json (SHN predicción)",
   "⚠️ Olas · SHN olas RdlP: último día 16-12-26"
