@@ -1,12 +1,9 @@
 {
- "revisado": "2026-12-18T07:51-03:00",
+ "revisado": "2026-12-18T08:12-03:00",
  "claves": [
-  "⚠️ Alertas · INUMET advertencias (0, de la zona: 0)",
-  "⚠️ Alertas · SMN avisos (3, de la zona: 0)",
   "⚠️ Corriente · corrientes.json (SHN predicción)",
   "⚠️ Marea · SHN radioavisos (pronóstico)",
   "⚠️ Marea · prediccion.json (SHN predicción)",
-  "⚠️ Olas · SHN olas RdlP: último día 16-12-26",
-  "⚠️ Programa automático · situacion.json (GitHub Action)"
+  "⚠️ Olas · SHN olas RdlP: último día 16-12-26"
  ]
 }
