@@ -164,6 +164,23 @@ try:
 except Exception as e:
     fila("Programa automático", "gh run list", nota=f"no disponible: {e}")
 
+# 6) Suscriptos (pedido de Marto 18/12/2026): total y altas de los últimos 7 días. Solo números, sin nombres.
+#    Usa la clave secreta de _privado/ (solo en la Mac, nunca en el repo) → en el Action no existe y se saltea.
+SECRETO = pathlib.Path(__file__).resolve().parent.parent / "_privado" / "supabase_secret.txt"
+if not VIGILAR and SECRETO.exists():
+    try:
+        k = SECRETO.read_text().strip()
+        req = urllib.request.Request("https://kaehfvumgpfwpljbxawd.supabase.co/rest/v1/uso?select=creado",
+                                     headers={"apikey": k, "Authorization": "Bearer " + k})
+        altas = [iso(u["creado"]) for u in json.load(urllib.request.urlopen(req, timeout=30)) if u.get("creado")]
+        nuevos = sorted(a for a in altas if AHORA - a <= datetime.timedelta(days=7))
+        fila("Usuarios", f"Suscriptos: {len(altas)} · nuevos en 7 días: {len(nuevos)}",
+             max(altas) if altas else None, None,
+             ("altas: " + ", ".join(a.astimezone(AR).strftime("%d/%m") for a in nuevos)) if nuevos else "sin altas en la semana",
+             estado="👥")
+    except Exception as e:
+        fila("Usuarios", "Suscriptos", nota=f"no se pudo leer: {e}", estado="➖")
+
 
 
 def vigilar():
