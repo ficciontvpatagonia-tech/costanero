@@ -174,10 +174,7 @@ if not VIGILAR and SECRETO.exists():
                                      headers={"apikey": k, "Authorization": "Bearer " + k})
         altas = [iso(u["creado"]) for u in json.load(urllib.request.urlopen(req, timeout=30)) if u.get("creado")]
         nuevos = sorted(a for a in altas if AHORA - a <= datetime.timedelta(days=7))
-        fila("Usuarios", f"Suscriptos: {len(altas)} · nuevos en 7 días: {len(nuevos)}",
-             max(altas) if altas else None, None,
-             ("altas: " + ", ".join(a.astimezone(AR).strftime("%d/%m") for a in nuevos)) if nuevos else "sin altas en la semana",
-             estado="👥")
+        fila("Usuarios", f"Suscriptos: {len(altas)} · nuevos en 7 días: {len(nuevos)}", estado="👥")
     except Exception as e:
         fila("Usuarios", "Suscriptos", nota=f"no se pudo leer: {e}", estado="➖")
 
