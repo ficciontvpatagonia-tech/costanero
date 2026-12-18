@@ -30,8 +30,14 @@ jobs:
       - name: Navegador sin ventana (tablas de marea, pronóstico y olas se leen de pantalla desde el 18/12/2026)
         continue-on-error: true
         run: |
-          pip install -q playwright
-          python3 -m playwright install --with-deps chromium-headless-shell
+          # Economía (18/12/2026): el sitio no contesta desde GitHub → no instalar ~100 MB de navegador para nada.
+          # Si algún día vuelve a contestar, se instala solo en la corrida siguiente.
+          if curl -s -o /dev/null -m 15 https://www.hidro.gob.ar/cap/CapRP.asp; then
+            pip install -q playwright
+            python3 -m playwright install --with-deps chromium-headless-shell
+          else
+            echo "sitio de mareas sin respuesta desde GitHub: navegador no instalado (respaldo: Mac mini)"
+          fi
       - name: Actualizar (de día cada 20 min; de noche cada 90 min)
         env:
           GH_TOKEN: ${{ github.token }}

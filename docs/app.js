@@ -63,7 +63,7 @@ const idbListo = new Promise(ok => {
   return cambios.some(Boolean);
 });
 /* Registro de errores (oculto, en Info): los últimos 40, para entender lo que falla en el agua sin tener que contarlo */
-const VERSION = '1.67.1';
+const VERSION = '1.68.0';
 function registrarError(donde, e) {
   try {
     const l = leer('errores', []), msg = String(e && (e.message || e.reason || e) || '?').slice(0, 200);
@@ -2203,6 +2203,11 @@ function alertasDelDia() {
   // 3) avisos a muy corto plazo del SMN que nombran la zona
   for (const a of (sit?.smn || [])) if (a.zona) A.push({ n: 'rojo', t: `${a.titulo}. ${a.texto}` });
   for (const a of inumetZona()) A.push({ n: 'rojo', t: `${textoInumet(a)}. ${a.texto}` });
+  // 3b) alertas oficiales de crecida o bajante del Río de la Plata (v1.68.0, formato CAP; vacía si no hay ninguna vigente)
+  for (const a of (sit?.radioavisos?.alertas_marea || [])) {
+    if (a.hasta && new Date(a.hasta) < ahora) continue; // ya venció
+    A.push({ n: 'rojo', t: `${a.titulo || ('Alerta de ' + (a.evento || 'marea').toLowerCase())}. ${a.texto}` });
+  }
   // 4) olas Canal Costanero Km 17 (pronóstico SHN de hoy)
   const ol = (sit?.radioavisos?.olas_costanero_km17 || []).find(o => o.fecha === `${dd}-${mm}-${yy.slice(2)}`);
   if (ol) { const m = Math.max(ol.manana.alt, ol.tarde.alt); if (m >= UMBRAL_OLA) A.push({ n: 'ambar', t: `Olas ${num(m, 1)} m · Costanero` }); }

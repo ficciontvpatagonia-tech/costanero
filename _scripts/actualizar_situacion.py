@@ -38,7 +38,7 @@ def shn_responde():
     # 18/12/2026: antes se probaba la API vieja (api/v1/AlturasHorarias), que el SHN borró → daba "caído" siempre
     # y salteaba pronóstico y olas aunque el sitio anduviera. Ahora se prueba una página de Datos Abiertos.
     try:
-        req = urllib.request.Request("https://www.hidro.gob.ar/Oceanografia/Pronostico.asp", headers=UA)
+        req = urllib.request.Request("https://www.hidro.gob.ar/cap/CapRP.asp", headers=UA)  # 2 KB
         with urllib.request.urlopen(req, timeout=15) as r:
             r.read()
         return True
@@ -75,7 +75,7 @@ def mareografos(previo=None):
     utc = datetime.timezone.utc
     t0 = (datetime.datetime.now(utc) - datetime.timedelta(hours=26)).strftime("%Y-%m-%dT%H:%M:%SZ")
     t1 = (datetime.datetime.now(utc) + datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for cod, sid in (("SFER", 52), ("BSAS", 85)):
+    for cod, sid in (("SFER", 52), ("BSAS", 85), ("PNOR", 3345)):  # PNOR: 18/12/2026 = SHN exacto (1,31 m 12:48)
         try:
             l = json.loads(bajar(f"https://alerta.ina.gob.ar/a5/obs/puntual/series/{sid}/observaciones?timestart={t0}&timeend={t1}&format=json"))
             obs = sorted((datetime.datetime.fromisoformat(x["timestart"].replace("Z", "+00:00")), round(float(x["valor"]), 2)) for x in l if x.get("valor") is not None)
@@ -416,8 +416,8 @@ def main():
         directo = "SHN no responde"
         if SHN_VIVO:
             try:
-                import tabla_mareas
-                r = tabla_mareas.radioavisos()
+                import tabla_mareas  # RSS/CAP + balizamiento cada 6 h; lo no renovado se conserva
+                r = tabla_mareas.radioavisos(previo.get("radioavisos") if previo.get("radioavisos_origen") == "directo" else None)
                 sit["radioavisos_origen"] = "directo"
                 return r
             except Exception as e:

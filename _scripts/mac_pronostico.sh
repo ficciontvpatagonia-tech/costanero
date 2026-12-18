@@ -1,7 +1,7 @@
 #!/bin/zsh
 # MS_Costanero · tarea de la Mac mini (18/12/2026)
 # El sitio de mareas no contesta desde GitHub (sí desde Argentina). La Mac mini despierta 5 veces por día
-# (06:30 10:30 14:30 18:30 22:30), lee pronóstico por viento, olas, avisos del Costanero, predicción y corrientes,
+# (07:20 15:20 23:20, después de cada emisión del pronóstico), lee pronóstico por viento, olas, avisos del Costanero, predicción y corrientes,
 # los sube al repo y, si nadie la está usando, vuelve a dormir.
 # Trabaja en un clon aparte (~/Library/Application Support/Costanero/repo) para no mezclar con la carpeta de trabajo.
 # La lanza launchd: ~/Library/LaunchAgents/com.costanero.pronostico.plist, que corre una COPIA de este archivo en
@@ -10,7 +10,8 @@ set -u
 export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 CLON="$HOME/Library/Application Support/Costanero/repo"
 PY="$HOME/Library/Application Support/Costanero/venv/bin/python"   # fuera del Escritorio: launchd no tiene permiso ahí
-HORAS=(06:30 10:30 14:30 18:30 22:30)
+HORAS=(07:20 15:20 23:20)  # justo después de cada emisión del pronóstico (07, 15 y 23 h); launchd corre además a las 06:30
+                           # (despertar fijo de respaldo de pmset repeat) para rearmar la cadena si se cortó
 echo "=== $(date '+%d/%m %H:%M:%S') ==="
 
 caffeinate -i -w $$ &   # que no se duerma mientras trabaja
@@ -30,7 +31,7 @@ fi
 
 # 2) Esperar la red (al despertar puede tardar unos segundos)
 for i in {1..30}; do
-  c=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 8 https://www.hidro.gob.ar/ 2>&1); [ "$c" = 200 ] && break
+  c=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 8 https://www.hidro.gob.ar/cap/CapRP.asp 2>&1); [ "$c" = 200 ] && break
   [ $i = 1 ] && echo "red/sitio todavía no: $c"; sleep 3
 done
 
@@ -55,7 +56,13 @@ try:
     if s.get("radioavisos_origen") == "directo" and ok and \
             datetime.datetime.now(AR) - datetime.datetime.fromisoformat(ok) < datetime.timedelta(hours=2):
         raise SystemExit("pronóstico/olas: la fuente directa anda desde GitHub; la Mac queda en reserva")
-    r = t.radioavisos()
+    import rss_shn, time
+    mac = t.R / "datos" / "pronostico_mac.json"
+    previo = json.loads(mac.read_text(encoding="utf-8")).get("radioavisos") if mac.exists() else None
+    for intento in range(3):  # si el sitio todavía no publicó el pronóstico nuevo, reintenta a los 10 y 20 min
+        r = t.radioavisos(previo)
+        if not rss_shn.vencido(r, datetime.datetime.now(AR)): break
+        print("pronóstico todavía sin renovar; reintento en 10 min"); previo = r; time.sleep(600)
     (t.R / "datos" / "pronostico_mac.json").write_text(json.dumps(
         {"generado": datetime.datetime.now(AR).isoformat(timespec="minutes"), "radioavisos": r},
         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

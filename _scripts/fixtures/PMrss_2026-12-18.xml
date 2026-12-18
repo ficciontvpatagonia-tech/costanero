@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+	<channel>
+		<title>Servicio de Hidrografia Naval</title>
+		<link>https://www.hidro.gob.ar/oceanografia/pronostico.asp</link>
+		<description>R&#237;o de la Plata</description>
+		<language>es-ar</language>
+		<item>
+			<title>SHN - Pron&#243;stico Mareol&#243;gico</title>
+			<link>https://www.hidro.gob.ar/oceanografia/pronostico.asp</link>
+			<guid isPermaLink="false">https://www.hidro.gob.ar/oceanografia/pronostico.asp#2026-12-18-PRONOSTICO-2026-12-18T07:00:00-03:00</guid>
+			<pubDate>Fri, 18 Dec 2026 07:00:00 -0300</pubDate>
+			<description><![CDATA[
+<p>FECHA: 18 DE DICIEMBRE DE 2026</p>
+<p>VALIDO DESDE LAS <strong>07:00</strong> Hs DE 18/12/2026 HASTA LAS <strong>19:00</strong> Hs DE 18/12/2026</p>
+<h3>RIO DE LA PLATA INTERIOR:</h3>
+<p>Correcci&#243;n a las alturas de la Tablas de Marea para los puertos de La Plata, Buenos Aires, San Fernando e Isla Mart&#237;n Garc&#237;a.</p>
+<p><strong>VEINTE CENTÍMETROS SOBRE LOS VALORES INDICADOS EN LAS TABLAS DE MAREA.-</strong></p>
+<table>
+<caption>Valores corregidos</caption>
+<thead><tr><th>LUGAR</th><th>ESTADO</th><th>HORA</th><th>ALTURA (m)</th><th>FECHA</th></tr></thead>
+<tbody>
+<tr><td>Isla Martín García</td><td>PLEAMAR</td><td>---</td><td>---</td><td>---</td></tr>
+<tr><td>San Fernando</td><td>BAJAMAR</td><td>10:30</td><td>1.10</td><td>18/12/2026</td></tr>
+<tr><td></td><td>PLEAMAR</td><td>14:30</td><td>1.70</td><td>18/12/2026</td></tr>
+<tr><td></td><td>BAJAMAR</td><td>21:30</td><td>1.05</td><td>18/12/2026</td></tr>
+<tr><td>Puerto De Buenos Aires (Muelle De Pescadores)</td><td>BAJAMAR</td><td>09:30</td><td>1.00</td><td>18/12/2026</td></tr>
+<tr><td></td><td>PLEAMAR</td><td>13:30</td><td>1.60</td><td>18/12/2026</td></tr>
+<tr><td></td><td>BAJAMAR</td><td>20:30</td><td>0.95</td><td>18/12/2026</td></tr>
+<tr><td>Puerto La Plata</td><td>PLEAMAR</td><td>11:30</td><td>1.60</td><td>18/12/2026</td></tr>
+<tr><td></td><td>BAJAMAR</td><td>19:00</td><td>1.05</td><td>18/12/2026</td></tr>
+</tbody>
+</table>
+<p>&#160;</p>
+<h3>RIO DE LA PLATA EXTERIOR:</h3>
+<p>Correcci&#243;n a las alturas de la Tablas de Marea, para la zona del canal Punta Indio.</p>
+<p><strong>CINCUENTA CENTÍMETROS SOBRE  LOS VALORES INDICADOS EN LAS TABLAS DE MAREA, LUEGO DISMINUYENDO  HASTA TREINTA CENTÍMETROS SOBRE  ESTOS.-</strong></p>
+<table>
+<caption>Valores corregidos</caption>
+<thead><tr><th>LUGAR</th><th>ESTADO</th><th>HORA</th><th>ALTURA (m)</th><th>FECHA</th></tr></thead>
+<tbody>
+<tr><td>Canal Punta Indio (Oyarvide - Km 133)</td><td>BAJAMAR</td><td>14:00</td><td>0.95</td><td>18/12/2026</td></tr>
+<tr><td></td><td>PLEAMAR</td><td>21:00</td><td>1.70</td><td>18/12/2026</td></tr>
+</tbody>
+</table>
+<h3>PERSPECTIVAS VALIDAS PARA EL DIA 19 DE DICIEMBRE DE 2026:</h3>
+<h4>Rio de la Plata Interior</h4>
+<p>DIEZ CENTIMETROS SOBRE LOS VALORES INDICADOS EN LAS TABLAS DE MAREA, LUEGO AUMENTANDO HASTA TREINTA CENTIMETROS SOBRE ESTOS.-</p>
+<h4>Rio de la Plata Exterior</h4>
+<p>VEINTE CENTIMETROS SOBRE LOS VALORES INDICADOS EN LAS TABLAS DE MAREA, LUEGO DISMINUYENDO HASTA DIEZ CENTIMETROS POR DEBAJO DE ESTOS.-</p>
+<p>M&#225;s informaci&#243;n en <a href="https://www.hidro.gob.ar/oceanografia/pronostico.asp">https://www.hidro.gob.ar/oceanografia/pronostico.asp</a></p>
+]]></description>
+		</item>
+	</channel>
+</rss>

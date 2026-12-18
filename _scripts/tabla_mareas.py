@@ -105,61 +105,33 @@ def _texto_pagina(url):
     return t
 
 
-def radioavisos():
-    """Pronóstico mareológico (corrección por viento, 3 por día) y pronóstico de olas del RdlP, leídos de pantalla
-    (Datos Abiertos del SHN: Pronostico.asp y Pronolas.asp). Mismo formato que daba el lector de radioavisos, que dejó de
-    andar el 15/12/2026 cuando esa página pasó a armarse en el navegador."""
-    res = {}
-    t = _texto_pagina("https://www.hidro.gob.ar/Oceanografia/Pronostico.asp")
-    v = re.search(r"V[AÁ]LIDO DESDE LAS (\d\d:\d\d) Hs DE ([\d/]+) HASTA LAS (\d\d:\d\d) Hs DE ([\d/]+)", t, re.I)
-    res["pronostico_valido"] = f"Válido desde el {v[2]} {v[1]}hs hasta el {v[4]} {v[3]}hs" if v else ""
-    interior = re.split(r"RIO DE LA PLATA EXTERIOR", t, flags=re.I)[0]
-    c = re.search(r"Isla Mart[ií]n Garc[ií]a\.\s*(.*?)\s*Valores corregidos", interior, re.S | re.I)
-    res["pronostico_interior"] = re.sub(r"\s+", " ", c.group(1)).strip(" .-") if c else ""
-    res["observaciones"] = ""
-    nombres = {"puerto la plata": "La Plata", "puerto de buenos aires": "Buenos Aires", "san fernando": "San Fernando",
-               "isla martín garcía": "Martín García"}
-    puertos, actual = {}, None
-    for linea in interior.split("\n"):
-        cel = [x.strip() for x in linea.split("\t")]
-        if len(cel) < 5: continue
-        lugar = cel[0].lower()
-        for k, n in nombres.items():
-            if lugar.startswith(k): actual = n
-        if not lugar.startswith(tuple(nombres)) and lugar: continue
-        m = re.fullmatch(r"(PLEAMAR|BAJAMAR)", cel[1], re.I)
-        if actual and m and re.fullmatch(r"\d\d:\d\d", cel[2]) and re.fullmatch(r"-?[\d.]+", cel[3]):
-            puertos.setdefault(actual, []).append({"estado": cel[1].lower(), "fecha": cel[4], "hora": cel[2], "altura": float(cel[3])})
-    res["pleamar_bajamar"] = puertos
-    p = re.search(r"PERSPECTIVAS V[AÁ]LIDAS PARA EL D[IÍ]A (.*?):\s*RIO DE LA PLATA INTERIOR\s*(.*?)RIO DE LA PLATA EXTERIOR", t, re.S | re.I)
-    if p: res["perspectiva"] = {"fecha": p.group(1).strip(), "texto": re.sub(r"\s+", " ", p.group(2)).strip(" .-")}
-    # Olas
-    t = _texto_pagina("https://www.hidro.gob.ar/Oceanografia/Pronolas.asp")
-    olas, olas_rdp = [], []
-    for d, mm, a, bloque in re.findall(r"V[aá]lido para el \w+ (\d\d)/(\d\d)/\d\d(\d\d)(.*?)(?=V[aá]lido para el|Altura significativa \(|$)", t, re.S):
-        fecha, zonas = f"{d}-{mm}-{a}", []
-        for linea in bloque.split("\n"):
-            cel = [x.strip() for x in linea.split("\t")]
-            if len(cel) != 7 or not re.fullmatch(r"[\d.]+", cel[1]): continue
-            z = {"zona": cel[0], "manana": {"alt": float(cel[1]), "per": int(float(cel[2])), "dir": cel[3]},
-                 "tarde": {"alt": float(cel[4]), "per": int(float(cel[5])), "dir": cel[6]}}
-            zonas.append(z)
-            if re.search(r"costanero", z["zona"], re.I): olas.append({"fecha": fecha, "manana": z["manana"], "tarde": z["tarde"]})
-        if zonas: olas_rdp.append({"fecha": fecha, "zonas": zonas})
-    res["olas_costanero_km17"], res["olas_rdp"] = olas, olas_rdp
-    e = re.search(r"Emitido el ([\d/]+)", t)
-    res["actualizado_shn"] = e.group(1) if e else ""
-    # Avisos de balizamiento UNEN del Canal Costanero: la página de radioavisos se arma en el navegador desde el
-    # 15/12/2026 → se lee de pantalla (mismo bloque «**BALIZAMIENTO UNEN - CANAL COSTANERO…**» de siempre).
+AVISOS_CADA = datetime.timedelta(hours=6)  # balizamiento del Costanero: cambia pocas veces por semana
+
+
+def radioavisos(previo=None):
+    """Pronóstico mareológico, olas y alertas de bajante/crecida desde los RSS/CAP públicos (rss_shn.py, sin navegador;
+    18/12/2026: reemplaza la lectura de pantalla de Pronostico.asp y Pronolas.asp, mismo formato). Solo los avisos de
+    balizamiento del Canal Costanero siguen necesitando navegador (RadioavisosNauticos.asp se arma con JavaScript y no
+    tiene RSS): se leen cada 6 h como máximo. Lo que no se actualiza se conserva de 'previo'."""
+    import rss_shn
+    previo = previo or {}
+    res = rss_shn.pronostico_y_olas(previo)
+    ahora = datetime.datetime.now(AR)
     try:
-        t = _texto_pagina("https://www.hidro.gob.ar/nautica/RadioavisosNauticos.asp?op=10")
-        b = re.search(r"\*\*BALIZAMIENTO UNEN - CANAL COSTANERO[^\n]*\n(.*?)\*\*", t, re.S)
-        if b: res["avisos_costanero"] = [re.sub(r"\s+", " ", x).strip() for x in b.group(1).split("\n") if x.strip()]
-        u = re.search(r"Actualizado:\s*([\d/]+)", t)
-        if u: res["avisos_actualizado"] = u.group(1)
-    except Exception as e:
-        print("radioavisos (balizamiento):", e)
-    if not puertos and not olas_rdp: raise RuntimeError("pronóstico y olas vacíos")
+        ult = datetime.datetime.fromisoformat(previo["avisos_bajado"])
+    except Exception:
+        ult = None
+    if not ult or ahora - ult >= AVISOS_CADA or "avisos_costanero" not in previo:
+        try:
+            # mismo bloque «**BALIZAMIENTO UNEN - CANAL COSTANERO…**» de siempre, leído de pantalla
+            t = _texto_pagina("https://www.hidro.gob.ar/nautica/RadioavisosNauticos.asp?op=10")
+            b = re.search(r"\*\*BALIZAMIENTO UNEN - CANAL COSTANERO[^\n]*\n(.*?)\*\*", t, re.S)
+            if b: res["avisos_costanero"] = [re.sub(r"\s+", " ", x).strip() for x in b.group(1).split("\n") if x.strip()]
+            u = re.search(r"Actualizado:\s*([\d/]+)", t)
+            if u: res["avisos_actualizado"] = u.group(1)
+            res["avisos_bajado"] = ahora.isoformat(timespec="minutes")
+        except Exception as e:
+            print("radioavisos (balizamiento):", e)
     return res
 
 
