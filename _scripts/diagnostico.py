@@ -120,6 +120,14 @@ for arch, area, max_h in (("prediccion.json", "Marea", 30), ("corrientes.json", 
         fila(area, f"{arch} (SHN predicción)", iso(g) if g else None, max_h)
     except Exception as e:
         fila(area, arch, nota=f"error: {e}")
+# Mac mini: lee pronóstico, olas y avisos de las páginas públicas 5 veces por día (desde GitHub no contestan, 18/12/2026)
+try:
+    m = pathlib.Path(__file__).resolve().parent.parent / "datos" / "pronostico_mac.json"
+    g = json.loads(m.read_text(encoding="utf-8"))["generado"]
+    fila("Programa automático", "Mac mini (pronóstico, olas, avisos)", iso(g), 9,
+         "despierta 06:30 10:30 14:30 18:30 22:30 · log en ~/Library/Logs/costanero_pronostico.log")
+except Exception as e:
+    fila("Programa automático", "Mac mini (pronóstico, olas, avisos)", nota=f"sin datos: {e}")
 try:
     b = json.loads(bajar(SITIO + "datos/boyas.json"))
     fila("Boyas", "UNEN (posiciones)", dia_ar(b["archivo_modificado"], "%Y-%m-%d"), 24 * 60,

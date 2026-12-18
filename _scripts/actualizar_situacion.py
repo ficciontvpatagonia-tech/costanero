@@ -412,7 +412,15 @@ def main():
     previo = json.loads(SALIDA.read_text(encoding="utf-8")) if SALIDA.exists() else {}
     sit = {"generado": datetime.datetime.now(AR).isoformat(timespec="minutes"), "errores": []}
     def radio():
-        if not SHN_VIVO: raise RuntimeError("SHN no responde")
+        if not SHN_VIVO:
+            # 18/12/2026: el sitio no contesta desde GitHub (sí desde Argentina). La Mac mini lo lee 5 veces por día
+            # (_scripts/mac_pronostico.sh) y sube datos/pronostico_mac.json: si tiene menos de 8 h, se usa eso.
+            mac = R / "datos" / "pronostico_mac.json"
+            if mac.exists():
+                d = json.loads(mac.read_text(encoding="utf-8"))
+                if datetime.datetime.now(AR) - datetime.datetime.fromisoformat(d["generado"]) < datetime.timedelta(hours=8):
+                    return d["radioavisos"]
+            raise RuntimeError("SHN no responde y lo de la Mac mini es viejo")
         import tabla_mareas  # Pronostico.asp + Pronolas.asp leídas de pantalla (la página de radioavisos ya no trae texto)
         return tabla_mareas.radioavisos()
     for clave, fn in (("mareografos", lambda: mareografos(previo.get("mareografos"))), ("pronostico_ina", lambda: pronostico_ina(previo.get("pronostico_ina"))), ("radioavisos", radio), ("prefectura", prefectura), ("smn", smn_avisos),
