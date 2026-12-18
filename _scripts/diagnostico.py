@@ -124,8 +124,16 @@ for arch, area, max_h in (("prediccion.json", "Marea", 30), ("corrientes.json", 
 try:
     m = pathlib.Path(__file__).resolve().parent.parent / "datos" / "pronostico_mac.json"
     g = json.loads(m.read_text(encoding="utf-8"))["generado"]
-    fila("Programa automático", "Mac mini (pronóstico, olas, avisos)", iso(g), 9,
-         "despierta 06:30 10:30 14:30 18:30 22:30 · log en ~/Library/Logs/costanero_pronostico.log")
+    try:
+        origen = json.loads(bajar(SITIO + "datos/situacion.json")).get("radioavisos_origen")
+    except Exception:
+        origen = None
+    if origen == "directo":  # la fuente directa anda desde GitHub: la Mac solo es respaldo y no sube nada
+        fila("Programa automático", "Mac mini (respaldo del pronóstico)", iso(g), None,
+             "en reserva: GitHub lee la fuente directa", estado="➖")
+    else:
+        fila("Programa automático", "Mac mini (respaldo del pronóstico)", iso(g), 9,
+             f"en uso (la directa no contesta) · despierta 06:30 10:30 14:30 18:30 22:30 · log ~/Library/Logs/costanero_pronostico.log")
 except Exception as e:
     fila("Programa automático", "Mac mini (pronóstico, olas, avisos)", nota=f"sin datos: {e}")
 try:

@@ -29,7 +29,10 @@ if [ -n "$prox" ]; then
 fi
 
 # 2) Esperar la red (al despertar puede tardar unos segundos)
-for i in {1..30}; do curl -s -o /dev/null --max-time 5 https://www.hidro.gob.ar/ && break; sleep 3; done
+for i in {1..30}; do
+  c=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 8 https://www.hidro.gob.ar/ 2>&1); [ "$c" = 200 ] && break
+  [ $i = 1 ] && echo "red/sitio todavía no: $c"; sleep 3
+done
 
 # 3) Leer y subir
 [ -d "$CLON/.git" ] || git clone -q https://github.com/ficciontvpatagonia-tech/costanero.git "$CLON"
@@ -46,6 +49,12 @@ for n, f in (("predicción", t.prediccion), ("corrientes", t.corrientes)):
     try: print(n + ":", f())
     except Exception as e: print(n + ": no se pudo,", e)
 try:
+    # La Mac es RESPALDO: si en la última vuelta GitHub leyó la fuente directa (hace < 2 h), no hace falta nada.
+    s = json.loads((t.R / "docs" / "datos" / "situacion.json").read_text(encoding="utf-8"))
+    ok = s.get("radioavisos_ok")
+    if s.get("radioavisos_origen") == "directo" and ok and \
+            datetime.datetime.now(AR) - datetime.datetime.fromisoformat(ok) < datetime.timedelta(hours=2):
+        raise SystemExit("pronóstico/olas: la fuente directa anda desde GitHub; la Mac queda en reserva")
     r = t.radioavisos()
     (t.R / "datos" / "pronostico_mac.json").write_text(json.dumps(
         {"generado": datetime.datetime.now(AR).isoformat(timespec="minutes"), "radioavisos": r},
