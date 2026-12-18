@@ -149,6 +149,16 @@ def radioavisos():
     res["olas_costanero_km17"], res["olas_rdp"] = olas, olas_rdp
     e = re.search(r"Emitido el ([\d/]+)", t)
     res["actualizado_shn"] = e.group(1) if e else ""
+    # Avisos de balizamiento UNEN del Canal Costanero: la página de radioavisos se arma en el navegador desde el
+    # 15/12/2026 → se lee de pantalla (mismo bloque «**BALIZAMIENTO UNEN - CANAL COSTANERO…**» de siempre).
+    try:
+        t = _texto_pagina("https://www.hidro.gob.ar/nautica/RadioavisosNauticos.asp?op=10")
+        b = re.search(r"\*\*BALIZAMIENTO UNEN - CANAL COSTANERO[^\n]*\n(.*?)\*\*", t, re.S)
+        if b: res["avisos_costanero"] = [re.sub(r"\s+", " ", x).strip() for x in b.group(1).split("\n") if x.strip()]
+        u = re.search(r"Actualizado:\s*([\d/]+)", t)
+        if u: res["avisos_actualizado"] = u.group(1)
+    except Exception as e:
+        print("radioavisos (balizamiento):", e)
     if not puertos and not olas_rdp: raise RuntimeError("pronóstico y olas vacíos")
     return res
 
