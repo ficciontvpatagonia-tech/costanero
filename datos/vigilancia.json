@@ -1,11 +1,4 @@
 {
- "revisado": "2026-12-24T07:50-03:00",
- "claves": [
-  "⚠️ Alertas · INUMET advertencias (3, de la zona: 2)",
-  "⚠️ Alertas · SMN avisos (5, de la zona: 1)",
-  "⚠️ Marea · Medida BSAS Buenos Aires",
-  "⚠️ Marea · Medida PNOR Pilote Norden",
-  "⚠️ Marea · SHN radioavisos (pronóstico)",
-  "⚠️ Programa automático · situacion.json (GitHub Action)"
- ]
+ "revisado": "2026-12-24T08:11-03:00",
+ "claves": []
 }
