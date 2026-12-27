@@ -10,20 +10,23 @@ from shapely.geometry import shape, mapping, LineString
 from shapely.affinity import scale
 A = pathlib.Path(__file__).resolve().parent.parent / 'docs/datos'
 MIN, MEDIO = 4, 60  # dm · m a cada lado del eje
+DRAGADO, MEDIO_D = 15, 20  # ANP terminó en ago 2024 el dragado a 1,80 m de diseño, 40 m de ancho, 2.550 m (gub.uy/mtop); 1,5 por el embancamiento desde entonces
 EJE = [(-58.3322, -34.02275), (-58.3309007, -34.0227699), (-58.3022869, -34.0232742), (-58.3003, -34.0233)]  # centro de los pares de balizas (OSM)
 KX, KY = 111320 * math.cos(math.radians(-34.023)), 110540
 canal = scale(LineString([(x * KX, y * KY) for x, y in EJE]).buffer(MEDIO, cap_style=2), 1 / KX, 1 / KY, origin=(0, 0))
 g = json.loads((A / 'profundidad_carmelo.json').read_text())
 q = np.frombuffer(base64.b64decode(g['b64']), np.int8).reshape(g['rows'], g['cols']).copy()
 from shapely.geometry import Point
-n = 0
+n = nd = 0; EJE_M = LineString([(x * KX, y * KY) for x, y in EJE])
 for r in range(g['rows']):
     la = g['n'] - (r + .5) * (g['n'] - g['s']) / g['rows']
     if abs(la + 34.023) > .002: continue
     for c in range(g['cols']):
         lo = g['w'] + (c + .5) * (g['e'] - g['w']) / g['cols']
-        if q[r, c] < MIN and canal.contains(Point(lo, la)): q[r, c] = MIN; n += 1
-g['b64'] = base64.b64encode(q.tobytes()).decode(); (A / 'profundidad_carmelo.json').write_text(json.dumps(g)); print('celdas a 0,4 m:', n)
+        # celda dentro del canal dragado (o cuyo centro queda a menos de media celda de él: el canal es más angosto que la celda)
+        if q[r, c] < DRAGADO and canal.contains(Point(lo, la)) and EJE_M.distance(Point(lo * KX, la * KY)) <= max(MEDIO_D, (g['n'] - g['s']) / g['rows'] * KY * .75): q[r, c] = DRAGADO; nd += 1
+        elif q[r, c] < MIN and canal.contains(Point(lo, la)): q[r, c] = MIN; n += 1
+g['b64'] = base64.b64encode(q.tobytes()).decode(); (A / 'profundidad_carmelo.json').write_text(json.dumps(g)); print('celdas a 0,4 m:', n, '· a 1,5 m:', nd, '· alto de celda m', round((g['n'] - g['s']) / g['rows'] * KY))
 C = json.loads((A / 'carta_carmelo.geojson').read_text()); F = []; k = 0
 for f in C['features']:
     s = shape(f['geometry']).buffer(0)

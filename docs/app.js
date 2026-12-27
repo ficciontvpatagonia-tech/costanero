@@ -287,7 +287,7 @@ function errorCuenta(e) {
 /* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
    en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
    Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
-const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'carta_franja.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_colonia_anp.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'profundidad_franja.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json', 'profundidad_medida.json', 'profundidad_medida_costanero.json']);
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'carta_franja.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_colonia_anp.json', 'profundidad_riachuelo.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'profundidad_franja.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json', 'profundidad_medida.json', 'profundidad_medida_costanero.json']);
 async function traer(url, opc) {
   const n = String(url).replace(/^datos\//, '');
   if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
@@ -1044,6 +1044,8 @@ cargarGrilla('datos/kalfayan_croquis.json', 9, false); // croquis Canal Costaner
 const ZONAS = [{ id: 'colonia', caja: [[-34.539, -57.962], [-34.411, -57.720]], carta: 'datos/carta_colonia.geojson', grilla: 'datos/profundidad_colonia.json', prio: 3, fundir: true },
   // Puerto de Colonia: batimetrías ANP (deportivo 29/10/2026, comercial 05/2026), celdas de ~7 m; manda sobre la SOHMA donde hay dato
   { id: 'colonia_anp', caja: [[-34.4822, -57.8562], [-34.4655, -57.8352]], grilla: 'datos/profundidad_colonia_anp.json', prio: 4, fundir: true, fundido: 0.0006 },
+  // Arroyo Riachuelo (v1.70.0): veriles de la SOHMA 52 en celdas de ~7 m, forma y escolleras de OSM (_scripts/riachuelo.py)
+  { id: 'riachuelo', caja: [[-34.4600, -57.7415], [-34.4486, -57.7230]], grilla: 'datos/profundidad_riachuelo.json', prio: 4, fundir: true, fundido: 0.0004 },
   { id: 'costa_uy', caja: [[-34.60, -58.20], [-34.05, -57.66]], carta: 'datos/costa_uy.geojson' },
   // Carmelo (15/12/2026): SHN H-1101 1:25.000 — Canal Camacho, Isla Sola, Canal Sur Isla Sola, desembocadura del Guazú
   { id: 'carmelo', caja: [[-34.0662, -58.4320], [-33.9770, -58.2708]], carta: 'datos/carta_carmelo.geojson', grilla: 'datos/profundidad_carmelo.json', prio: 3, fundir: true },
@@ -1082,7 +1084,7 @@ const iconoClub = L.divIcon({ className: 'toque', iconSize: [22, 22], iconAnchor
 fetch('datos/clubes.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   for (const c of d.clubes) {
     const p = L.latLng(c.lat, c.lon);
-    ficha(L.marker(p, { icon: iconoClub, title: c.n }), c.lat, c.lon, c.n, '').addTo(capaClubes);
+    ficha(L.marker(p, { icon: iconoClub, title: c.n }), c.lat, c.lon, c.n, c.nota || '').addTo(capaClubes);
     L.marker(p, { pane: 'etiquetas', interactive: false, icon: L.divIcon({ className: '', html: `<div class="et-club" style="transform:translate(14px,-50%)">${esc(c.n)}</div>`, iconSize: [0, 0] }) }).addTo(etClubes);
   }
   clubesSegunZoom();
@@ -1231,8 +1233,8 @@ fetch('datos/peligros.json', { cache: 'no-cache' }).then(r => r.json()).then(d =
       .bindPopup(`<h3>${esc(z.n)}</h3><p>Zona de piedras: no entrar.</p><p class="chico">${esc(z.f)}</p>`).addTo(capaBoyas);
   // Líneas de peligro (15/12, Carmelo): escollera que se cubre con el río alto (rojo) y cañerías submarinas (magenta)
   for (const l of d.lineas || []) {
-    const esc_ = l.t === 'escollera';
-    L.polyline(l.puntos, { pane: 'ruta', color: esc_ ? '#d7262e' : '#c2188f', weight: esc_ ? 4 : 2.5, dashArray: esc_ ? '7 5' : '3 5', opacity: 0.95 })
+    const esc_ = l.t === 'escollera', enf = l.t === 'entrada';
+    L.polyline(l.puntos, { pane: 'ruta', color: enf ? '#1b2a38' : esc_ ? '#d7262e' : '#c2188f', weight: enf ? 1.8 : esc_ ? 4 : 2.5, dashArray: enf ? '12 5' : esc_ ? '7 5' : '3 5', opacity: 0.95 })
       .bindPopup(`<h3>${esc(l.n)}</h3><p>${esc(l.nota || '')}</p><p class="chico">${esc(l.f || '')}</p>`).addTo(capaBoyas);
   }
 }).catch(() => {});
