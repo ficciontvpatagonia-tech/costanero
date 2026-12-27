@@ -19,6 +19,7 @@ CORR_SONDA = 0.10              # su ecosonda marcaba 10 cm de menos: se suma SOL
 CORR_HASTA = '2026-12-13'      # Marto la corrigió después de la salida del 12/12/2026
 DIF_PRS = 0.12
 LAT_SF, LAT_BA = -34.44, -34.58
+DESCARTADAS = {1798299517101}   # 26/12/2026 12:38, SO de Don Alejandro, «2 m»: mal cargada (Marto 27/12/2026)
 NUM = re.compile(r'^[,\s]*(\d+(?:[.,]\d+)?)')
 
 resp = sorted(glob.glob(str(R / '_privado/respaldos/cuentas_*.json')))[-1]
@@ -28,6 +29,7 @@ wps = []
 for x in d['datos']:
     if x['tipo'] != 'waypoint' or per.get(x['user_id']) not in CONFIANZA: continue
     w = x['contenido']; m = NUM.match(w.get('n', ''))
+    if w.get('t') in DESCARTADAS: continue
     if w.get('sonda') is None and not m: continue
     v = float(w['sonda']) if w.get('sonda') is not None else float(m.group(1).replace(',', '.'))  # botón «sonda» (v1.43) o nombre numérico
     if not 0.3 <= v <= 15: continue

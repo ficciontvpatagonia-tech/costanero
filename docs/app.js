@@ -287,7 +287,7 @@ function errorCuenta(e) {
 /* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
    en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
    Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
-const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'carta_franja.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_colonia_anp.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'profundidad_franja.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json']);
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'carta_franja.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_colonia_anp.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'profundidad_franja.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json', 'profundidad_medida.json']);
 async function traer(url, opc) {
   const n = String(url).replace(/^datos\//, '');
   if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
@@ -739,14 +739,15 @@ function profCarta(lat, lon) { for (const p of profs) { const z = profEn(p, lat,
 /* Agua en un punto, con la altura del río de AHORA (idea de MyNavvy: profundidad corregida por marea y agua bajo la quilla
    para tu calado). Mismas reglas que el rayado: la carta de más prioridad, UNEN manda en el Costanero y sus canales.
    Redondeo hacia abajo, como NOAA / Pelorus (1,68 → 1,6). */
+const manda = p => p.ref === 'kalfayan' || p.ref === 'medido'; // relevamientos que valen tal cual: sin mínimos UNEN ni fundido
 function aguaEn(lat, lon) {
-  if (enDarsena(lat, lon)) return null;
+  if (enDarsena(lat, lon) && !profs.some(p => p.ref === 'medido' && profEn(p, lat, lon) !== null)) return null;
   let z = null, h = 0, fuente = 'carta';
   let kal = null;
-  for (const p of profs) { const v = profEn(p, lat, lon); if (v !== null) { z = v; h = alturaDe(p, lat); if (p.ref === 'kalfayan') kal = p; break; } }
+  for (const p of profs) { const v = profEn(p, lat, lon); if (v !== null) { z = v; h = alturaDe(p, lat); if (manda(p)) kal = p; break; } }
   if (z === null) return null;
   const abajo0 = v => Math.floor(v * 10 + 1e-9) / 10;
-  if (kal) return { carta: abajo0(z), rio: Math.round(h * 10) / 10, agua: abajo0(z + h), quilla: abajo0(z + h - (parseFloat(calado.value) || 0)), fuente: 'Kalfayan ' + (kal.anio || '') };
+  if (kal) return { carta: abajo0(z), rio: Math.round(h * 10) / 10, agua: abajo0(z + h), quilla: abajo0(z + h - (parseFloat(calado.value) || 0)), fuente: (kal.ref === 'medido' ? 'medido ' : 'Kalfayan ') + (kal.anio || '') };
   const c = enCanal(lon, lat); if (c && z < c.min + DIF_PRS) { z = c.min + DIF_PRS; fuente = 'UNEN'; }
   if (corredor && lat > -34.475 && lat < -34.445 && lon > -58.505 && lon < -58.465 && z < DETERMINANTE + DIF_PRS && enCorredor(lon, lat)) { z = DETERMINANTE + DIF_PRS; fuente = 'UNEN'; }
   const abajo = v => Math.floor(v * 10 + 1e-9) / 10;
@@ -885,7 +886,7 @@ function pintarTile(cv, c) {
         if (peso < 0.5) continue;
         const zi = suma / peso / 10, zsi = pesS > 0.5 ? sumS / pesS / 10 : zi;
         if (z === null) { // la de más prioridad; cerca de su borde se funde con la siguiente (FUNDIDO grados): sin cajas a la vista
-          z = zi; zs = zsi; hh = h[jj]; kal = p.ref === 'kalfayan'; med = !!p.medida; wTop = kal ? 1 : Math.min(Math.max(Math.min(bx[ii], by[jj]) / (p.fundido || FUNDIDO), 0), 1); // fundido propio en zonas chicas
+          z = zi; zs = zsi; hh = h[jj]; kal = manda(p); med = !!p.medida; wTop = kal ? 1 : Math.min(Math.max(Math.min(bx[ii], by[jj]) / (p.fundido || FUNDIDO), 0), 1); // fundido propio en zonas chicas
           if (wTop >= 1 || !p.fundir) break;
         } else { z = wTop * z + (1 - wTop) * zi; zs = wTop * zs + (1 - wTop) * zsi; hh = wTop * hh + (1 - wTop) * h[jj]; solo = false; break; }
       }
@@ -963,8 +964,8 @@ function sondasKalfayan(p) {
     for (let r = r0; r < Math.min(r0 + B, p.rows); r++) for (let c = c0; c < Math.min(c0 + B, p.cols); c++) { const v = p.q[r * p.cols + c]; if (v !== -128 && v < m) { m = v; mr = r; mc = c; } }
     if (m === 999 || m < 0) continue;
     const la = p.n - (mr + 0.5) * (p.n - p.s) / p.rows, lo = p.w + (mc + 0.5) * (p.e - p.w) / p.cols;
-    if (profs.some(g => g !== p && g.ref === 'kalfayan' && g.prio > p.prio && profEn(g, la, lo) !== null)) continue; // ahí manda el más nuevo
-    out.push([p.n - (mr + 0.5) * (p.n - p.s) / p.rows, p.w + (mc + 0.5) * (p.e - p.w) / p.cols, m / 10, 'k']);
+    if (profs.some(g => g !== p && manda(g) && g.prio > p.prio && profEn(g, la, lo) !== null)) continue; // ahí manda el más nuevo
+    out.push([p.n - (mr + 0.5) * (p.n - p.s) / p.rows, p.w + (mc + 0.5) * (p.e - p.w) / p.cols, m / 10, p.ref === 'medido' ? 'm' : 'k']);
   }
   p.sond = out; sondajes = [...sondajes.filter(x => !x[3]), ...profs.filter(g => g.sond).flatMap(g => g.sond)]; capaSond.redraw();
 }
@@ -981,10 +982,10 @@ function pintarSondajes(g, c, N, x0, y0) {
     if (!k && corredor && la > -34.475 && la < -34.445 && lo > -58.505 && lo < -58.465 && enCorredor(lo, la)) continue;
     if (!k && darsenas.length && enDarsena(la, lo)) continue;
     if (!k && canales.length && enCanal(lo, la)) continue; // sondaje viejo dentro de un canal balizado
-    if (!k && profs.some(p => p.ref === 'kalfayan' && profEn(p, la, lo) !== null)) continue; // ahí manda el relevamiento de Kalfayan
+    if (!k && profs.some(p => manda(p) && profEn(p, la, lo) !== null)) continue; // ahí manda el relevamiento de Kalfayan
     if (k && c.z < 16) continue; // los de Kalfayan, todavía más de cerca
     if (k) { if (puestos.some(([a, b]) => Math.abs(a - px) < SEP && Math.abs(b - py) < SEP * 0.7)) continue; puestos.push([px, py]); }
-    g.fillStyle = k ? (dia ? '#9a3b00' : '#ffb070') : (dia ? '#123247' : '#dcedf8');
+    g.fillStyle = k === 'k' ? (dia ? '#9a3b00' : '#ffb070') : (dia ? '#123247' : '#dcedf8');
     const ent = String(Math.floor(z + 1e-6)), dec = String(Math.round((z - Math.floor(z + 1e-6)) * 10) % 10);
     g.font = `italic 600 ${T1}px Barlow, sans-serif`;
     g.textAlign = 'right'; g.strokeText(ent, px + 1, py + T1 * 0.35); g.fillText(ent, px + 1, py + T1 * 0.35);
@@ -1029,12 +1030,13 @@ function cargarGrilla(url, prio = 2, fundir = false, fundido = 0) {
     let qs = suavizarGrilla(q, d.cols, d.rows);
     for (let k = d.ref === 'kalfayan' ? (d.anio === '2024' ? 3 : 2) : 1; k > 0; k--) { const t = Float32Array.from(qs, v => v === v ? v : -128); qs = suavizarGrilla(t, d.cols, d.rows); }
     const p = { ref: 'shn', prio, fundir, fundido, ...d, q, qs }; profs.push(p);
-    if (d.ref === 'kalfayan' && typeof sondasKalfayan === 'function') setTimeout(() => sondasKalfayan(p), 0); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
+    if (manda(d) && typeof sondasKalfayan === 'function') setTimeout(() => profs.filter(manda).forEach(sondasKalfayan), 0); profs.sort((a, b) => b.prio - a.prio); dibujarNoPasa();
   }).catch(e => { if (url === 'datos/profundidad.json') faltaCarta('profundidad.json', e); else registrarError('grilla ' + url, e); });
 }
 cargarGrilla('datos/profundidad.json', 2, true);
 /* Relevamientos del Cap. Alejandro Kalfayan (autorizados 14/12/2026): máxima prioridad y SIN mezclar con nada
    (ni corredor/canales UNEN, ni sondajes viejos, ni sondas de navegantes). Datos protegidos: solo con sesión. */
+cargarGrilla('datos/profundidad_medida.json', 11, false); // v1.69.0: acceso a los clubes de San Isidro, medido con ecosonda 26/12/2026 (_scripts/acceso_clubes.py)
 cargarGrilla('datos/kalfayan_rivademar.json', 10, false);
 cargarGrilla('datos/kalfayan_croquis.json', 9, false); // croquis Canal Costanero jun 2024, georreferenciado por boyas (±40 m); debajo de Rivademar 2025
 /* Zonas extra: se bajan recién cuando el mapa se acerca a ellas (la app no se pone pesada) */

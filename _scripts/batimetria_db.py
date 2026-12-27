@@ -10,10 +10,10 @@ Arma batimetria/batimetria.sqlite desde cero cada vez (idempotente) con:
 y exporta batimetria/puntos.csv, batimetria/comparacion.csv y batimetria/CATALOGO.md.
 
 Para agregar una fuente nueva: sumarla a FUENTES (estado 'cargada') y su lector en cargar_puntos().
-Para agregar mediciones de ecosonda: sumarlas a ECOSONDA y volver a correr.
+Mediciones de ecosonda: las anotadas en la app entran solas desde batimetria/ecosonda.json; las sueltas se suman a ECOSONDA.
 Uso: .venv/bin/python _scripts/batimetria_db.py
 """
-import base64, csv, json, math, pathlib, sqlite3
+import base64, csv, datetime as dt, json, math, pathlib, sqlite3
 
 R = pathlib.Path(__file__).resolve().parent.parent
 OUT = R / "batimetria"; OUT.mkdir(exist_ok=True)
@@ -89,7 +89,16 @@ ECOSONDA = [
 ]
 for e in ECOSONDA:  # prueba del 29/11/2026: hora aproximada ~15:00 AR; SFER medido 0,88 (14:45) → 0,79 (15:45)
     e.update(hora_utc="2026-11-29T18:00:00Z", hora_aprox=1, mareografo="SFER", altura_shn=0.8575,
-             referencia_sonda="sin confirmar (se asume superficie)", offset_m=0.0, sesion="test 29/11/2026")
+             referencia_sonda="desde la superficie (Marto 27/12/2026)", offset_m=0.0, sesion="test 29/11/2026")
+
+# Sondas anotadas en la app (sondas_ecosonda.py → batimetria/ecosonda.json); rio_h118 ya tiene descontados los 0,12 m
+_eco = OUT / "ecosonda.json"
+if _eco.exists():
+    for w in json.loads(_eco.read_text())["sondas"]:
+        ECOSONDA.append(dict(wp=w["n"], lat=w["lat"], lon=w["lon"], lectura=w["lectura"], hora_aprox=0, mareografo="SFER+BSAS",
+            hora_utc=dt.datetime.fromtimestamp(w["t"] / 1000, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            altura_shn=round(w["rio_h118"] + DIF_PRS, 3), offset_m=w["corr_sonda"],
+            referencia_sonda="desde la superficie (Marto 27/12/2026)", sesion="app " + w["hora"][:10]))
 
 # ---------- Utilidades ----------
 def grilla(path):
@@ -202,7 +211,7 @@ for z in cur.execute("SELECT nombre, fuente, prof_min_m, prof_min_h118_m FROM zo
     md.append(f"| {z[0]} | {z[1]} | {z[2]:.2f} m | {z[3]:.2f} m |")
 md += ["", "## Ecosonda vs carta H-118", "", "| WP | Lectura | Al cero H-118 | Grilla H-118 | Diferencia | Sondaje SHN más cerca |", "|---|---|---|---|---|---|"]
 for c in cur.execute("SELECT wp, lectura_m, prof_h118_ecosonda, prof_h118_grilla, dif_m, sondaje_shn_mas_cerca, dist_sondaje_m FROM comparacion"):
-    md.append(f"| {c[0]} | {c[1]:.1f} m | {c[2]:.2f} m | {c[3]:.2f} m | {c[4]:+.2f} m | {c[5]:.1f} m a {c[6]} m |")
+    md.append(f"| {c[0]} | {c[1]:.1f} m | {c[2]:.2f} m | {"—" if c[3] is None else f"{c[3]:.2f} m"} | {"—" if c[4] is None else f"{c[4]:+.2f} m"} | {c[5]:.1f} m a {c[6]} m |")
 md += ["", "Notas: la ecosonda se pasa al cero H-118 con la altura SHN medida a esa hora − 0,12 m (PRS 2026). "
        "Si la sonda mide desde el transductor, sumar su profundidad (`offset_m`) y volver a correr."]
 (OUT / "CATALOGO.md").write_text("\n".join(md) + "\n")
