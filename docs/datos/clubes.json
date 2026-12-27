@@ -164,6 +164,19 @@
 "lon": -57.72852,
 "tipo": "amarra",
 "nota": "156 amarras a borneo · muelle de hormigón con agua potable (30 min) · rampa · duchas · VHF 16 · +598 4520 2026"
+},
+{
+"n": "Puerto Juan Lacaze",
+"lat": -34.43905,
+"lon": -57.44265,
+"tipo": "amarra",
+"nota": "62 amarras · agua · luz · rampa · travelift 30 t · duchas · VHF 16 · +598 4586 2559"
+},
+{
+"n": "Arroyo Conchillas · Puerto Inglés",
+"lat": -34.20115,
+"lon": -58.064,
+"tipo": "amarra"
 }
 ]
 }

@@ -391,7 +391,7 @@ const sesion = {
 mapa.on('moveend zoomend rotate', () => { clearTimeout(mapa._tv); mapa._tv = setTimeout(() => { const c = mapa.getCenter(); sesion.guardar('vista', { la: +c.lat.toFixed(5), lo: +c.lng.toFixed(5), z: mapa.getZoom(), b: mapa.getBearing ? Math.round(mapa.getBearing()) : 0 }); }, 500); });
 // Límite de la carta "a mano": maxBounds de Leaflet con el mapa girado (leaflet-rotate) calcula mal el borde y un
 // arrastre corto tiraba el mapa 5–18 km (test 29/11, rumbo arriba). Al soltar, si el centro quedó afuera, vuelve al borde.
-const LIMITE = L.latLngBounds([[-34.72, -58.66], [-33.97, -57.66]]); // norte hasta Carmelo (15/12)
+const LIMITE = L.latLngBounds([[-34.72, -58.66], [-33.97, -57.36]]); // norte hasta Carmelo (15/12), este hasta Juan Lacaze (27/12)
 mapa.on('moveend', () => {
   const c = mapa.getCenter(); if (LIMITE.contains(c)) return;
   mapa.panTo([Math.min(Math.max(c.lat, LIMITE.getSouth()), LIMITE.getNorth()), Math.min(Math.max(c.lng, LIMITE.getWest()), LIMITE.getEast())]);
@@ -587,7 +587,7 @@ function ordenarRotulos() {
 let _tRot; const rotulosLuego = () => { clearTimeout(_tRot); _tRot = setTimeout(ordenarRotulos, 80); };
 const LUGARES = [ // posiciones de referencia para nombres (no son puntos de navegación)
   ['San Isidro', -34.4715, -58.5135], ['Olivos', -34.5085, -58.4865], ['Núñez', -34.5440, -58.4610], ['Tigre', -34.4230, -58.5800],
-  ['San Fernando', -34.4420, -58.5560], ['Buenos Aires', -34.6040, -58.3900], ['Isla Martín García', -34.1760, -58.2560], ['Colonia del Sacramento', -34.4640, -57.8300], ['Carmelo', -33.9930, -58.2870], ['Conchillas', -34.1643, -58.0333], ['Riachuelo', -34.4380, -57.7240], ['Isla San Gabriel', -34.4736, -57.8878],
+  ['San Fernando', -34.4420, -58.5560], ['Buenos Aires', -34.6040, -58.3900], ['Isla Martín García', -34.1760, -58.2560], ['Colonia del Sacramento', -34.4640, -57.8300], ['Carmelo', -33.9930, -58.2870], ['Conchillas', -34.1643, -58.0333], ['Riachuelo', -34.4380, -57.7240], ['Juan Lacaze', -34.4305, -57.4370], ['Isla San Gabriel', -34.4736, -57.8878],
 ];
 const etLugares = L.layerGroup(LUGARES.map(([n, la, lo]) => L.marker([la, lo], { pane: 'etiquetas', interactive: false,
   icon: L.divIcon({ className: '', html: `<div class="et-lugar" style="transform:translate(-50%,-50%)">${esc(n)}</div>`, iconSize: [0, 0] }) })));
@@ -1046,7 +1046,7 @@ const ZONAS = [{ id: 'colonia', caja: [[-34.539, -57.962], [-34.411, -57.720]], 
   { id: 'colonia_anp', caja: [[-34.4822, -57.8562], [-34.4655, -57.8352]], grilla: 'datos/profundidad_colonia_anp.json', prio: 4, fundir: true, fundido: 0.0006 },
   // Arroyo Riachuelo (v1.70.0): veriles de la SOHMA 52 en celdas de ~7 m, forma y escolleras de OSM (_scripts/riachuelo.py)
   { id: 'riachuelo', caja: [[-34.4600, -57.7415], [-34.4486, -57.7230]], grilla: 'datos/profundidad_riachuelo.json', prio: 4, fundir: true, fundido: 0.0004 },
-  { id: 'costa_uy', caja: [[-34.60, -58.20], [-34.05, -57.66]], carta: 'datos/costa_uy.geojson' },
+  { id: 'costa_uy', caja: [[-34.60, -58.45], [-33.93, -57.34]], carta: 'datos/costa_uy.geojson' },
   // Carmelo (15/12/2026): SHN H-1101 1:25.000 — Canal Camacho, Isla Sola, Canal Sur Isla Sola, desembocadura del Guazú
   { id: 'carmelo', caja: [[-34.0662, -58.4320], [-33.9770, -58.2708]], carta: 'datos/carta_carmelo.geojson', grilla: 'datos/profundidad_carmelo.json', prio: 3, fundir: true },
   // Franja entre la H-118 y la H-1101 + costa de Pta. Piedras / Canal Santo Domingo (H-118, 15/12): debajo de Carmelo y de la grilla oeste
