@@ -287,7 +287,7 @@ function errorCuenta(e) {
 /* Datos protegidos (Marto 14/12: que no se copien, sobre todo robots/IA): carta, profundidades y sondajes ya NO están
    en la página pública; se bajan de Supabase Storage (bucket privado «protegido») SOLO con sesión iniciada.
    Se guardan en el teléfono para navegar sin señal. Subir cambios: _scripts/subir_protegido.py */
-const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'carta_franja.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_colonia_anp.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'profundidad_franja.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json', 'profundidad_medida.json']);
+const PROT = new Set(['carta.geojson', 'carta_h116.geojson', 'carta_colonia.geojson', 'carta_este.geojson', 'carta_carmelo.geojson', 'carta_franja.geojson', 'profundidad.json', 'profundidad_colonia.json', 'profundidad_colonia_anp.json', 'profundidad_este.json', 'profundidad_carmelo.json', 'profundidad_franja.json', 'sondajes.json', 'kalfayan_rivademar.json', 'kalfayan_croquis.json', 'profundidad_medida.json', 'profundidad_medida_costanero.json']);
 async function traer(url, opc) {
   const n = String(url).replace(/^datos\//, '');
   if (!PROT.has(n) || !SUPA.url) return fetch(url, opc); // sin SUPA.url = prueba local (los archivos están en la compu)
@@ -1037,6 +1037,7 @@ cargarGrilla('datos/profundidad.json', 2, true);
 /* Relevamientos del Cap. Alejandro Kalfayan (autorizados 14/12/2026): máxima prioridad y SIN mezclar con nada
    (ni corredor/canales UNEN, ni sondajes viejos, ni sondas de navegantes). Datos protegidos: solo con sesión. */
 cargarGrilla('datos/profundidad_medida.json', 11, false); // v1.69.0: acceso a los clubes de San Isidro, medido con ecosonda 26/12/2026 (_scripts/acceso_clubes.py)
+cargarGrilla('datos/profundidad_medida_costanero.json', 11, false); // v1.69.1: Km 22–21 y antes del Km 20,2, menos agua que el croquis 2024, medido 12 y 26/12/2026 (_scripts/costanero_medido.py)
 cargarGrilla('datos/kalfayan_rivademar.json', 10, false);
 cargarGrilla('datos/kalfayan_croquis.json', 9, false); // croquis Canal Costanero jun 2024, georreferenciado por boyas (±40 m); debajo de Rivademar 2025
 /* Zonas extra: se bajan recién cuando el mapa se acerca a ellas (la app no se pone pesada) */

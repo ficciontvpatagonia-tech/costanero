@@ -36,7 +36,7 @@ datos/sondajes_h1101.json
 datos/sondajes_h118_norte.json
 datos/carta_h116_antes_carmelo.geojson
 docs/datos/kalfayan_*.json
-docs/datos/profundidad_medida.json
+docs/datos/profundidad_medida*.json
 app_android/android/build/
 app_android/android/local.properties
 app_android/android/capacitor-cordova-android-plugins/build/
