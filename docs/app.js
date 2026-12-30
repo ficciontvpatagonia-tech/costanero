@@ -1154,30 +1154,25 @@ fetch('datos/senales_vnt.json', { cache: 'no-cache' }).then(r => r.json()).then(
     const col = (x.c || [])[0] || '';
     const k = x.f === 'LATERAL' ? (col.toUpperCase() === '#960018' ? 'roja' : 'verde') : x.f === 'PELIGRO' ? 'peligro' : x.f === 'C. PREFER.' ? 'bif' : 'especial';
     const esKm = /^\d+(\.\d+)?$/.test(String(x.km)), nom = esKm ? `Km ${String(x.km).replace('.', ',')}` : (k === 'peligro' ? String(x.km).toLowerCase().replace(/(^|[\s\-/.])\S/g, c => c.toUpperCase()) : String(x.km)), sec = SECTOR[x.sec] ?? x.sec;
-    ficha(L.marker([x.lat, x.lon], { icon: iconoBoya({ k }), title: `${sec} ${nom}` }), x.lat, x.lon, `${nom}${sec ? ' · ' + sec : ''}`, NOMBRE_TIPO[k]).addTo(capaBoyas);
+    ficha(L.marker([x.lat, x.lon], { icon: iconoBoya({ k }), title: `${sec} ${nom}` }), x.lat, x.lon, `${nom}${sec ? ' · ' + sec : ''}`, NOMBRE_TIPO[k] + (x.luz ? ' · ' + x.luz : '')).addTo(capaBoyas);
     etiquetaBoya([x.lat, x.lon], nom);
   }
   dibujarPasillo();
 }).catch(() => {});
 
-/* Pasillo del paso seguro del Mitre: franja entre las zonas de refulado, desde el canal (Km 25,2 – Km 23) paralela a la enfilación UNEN B → UNEN A */
+/* Pasillo del paso seguro del Mitre: franja entre las áreas de refulado A y B, desde el canal (Km 25,2 – Km 23) hasta las boyas B2 y A1 */
 let capaPasillo = null;
 function dibujarPasillo() {
-  const B = Object.fromEntries(boyas.map(b => [b.name, b])), a = B['UNEN A'], b = B['UNEN B'];
-  const bm = (km, s) => senalesVNT.find(x => x.sec === 'MITRE' && +x.km === km && x.s === s);
-  const r252 = bm(25.2, 'BRL'), v252 = bm(25.2, 'BVL'), r23 = bm(23, 'BRL'), v23 = bm(23, 'BVL');
-  if (!a || !b || !r252 || !r23 || !v252 || !v23) return;
-  const k = Math.cos(rad(-34.5)), M = 111320;
-  const dx = (a.lon - b.lon) * k * M, dy = (a.lat - b.lat) * M, n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
-  const largo = ((a.lon - r252.lon) * k * M) * ux + ((a.lat - r252.lat) * M) * uy + 600; // hasta pasar UNEN A
-  const mover = (p, m) => [p.lat + uy * m / M, p.lon + ux * m / (k * M)];
-  // de boya a boya atravesando el canal (verde → roja) y de ahí hacia UNEN B / UNEN A
-  const p0 = [v252.lat, v252.lon], p1 = [r252.lat, r252.lon], p2 = mover(r252, largo), p4 = [r23.lat, r23.lon], p3 = mover(r23, largo), p5 = [v23.lat, v23.lon];
+  const bm = (km, s) => senalesVNT.find(x => x.sec === 'MITRE' && +x.km === km && x.s === s), be = n => senalesVNT.find(x => x.sec === 'ESPECIALES' && x.km === n);
+  // de boya a boya atravesando el canal (verde → roja) y de ahí por los bordes de las áreas de refulado (boyas B4–B2 y A5–A1)
+  const norte = [bm(25.2, 'BVL'), bm(25.2, 'BRL'), be('B4'), be('B3'), be('B2')], sur = [bm(23, 'BVL'), bm(23, 'BRL'), be('A5'), be('A6'), be('A1')];
+  if ([...norte, ...sur].some(x => !x)) return;
+  const ln = norte.map(x => [x.lat, x.lon]), ls = sur.map(x => [x.lat, x.lon]);
   if (capaPasillo) capaPasillo.remove();
   capaPasillo = L.layerGroup([
-    L.polygon([p0, p1, p2, p3, p4, p5], { pane: 'ruta', stroke: false, fillColor: '#ff7a00', fillOpacity: 0.14, interactive: false }),
-    L.polyline([p0, p1, p2], { pane: 'ruta', color: '#d7262e', weight: 2, dashArray: '6 5', interactive: false }),
-    L.polyline([p5, p4, p3], { pane: 'ruta', color: '#d7262e', weight: 2, dashArray: '6 5', interactive: false }),
+    L.polygon([...ln, ...ls.slice().reverse()], { pane: 'ruta', stroke: false, fillColor: '#ff7a00', fillOpacity: 0.14, interactive: false }),
+    L.polyline(ln.slice(0, 3), { pane: 'ruta', color: '#d7262e', weight: 2, dashArray: '6 5', interactive: false }),
+    L.polyline(ls.slice(0, 3), { pane: 'ruta', color: '#d7262e', weight: 2, dashArray: '6 5', interactive: false }),
   ]).addTo(mapa);
 }
 
