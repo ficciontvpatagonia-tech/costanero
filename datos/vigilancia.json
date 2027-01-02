@@ -1,12 +1,6 @@
 {
- "revisado": "2027-01-02T08:00-03:00",
+ "revisado": "2027-01-02T08:21-03:00",
  "claves": [
-  "⚠️ Alertas · INUMET advertencias (0, de la zona: 0)",
-  "⚠️ Alertas · SMN avisos (9, de la zona: 0)",
-  "⚠️ Marea · Medida BSAS Buenos Aires",
-  "⚠️ Marea · Medida PNOR Pilote Norden",
-  "⚠️ Marea · Medida SFER San Fernando",
-  "⚠️ Marea · SHN radioavisos (pronóstico)",
-  "⚠️ Programa automático · situacion.json (GitHub Action)"
+  "⚠️ Marea · INA (en vivo) Buenos Aires"
  ]
 }
